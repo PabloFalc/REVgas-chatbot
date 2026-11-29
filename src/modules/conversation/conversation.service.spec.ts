@@ -1,11 +1,17 @@
 import type { PinoLogger } from 'nestjs-pino';
-import { WhatsappRejectedError } from 'src/core/erros/whatsapp/whatsapp.errors';
+import {
+  WhatsappRateLimitedError,
+  WhatsappRejectedError,
+  WhatsappUnavailableError,
+  WhatsappUnknownOutcomeError,
+} from 'src/core/erros/whatsapp/whatsapp.errors';
 import { FakeWhatsappClient } from 'src/integrations/whatsapp/fake-whatsapp.client';
 import { textWebhook, webhookPayload } from 'src/integrations/whatsapp/testing/webhook.testing';
 import { parseWebhook } from 'src/integrations/whatsapp/webhook/webhook.parser';
 import type { HandoffService } from 'src/modules/handoff/handoff.service';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BotEventsRepository } from '../metrics/bot-events.repository';
+import type { SaleNotice } from './contracts/conversation.types';
 import type { ConversationRepository, LockOutcome } from './conversation.repository';
 import { ConversationService } from './conversation.service';
 import { runFlow } from './flow/flow';
@@ -30,6 +36,7 @@ beforeEach(() => {
 
 function setup(whatsapp = new FakeWhatsappClient()) {
   const claimed = new Set<string>();
+  const notices = new Map<string, SaleNotice>();
   const repository = {
     claimMessage: vi.fn(async (id: string) => {
       if (claimed.has(id)) return false;
@@ -44,6 +51,13 @@ function setup(whatsapp = new FakeWhatsappClient()) {
     clearOrder: vi.fn(async () => undefined),
     scheduleReminder: vi.fn(async () => undefined),
     cancelReminder: vi.fn(async () => undefined),
+    saveSaleNotice: vi.fn(async (phone: string, notice: SaleNotice) => {
+      notices.set(phone, notice);
+    }),
+    loadSaleNotice: vi.fn(async (phone: string) => notices.get(phone) ?? null),
+    clearSaleNotice: vi.fn(async (phone: string) => {
+      notices.delete(phone);
+    }),
     withPhoneLock: vi.fn(
       async (_phone: string, work: () => Promise<unknown>): Promise<LockOutcome<unknown>> => ({
         ran: true,
@@ -972,5 +986,183 @@ describe('ConversationService métricas', () => {
     handoff.routeFor.mockResolvedValueOnce('agent');
     await service.handle(parseWebhook(textWebhook('está vazando gás', 'metric.emergency')));
     expect(events.record).toHaveBeenCalledWith({ name: 'emergency', reason: 'agent_route' });
+  });
+});
+
+describe('ConversationService nova tentativa de envio', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function handleWithTimers(service: ConversationService, id: string, body = 'oi') {
+    const done = service.handle(parseWebhook(textWebhook(body, id)));
+    await vi.runAllTimersAsync();
+    await done;
+  }
+
+  const replyFailed = (events: { record: ReturnType<typeof vi.fn> }) =>
+    events.record.mock.calls.map(([event]) => event).filter(event => event.name === 'reply_failed');
+
+  it.each([
+    ['5xx', new WhatsappUnavailableError('instável', 503)],
+    ['429', new WhatsappRateLimitedError('limite', 429)],
+    ['timeout', new WhatsappUnknownOutcomeError('expirou')],
+  ])('repete uma vez o envio que falha por erro transitório (%s)', async (_label, error) => {
+    const whatsapp = new FakeWhatsappClient();
+    const send = vi.spyOn(whatsapp, 'sendText').mockRejectedValueOnce(error);
+    const { service, logger, events } = setup(whatsapp);
+
+    await handleWithTimers(service, 'wamid.R1');
+
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(whatsapp.sent).toHaveLength(1);
+    expect(logger.error).not.toHaveBeenCalled();
+    expect(replyFailed(events)).toEqual([]);
+  });
+
+  it('espera um intervalo curto antes de repetir', async () => {
+    const whatsapp = new FakeWhatsappClient();
+    const send = vi
+      .spyOn(whatsapp, 'sendText')
+      .mockRejectedValueOnce(new WhatsappUnavailableError('instável', 503));
+    const { service } = setup(whatsapp);
+
+    const done = service.handle(parseWebhook(textWebhook('oi', 'wamid.R2')));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(send).toHaveBeenCalledTimes(1);
+    await vi.runAllTimersAsync();
+    await done;
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it('segunda falha transitória registra reply_failed sem texto nem telefone', async () => {
+    const whatsapp = new FakeWhatsappClient();
+    const send = vi
+      .spyOn(whatsapp, 'sendText')
+      .mockRejectedValue(new WhatsappUnavailableError('instável', 503));
+    const { service, logger, events, repository } = setup(whatsapp);
+
+    await handleWithTimers(service, 'wamid.R3');
+
+    expect(send).toHaveBeenCalledTimes(2);
+    const cycleId = (repository.saveOrder.mock.calls[0][1] as OrderState).cycleId;
+    expect(replyFailed(events)).toEqual([
+      { name: 'reply_failed', cycleId, reason: 'unavailable', amount: 2 },
+    ]);
+    expect(JSON.stringify(events.record.mock.calls)).not.toContain('olá');
+    expect(JSON.stringify(events.record.mock.calls)).not.toContain('5586999991234');
+    expect(logger.error).toHaveBeenCalledOnce();
+    expect(repository.saveSaleNotice).not.toHaveBeenCalled();
+  });
+
+  it('erro definitivo não repete o envio', async () => {
+    const whatsapp = new FakeWhatsappClient();
+    const send = vi
+      .spyOn(whatsapp, 'sendText')
+      .mockRejectedValue(new WhatsappRejectedError('fora da janela', 400, 131047));
+    const { service, events } = setup(whatsapp);
+
+    await handleWithTimers(service, 'wamid.R4');
+
+    expect(send).toHaveBeenCalledOnce();
+    expect(replyFailed(events)).toEqual([
+      expect.objectContaining({ name: 'reply_failed', reason: 'rejected', amount: 1 }),
+    ]);
+  });
+
+  it('para na resposta que falhou e não envia as seguintes', async () => {
+    const whatsapp = new FakeWhatsappClient();
+    const send = vi
+      .spyOn(whatsapp, 'sendText')
+      .mockRejectedValue(new WhatsappRejectedError('inválida', 400, 100));
+    const { service } = setup(whatsapp);
+    runFlowMock.mockResolvedValueOnce({
+      state: { step: 'askName', customer: {} },
+      replies: [text('um'), text('dois')],
+    });
+
+    await handleWithTimers(service, 'wamid.R5');
+
+    expect(send).toHaveBeenCalledOnce();
+  });
+
+  it('venda criada com envio perdido entrega o número na próxima mensagem', async () => {
+    const whatsapp = new FakeWhatsappClient();
+    const sendText = whatsapp.sendText.bind(whatsapp);
+    vi.spyOn(whatsapp, 'sendText')
+      .mockRejectedValueOnce(new WhatsappUnavailableError('instável', 503))
+      .mockRejectedValueOnce(new WhatsappUnavailableError('instável', 503))
+      .mockImplementation(sendText);
+    const { service, repository, events } = setup(whatsapp);
+    const sale = { state: null, replies: [text('Pedido nº 55 confirmado')], saleId: 55 };
+    runFlowMock.mockResolvedValueOnce(sale);
+
+    await handleWithTimers(service, 'wamid.V10', 'confirmar');
+
+    expect(whatsapp.sent).toEqual([]);
+    expect(repository.saveSaleNotice).toHaveBeenCalledWith('5586999991234', {
+      saleId: 55,
+      replies: sale.replies,
+    });
+    expect(replyFailed(events)).toEqual([
+      expect.objectContaining({ reason: 'unavailable', amount: 2 }),
+    ]);
+
+    await handleWithTimers(service, 'wamid.V11', 'oi');
+
+    expect(whatsapp.sent.map(message => JSON.stringify(message.body))).toEqual([
+      expect.stringContaining('Pedido nº 55 confirmado'),
+      expect.stringContaining('olá'),
+    ]);
+    expect(repository.clearSaleNotice).toHaveBeenCalledWith('5586999991234');
+
+    await handleWithTimers(service, 'wamid.V12', 'oi');
+
+    expect(whatsapp.sent).toHaveLength(3);
+    expect(JSON.stringify(whatsapp.sent[2].body)).toContain('olá');
+  });
+
+  it('aviso pendente que falha de novo continua guardado', async () => {
+    const whatsapp = new FakeWhatsappClient();
+    const sendText = whatsapp.sendText.bind(whatsapp);
+    const send = vi
+      .spyOn(whatsapp, 'sendText')
+      .mockRejectedValueOnce(new WhatsappRejectedError('fora da janela', 400, 131047))
+      .mockRejectedValueOnce(new WhatsappRejectedError('fora da janela', 400, 131047))
+      .mockImplementation(sendText);
+    const { service, repository } = setup(whatsapp);
+    runFlowMock.mockResolvedValueOnce({
+      state: null,
+      replies: [text('Pedido nº 56 confirmado')],
+      saleId: 56,
+    });
+
+    await handleWithTimers(service, 'wamid.V20', 'confirmar');
+    await handleWithTimers(service, 'wamid.V21', 'oi');
+
+    expect(send).toHaveBeenCalledTimes(3);
+    expect(repository.clearSaleNotice).not.toHaveBeenCalled();
+    expect(repository.saveSaleNotice).toHaveBeenCalledOnce();
+
+    await handleWithTimers(service, 'wamid.V22', 'oi');
+
+    expect(JSON.stringify(whatsapp.sent[0].body)).toContain('olá');
+    expect(JSON.stringify(whatsapp.sent[1].body)).toContain('Pedido nº 56 confirmado');
+    expect(repository.clearSaleNotice).toHaveBeenCalledOnce();
+  });
+
+  it('falha ao ler o aviso pendente não impede o turno', async () => {
+    const { service, repository, whatsapp, logger } = setup();
+    repository.loadSaleNotice.mockRejectedValueOnce(new Error('ECONNREFUSED'));
+
+    await handleWithTimers(service, 'wamid.V30');
+
+    expect(whatsapp.sent).toHaveLength(1);
+    expect(JSON.stringify(whatsapp.sent[0].body)).toContain('olá');
+    expect(logger.warn).toHaveBeenCalled();
   });
 });

@@ -37,7 +37,7 @@ O estado do pedido (`OrderState.step`) vive no Redis por 15 min. Os valores de `
 | `askCpf` | Cliente novo: pede o CPF (o cadastro na RevGás acontece depois, ao confirmar o endereço) | Texto (CPF inválido → pede de novo) |
 | `confirmCpf` | Cliente existente: pede o CPF completo (ver [Verificação de identidade](#verificação-de-identidade)) | Texto (CPF) / botão (`identity:owner-changed`, `identity:agent`) |
 | `offerRepeat` | Cliente verificado: oferece repetir o último pedido (ver [Repetir último pedido](#repetir-último-pedido)) | Botão (`repeat:yes\|new`) |
-| `chooseAddress` | Mostra os endereços salvos (≤ 2 em botões, mais em lista) | Botão / lista (`address:<i>`, `address:new`) |
+| `chooseAddress` | Mostra os endereços salvos (≤ 2 em botões "Endereço 1", "Endereço 2" e "Outro endereço", com o endereço completo numerado no corpo; mais em lista). Aceita digitado o número, "Endereço N" ou o endereço | Botão / lista (`address:<i>`, `address:new`) |
 | `askNewAddress` | Pede CEP ou endereço completo (ViaCEP ou IA) | Texto |
 | `askAddressField` | Pede o campo que faltou no endereço | Texto |
 | `confirmAddress` | Confirma o endereço montado | Botão (`address:ok`, `address:retype`) |
