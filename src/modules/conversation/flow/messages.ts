@@ -179,6 +179,8 @@ export const msg = {
   otherAddress: 'Outro endereço',
   askNewAddress: 'Qual o endereço de entrega? Mande o CEP ou o endereço completo.',
   cepNotFound: 'Não achei esse CEP. Pode mandar de novo ou me passar o endereço completo?',
+  cepLookupUnavailable:
+    'Não consegui consultar o CEP agora. Me manda o endereço por extenso, com rua, número e bairro?',
   askStreet: 'Qual é a rua?',
   askNumber: 'Qual é o número? Se não tiver, mande S/N.',
   askNeighborhood: 'Qual é o bairro?',
