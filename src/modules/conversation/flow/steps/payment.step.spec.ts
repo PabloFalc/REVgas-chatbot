@@ -269,3 +269,92 @@ describe('troco', () => {
     expect(result?.state?.step).toBe('summary');
   });
 });
+
+describe('pagamento digitado, sem IA', () => {
+  const four = [
+    { type: 'PIX', label: 'Pix' },
+    { type: 'MONEY', label: 'Dinheiro' },
+    { type: 'CARTAO_DE_CREDITO', label: 'Cartão de crédito' },
+    { type: 'CARTAO_DE_DEBITO', label: 'Cartão de débito' },
+  ];
+  const state: OrderState = { ...base, paymentOptions: four };
+  const interprets = (tools: ReturnType<typeof createFakeTools>) =>
+    tools.calls.filter(call => call.name === 'interpret');
+
+  it.each([
+    ['cartão de débito', 'CARTAO_DE_DEBITO'],
+    ['debito', 'CARTAO_DE_DEBITO'],
+    ['dinehiro', 'MONEY'],
+    ['pix', 'PIX'],
+    ['credito', 'CARTAO_DE_CREDITO'],
+    ['2', 'MONEY'],
+    ['a quarta', 'CARTAO_DE_DEBITO'],
+    ['vou pagar no pix', 'PIX'],
+    ['espécie', 'MONEY'],
+  ])('"%s" seleciona %s sem chamar o LLM', async (raw, type) => {
+    const tools = createFakeTools();
+    const result = await handlers.choosePayment?.(state, say(raw), tools);
+    expect(result?.state?.payment?.type).toBe(type);
+    expect(interprets(tools)).toEqual([]);
+  });
+
+  it('"cartão" casa com crédito e débito: pergunta de novo sem chamar o LLM', async () => {
+    const tools = createFakeTools();
+    const result = await handlers.choosePayment?.(state, say('cartão'), tools);
+    expect(result?.state?.payment).toBeUndefined();
+    expect(result?.state?.step).toBe('choosePayment');
+    expect(result?.replies[0]).toEqual(text(msg.ambiguousChoice));
+    expect(interprets(tools)).toEqual([]);
+  });
+
+  it('assunto sem relação ainda vai ao LLM', async () => {
+    const tools = createFakeTools();
+    await handlers.choosePayment?.(state, say('qual o horário de vocês'), tools);
+    expect(interprets(tools)).toHaveLength(1);
+  });
+
+  describe('troco opcional', () => {
+    const money: OrderState = {
+      ...base,
+      step: 'askNeedsChange',
+      payment: options[1],
+      quote: { unitPrice: 110, total: 220 },
+    };
+
+    it.each(['não', 'Não preciso', 'não precisa', 'sem', 'nenhum', 'sem troco'])(
+      '"%s" pula o troco de primeira, sem LLM',
+      async raw => {
+        const tools = createFakeTools();
+        const result = await handlers.askNeedsChange?.(money, say(raw), tools);
+        expect(result?.state?.changeFor).toBeNull();
+        expect(result?.state?.step).toBe('summary');
+        expect(interprets(tools)).toEqual([]);
+      },
+    );
+
+    it.each(['sim', 'preciso de troco', 'quero troco'])('"%s" pede o valor', async raw => {
+      const tools = createFakeTools();
+      const result = await handlers.askNeedsChange?.(money, say(raw), tools);
+      expect(result?.state?.step).toBe('askChangeAmount');
+      expect(interprets(tools)).toEqual([]);
+    });
+
+    it('"troco para 300" já informa o valor', async () => {
+      const result = await handlers.askNeedsChange?.(
+        money,
+        say('troco para 300'),
+        createFakeTools(),
+      );
+      expect(result?.state?.changeFor).toBe(300);
+    });
+
+    it('"não preciso" no valor do troco também pula', async () => {
+      const state: OrderState = { ...money, step: 'askChangeAmount' };
+      const tools = createFakeTools();
+      const result = await handlers.askChangeAmount?.(state, say('não preciso'), tools);
+      expect(result?.state?.changeFor).toBeNull();
+      expect(result?.state?.step).toBe('summary');
+      expect(interprets(tools)).toEqual([]);
+    });
+  });
+});
