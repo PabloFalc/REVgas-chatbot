@@ -60,7 +60,6 @@ function viewOf(sent: FakeSentMessage): ReplyView {
 
 function choiceWebhook(choiceId: string, messageId: string, phone: string) {
   return webhookPayload({
-    contacts: [{ profile: { name: 'Cliente Teste' }, wa_id: phone }],
     messages: [
       {
         from: phone,
