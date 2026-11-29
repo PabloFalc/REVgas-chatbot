@@ -127,8 +127,8 @@ export class FlowToolsService {
       basePrices: customer => this.basePrices(customer),
       listProducts: customer => this.catalog.listProducts(customer),
       listPaymentOptions: () => this.catalog.listPaymentOptions(),
-      quote: (customer, productId, paymentType, quantity) =>
-        this.catalog.quote(customer, productId, paymentType, quantity),
+      quote: (customer, productId, paymentType, quantity, options) =>
+        this.catalog.quote(customer, productId, paymentType, quantity, options),
       latestOrderStatus: async (customerId, now) => {
         const status = await this.orders.latestOrderStatus(customerId, now);
         track({ name: 'order_status', outcome: status ? 'found' : 'none' });

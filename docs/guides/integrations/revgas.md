@@ -140,7 +140,10 @@ estabelecimento no Redis (`catalog:*`, TTL de 24 h). Só `deals.listAll()` pagin
 (cerca de 1 s cada), então carregar na hora de responder atrasaria o cliente. O `CatalogRefresher`
 recarrega tudo no boot e a cada 30 min, em segundo plano: com o bot no ar o cache não vence, e como o TTL
 é de 24 h o catálogo sobrevive a falhas longas da RevGás (preço e estoque ficam até 30 min
-defasados). Falha parcial gera log `warn` (`Catálogo atualizado em parte`, com as chaves que falharam) e
+defasados com o refresh em dia, e até 24 h se ele falhar). Por isso o preço que vai para a venda não sai do
+cache: ao confirmar o resumo, o bot recota com `deals.listAll({ product_id, payment_type })`, uma
+chamada só, e se o preço mudou mostra o resumo de novo. Se a RevGás não responder, a venda não sai com
+o preço do cache. Falha parcial gera log `warn` (`Catálogo atualizado em parte`, com as chaves que falharam) e
 mantém o valor anterior até o TTL. Lista vazia de produtos ou de negociações não vai para o cache:
 a próxima leitura consulta a RevGás de novo. A paginação de produtos segue `has_next` e, quando ele
 falta, `page * 100 < total_count`, como em `deals.listAll()`. Se o cache sumir (Redis reiniciado ou `allkeys-lru`), a próxima

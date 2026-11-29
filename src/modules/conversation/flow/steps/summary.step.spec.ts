@@ -479,6 +479,7 @@ describe('summary', () => {
       'Pedido nº 4521 registrado na revenda. Total: R$ 110,00.',
     );
     expect(tools.calls.map(c => c.name)).toEqual(['quote', 'checkpoint', 'createSale']);
+    expect(tools.calls[0].args.at(-1)).toEqual({ live: true });
     expect(tools.calls[1].args[0]).toMatchObject({
       step: 'creatingSale',
       saleAttemptAt: FAKE_NOW.toISOString(),

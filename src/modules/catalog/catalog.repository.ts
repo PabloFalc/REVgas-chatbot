@@ -14,6 +14,7 @@ import type {
   PriceCustomer,
   Product,
   Quote,
+  QuoteOptions,
 } from './contracts/catalog.types';
 import { isGasProduct } from './gas-product';
 import { OFFERED_PAYMENT_TYPES, paymentLabel } from './payment-labels';
@@ -78,8 +79,11 @@ export class CatalogRepository {
     productId: number,
     paymentType: string,
     quantity: number,
+    options: QuoteOptions = {},
   ): Promise<Quote | null> {
-    const deals = await this.deals();
+    const deals = options.live
+      ? await this.revgas.deals.listAll({ product_id: productId, payment_type: paymentType })
+      : await this.deals();
     const deal = pickDeal(deals, productId, paymentType, customer);
     if (!deal) return null;
     const unitPrice = deal.suggested_value;
