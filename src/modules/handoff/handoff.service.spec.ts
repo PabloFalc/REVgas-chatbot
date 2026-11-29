@@ -1497,7 +1497,7 @@ describe('HandoffService fila: sair e voltar ao bot', () => {
 
     await service.flagEmergency(PHONE);
 
-    expect(states.get(PHONE)?.reason).toBe('emergency');
+    expect(states.get(PHONE)).toMatchObject({ reason: 'customer_request', emergency: true });
     expect(await service.leaveQueue(PHONE)).toBe('kept');
   });
 
@@ -1506,7 +1506,17 @@ describe('HandoffService fila: sair e voltar ao bot', () => {
 
     await service.requestHandoff({ phone: PHONE, reason: 'emergency', summary: null });
 
-    expect(states.get(PHONE)?.reason).toBe('emergency');
+    expect(states.get(PHONE)).toMatchObject({ reason: 'customer_request', emergency: true });
+    expect(await service.canLeaveQueue(PHONE)).toBe(false);
+  });
+
+  it('falha ao limpar o estado não conta saída da fila', async () => {
+    const { service, repo, events } = await queuedSetup();
+    vi.spyOn(repo, 'clearState').mockRejectedValueOnce(new Error('redis fora'));
+
+    await expect(service.leaveQueue(PHONE)).rejects.toThrow('redis fora');
+
+    expect(events.record).not.toHaveBeenCalled();
   });
 
   it('handoff expirado não conta como fila', async () => {

@@ -292,20 +292,14 @@ export class HandoffService {
 
   async canLeaveQueue(phone: string): Promise<boolean> {
     const state = await this.activeState(phone);
-    return state?.status === 'queued' && isLeavableReason(state.reason);
+    return state?.status === 'queued' && canLeave(state);
   }
 
   async leaveQueue(phone: string): Promise<'left' | 'kept' | 'not_queued'> {
     const state = await this.activeState(phone);
     if (state?.status !== 'queued') return 'not_queued';
-    if (!isLeavableReason(state.reason)) return 'kept';
+    if (!canLeave(state)) return 'kept';
     const now = this.clock.now();
-    this.emit(
-      'handoff_left',
-      state,
-      state.handoffId ?? randomUUID(),
-      now.getTime() - Date.parse(state.requestedAt ?? state.since),
-    );
     if (this.desk.enabled) {
       try {
         await this.desk.postNote(state.conversationId, LEFT_NOTE);
@@ -316,6 +310,12 @@ export class HandoffService {
     }
     await this.repo.clearState(phone);
     await this.repo.clearThread(phone);
+    this.emit(
+      'handoff_left',
+      state,
+      state.handoffId ?? randomUUID(),
+      now.getTime() - Date.parse(state.requestedAt ?? state.since),
+    );
     return 'left';
   }
 
@@ -443,8 +443,8 @@ export class HandoffService {
   }
 
   private async protectFromLeaving(phone: string, state: HandoffState): Promise<void> {
-    if (state.status !== 'queued' || state.reason === 'emergency') return;
-    await this.repo.saveState(phone, { ...state, reason: 'emergency' });
+    if (state.status !== 'queued' || !canLeave(state)) return;
+    await this.repo.saveState(phone, { ...state, emergency: true });
   }
 
   private async postEmergencyNote(phone: string, conversationId: number): Promise<void> {
@@ -520,4 +520,8 @@ export class HandoffService {
       message,
     );
   }
+}
+
+function canLeave(state: HandoffState): boolean {
+  return !state.emergency && isLeavableReason(state.reason);
 }
