@@ -5,7 +5,7 @@ import type { RevgasEstablishment } from 'src/integrations/revgas/establishments
 import type { RevgasProduct } from 'src/integrations/revgas/products/products.schemas';
 import type { RevgasClient } from 'src/integrations/revgas/revgas.client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { CatalogRepository } from './catalog.repository';
+import { CACHE_TTL_SECONDS, CatalogRepository } from './catalog.repository';
 
 const envMock = vi.hoisted(() => ({ REVGAS_ESTABLISHMENT_ID: undefined as number | undefined }));
 vi.mock('src/config/env', () => ({ env: envMock }));
@@ -356,7 +356,9 @@ describe('CatalogRepository', () => {
         .mocked(cache.set)
         .mock.calls.map(([params]) => `${params.prefix}:${params.key}`);
       expect(keys.sort()).toEqual(['catalog:deals', 'catalog:establishment', 'catalog:products']);
-      expect(vi.mocked(cache.set).mock.calls.every(([params]) => params.ttl === 600)).toBe(true);
+      expect(
+        vi.mocked(cache.set).mock.calls.every(([params]) => params.ttl === CACHE_TTL_SECONDS),
+      ).toBe(true);
     });
 
     it('não grava lista vazia de produtos no cache', async () => {

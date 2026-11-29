@@ -19,7 +19,7 @@ import { OFFERED_PAYMENT_TYPES, paymentLabel } from './payment-labels';
 import { pickDeal } from './price';
 
 const CACHE_PREFIX = 'catalog';
-export const CACHE_TTL_SECONDS = 600;
+export const CACHE_TTL_SECONDS = 24 * 60 * 60;
 const PRODUCTS_PAGE_SIZE = 100;
 
 interface CatalogData {

@@ -1,7 +1,7 @@
 import type { PinoLogger } from 'nestjs-pino';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CatalogRefresher, REFRESH_INTERVAL_MS } from './catalog.refresher';
-import type { CatalogRepository } from './catalog.repository';
+import { CACHE_TTL_SECONDS, type CatalogRepository } from './catalog.repository';
 
 const envMock = vi.hoisted(() => ({ NODE_ENV: 'development' }));
 vi.mock('src/config/env', () => ({ env: envMock }));
@@ -37,7 +37,7 @@ describe('CatalogRefresher', () => {
 
     await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS);
     expect(refresh).toHaveBeenCalledTimes(2);
-    expect(REFRESH_INTERVAL_MS).toBeLessThan(600_000);
+    expect(REFRESH_INTERVAL_MS * 3).toBeLessThan(CACHE_TTL_SECONDS * 1000);
 
     refresher.onModuleDestroy();
     await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS);
