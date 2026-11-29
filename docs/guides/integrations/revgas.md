@@ -41,7 +41,7 @@ revgas.customers.findByPhone(phone) / get(id) / create(input) / update(id, input
 revgas.sales.create(input) / get(id) / list(query?) / cancel(id, motiveCancelSaleId?)
 ```
 
-Quando uma busca paginada não tem resultado, a API responde 200 só com `pagination`, sem o campo `data`; o `pageSchema` trata isso como lista vazia.
+Quando uma busca paginada não tem resultado, a API responde 200 só com `pagination`, sem o campo `data`; o `pageSchema` trata isso como lista vazia só quando `pagination.total_count` é 0. Sem `data` com `total_count` maior que zero, ou com `data: null`, a resposta está fora do contrato e vira `RevgasResponseError`, para que um cliente cadastrado ou uma venda existente não passe por "nada encontrado".
 
 ## Modos (`REVGAS_MODE`)
 

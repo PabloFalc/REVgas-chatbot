@@ -96,6 +96,7 @@ export function createFakeTools(overrides: Partial<FlowTools> = {}): FakeTools {
     latestOrderStatus: record('latestOrderStatus', null),
     createSale: record('createSale', 4521),
     saleAttemptStatus: record('saleAttemptStatus', null as SaleAttemptStatus | null),
+    markAttemptStale: record('markAttemptStale', undefined),
     findRecentSale: record('findRecentSale', null as number | null),
     checkpoint: record('checkpoint', undefined),
     requestHandoff: record('requestHandoff', {
