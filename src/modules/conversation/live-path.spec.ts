@@ -128,7 +128,7 @@ function setup(routes: Record<string, Route>) {
     new CustomerRepository(revgas),
     new CatalogRepository(revgas, redis, logger as unknown as PinoLogger),
     new OrderService(
-      new OrderRepository(revgas),
+      new OrderRepository(revgas, false),
       attempts as unknown as SaleAttemptsRepository,
       logger as unknown as PinoLogger,
     ),

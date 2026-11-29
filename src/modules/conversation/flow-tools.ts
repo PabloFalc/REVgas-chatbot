@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
-import { resolveRevgasConfig } from 'src/integrations/revgas/shared/revgas.config';
 import { errorName } from 'src/utils/error-name';
 import { maskPhone } from 'src/utils/mask';
 import { AddressService } from '../address/address.service';
@@ -36,8 +35,6 @@ function resolvedOutcome(event: MetricEvent): 'registered' | 'cancelled' | null 
 
 @Injectable()
 export class FlowToolsService {
-  private readonly isSimulated = resolveRevgasConfig(env).mode !== 'live';
-
   constructor(
     private readonly customers: CustomerRepository,
     private readonly catalog: CatalogRepository,
@@ -150,7 +147,7 @@ export class FlowToolsService {
       },
       serviceHours: async () => this.handoff.serviceHours(),
       storePhone: env.STORE_PHONE,
-      demo: this.isSimulated,
+      demo: this.orders.simulated,
       mvpNotice: env.MVP_NOTICE,
       now: () => new Date(),
     };

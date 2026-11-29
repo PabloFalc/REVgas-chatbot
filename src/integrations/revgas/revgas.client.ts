@@ -6,6 +6,7 @@ import type { ProductsApi } from './products/products.api';
 import type { SalesApi } from './sales/sales.api';
 
 export const REVGAS_CLIENT = Symbol('REVGAS_CLIENT');
+export const REVGAS_SIMULATED = Symbol('REVGAS_SIMULATED');
 
 export interface RevgasClient {
   readonly establishments: EstablishmentsApi;

@@ -6,17 +6,16 @@ import { env } from 'src/config/env';
 import { DRIZZLE } from 'src/infra/database/drizzle-client';
 import type * as schema from 'src/infra/database/schemas';
 import { botEvents } from 'src/infra/database/schemas/metrics/bot-events.table';
-import { resolveRevgasConfig } from 'src/integrations/revgas/shared/revgas.config';
+import { REVGAS_SIMULATED } from 'src/integrations/revgas/revgas.client';
 import { errorName } from 'src/utils/error-name';
 import type { MetricEvent } from './contracts/metrics.types';
 
 @Injectable()
 export class BotEventsRepository {
-  private readonly isSimulated = resolveRevgasConfig(env).mode !== 'live';
-
   constructor(
     @Inject(DRIZZLE) private readonly db: NodePgDatabase<typeof schema>,
     private readonly logger: PinoLogger,
+    @Inject(REVGAS_SIMULATED) private readonly isSimulated: boolean,
   ) {
     this.logger.setContext(BotEventsRepository.name);
   }

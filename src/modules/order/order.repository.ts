@@ -1,6 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { RevgasValidationError } from 'src/core/erros/revgas/revgas.errors';
-import { REVGAS_CLIENT, type RevgasClient } from 'src/integrations/revgas/revgas.client';
+import {
+  REVGAS_CLIENT,
+  REVGAS_SIMULATED,
+  type RevgasClient,
+} from 'src/integrations/revgas/revgas.client';
 import { PAGE_SIZE } from 'src/integrations/revgas/shared/pagination';
 import { parseBrasiliaTimestamp } from 'src/utils/parse-brasilia-timestamp';
 import { type OrderStatus, type SaleOrder, SaleRejectedError } from './contracts/order.types';
@@ -19,7 +23,10 @@ const SAO_PAULO_DATE = new Intl.DateTimeFormat('en-CA', {
 
 @Injectable()
 export class OrderRepository {
-  constructor(@Inject(REVGAS_CLIENT) private readonly revgas: RevgasClient) {}
+  constructor(
+    @Inject(REVGAS_CLIENT) private readonly revgas: RevgasClient,
+    @Inject(REVGAS_SIMULATED) readonly simulated: boolean,
+  ) {}
 
   async createSale(order: SaleOrder): Promise<number> {
     const { address } = order;
