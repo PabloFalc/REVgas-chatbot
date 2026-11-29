@@ -1,4 +1,5 @@
 import type { PinoLogger } from 'nestjs-pino';
+import { RevgasError } from 'src/core/erros/revgas/revgas.errors';
 import {
   WhatsappRateLimitedError,
   WhatsappRejectedError,
@@ -245,6 +246,34 @@ describe('ConversationService.handle', () => {
       'Falha ao obter o lock do telefone',
     );
     expect(JSON.stringify(logger.error.mock.calls)).not.toContain('5586999991234');
+  });
+
+  it('erro inesperado é logado sem a mensagem', async () => {
+    const { service, repository, logger } = setup();
+    repository.withPhoneLock.mockRejectedValueOnce(new Error('cpf 11144477735 rejeitado'));
+
+    await service.handle(parseWebhook(textWebhook('oi', 'wamid.MSG')));
+
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({ error: { kind: 'unexpected', name: 'Error' } }),
+      'Falha ao obter o lock do telefone',
+    );
+    expect(JSON.stringify(logger.error.mock.calls)).not.toContain('11144477735');
+  });
+
+  it('erro do RevGás é logado só com kind e status', async () => {
+    const { service, repository, logger } = setup();
+    repository.withPhoneLock.mockRejectedValueOnce(
+      new RevgasError('response', 'cpf 11144477735 inválido', 422),
+    );
+
+    await service.handle(parseWebhook(textWebhook('oi', 'wamid.RV')));
+
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({ error: { kind: 'response', status: 422 } }),
+      'Falha ao obter o lock do telefone',
+    );
+    expect(JSON.stringify(logger.error.mock.calls)).not.toContain('11144477735');
   });
 
   it('falha ao ler o pedido não trata a mensagem como conversa nova e avisa a instabilidade', async () => {
