@@ -248,6 +248,51 @@ describe('askAddressField', () => {
     expect(result?.state?.draftAddress?.number).toBe('S/N');
   });
 
+  it('"910?" grava só o número', async () => {
+    const result = await handlers.askAddressField?.(base, say('910?'), createFakeTools());
+    expect(result?.state?.draftAddress?.number).toBe('910');
+    expect(result?.state?.draftAddress).not.toHaveProperty('complement');
+    expect(result?.state?.step).toBe('confirmAddress');
+  });
+
+  it('número com pergunta no complemento não grava a pergunta', async () => {
+    const result = await handlers.askAddressField?.(
+      base,
+      say('10, quando vocês entregam?'),
+      createFakeTools(),
+    );
+    expect(result?.state?.draftAddress?.number).toBe('10');
+    expect(result?.state?.draftAddress).not.toHaveProperty('complement');
+    expect(result?.state?.ambiguousText).toBe('quando vocês entregam?');
+    expect(result?.replies).toEqual([
+      buttons(msg.askIfQuestion, [
+        { id: 'ambiguous:question', title: msg.isQuestion },
+        { id: 'ambiguous:address', title: msg.isAddress },
+      ]),
+    ]);
+  });
+
+  it('número com pergunta fixa responde direto sem gravar a pergunta', async () => {
+    const result = await handlers.askAddressField?.(
+      base,
+      say('10, posso tirar uma dúvida?'),
+      createFakeTools(),
+    );
+    expect(result?.state?.draftAddress?.number).toBe('10');
+    expect(result?.state?.draftAddress).not.toHaveProperty('complement');
+    expect(result?.state?.ambiguousText).toBeUndefined();
+  });
+
+  it('número com complemento de endereço continua gravando o complemento', async () => {
+    const result = await handlers.askAddressField?.(base, say('10, apto 3'), createFakeTools());
+    expect(result?.state?.draftAddress).toMatchObject({ number: '10', complement: 'apto 3' });
+  });
+
+  it('"10 casa B" continua gravando o complemento', async () => {
+    const result = await handlers.askAddressField?.(base, say('10 casa B'), createFakeTools());
+    expect(result?.state?.draftAddress).toMatchObject({ number: '10', complement: 'casa B' });
+  });
+
   it('número inválido repete a pergunta', async () => {
     const result = await handlers.askAddressField?.(base, say('perto da praça'), createFakeTools());
     expect(result?.state?.step).toBe('askAddressField');
