@@ -59,6 +59,42 @@ describe('HealthService', () => {
 
 O arquivo fica ao lado da unidade testada (`*.spec.ts` dentro de `src/`).
 
+## Falha injetada nos fakes de integração
+
+Todo fake de integração (`FakeRevgasClient` e seus sub-fakes, `FakeViacepClient`, `FakeWhatsappClient`, `FakeChatwootClient`) tem `failNext(kind, times = 1)` e `clearFailures()`. A falha vale só para as próximas `times` chamadas, na ordem em que foram pedidas, e o fake volta ao normal depois. O erro lançado é o mesmo que o cliente HTTP real lançaria (`src/core/erros/*`), então o fluxo inteiro encontra o erro como ele chega da integração. Prefira isso a um mock que lança `Error` num `createSale` ou `createCustomer`.
+
+| Fake | `kind` aceitos |
+| --- | --- |
+| RevGás (`customers`, `sales`, `products`, `deals`, `paymentTypes`, `establishments`) | `timeout`, `network`, `duplicate` (409), `validation` (422), `rate_limited` (429), `server_error` (5xx), `no_data` (200 sem `data`), `invalid_schema` |
+| ViaCEP | `timeout`, `network`, `rate_limited`, `server_error`, `no_data` (CEP inexistente), `invalid_schema`, `invalid_json` |
+| WhatsApp | `timeout`, `network`, `unauthorized`, `rate_limited`, `rejected`, `server_error`, `invalid_schema` |
+| Chatwoot | `timeout`, `network`, `unauthorized`, `not_found`, `rejected`, `server_error`, `invalid_schema` |
+
+```ts
+const revgas = new FakeRevgasClient();
+revgas.sales.failNext('timeout');
+await expect(revgas.sales.create(input)).rejects.toBeInstanceOf(RevgasUnknownOutcomeError);
+```
+
+Pontos que mudam o erro:
+
+- No RevGás, escrita (`POST`/`PUT`) e leitura (`GET`) falham de forma diferente, como no `RevgasHttp`: `timeout`, `network` e `server_error` numa escrita viram `RevgasUnknownOutcomeError`; numa leitura viram `RevgasUnavailableError`.
+- `no_data` numa listagem devolve página vazia (ou lista vazia); num recurso único lança `RevgasResponseError`.
+- `failNext()` sem argumentos continua valendo no ViaCEP e no Chatwoot (`server_error`).
+- Cada `describe` de falha em `failure-queue.spec.ts`, `fake-viacep.client.spec.ts`, `fake-whatsapp.client.spec.ts` e `fake-chatwoot.client.spec.ts` compara o erro do fake com o do cliente real. Ao mudar o mapeamento de erros de um cliente, esses testes mostram o que o fake precisa acompanhar.
+- Exemplo de fluxo completo, do `flow-tools` ao step: `src/modules/conversation/fake-failure.spec.ts`.
+
+`new FakeRevgasClient({ withoutTimestamps: true })` faz as vendas virem só com `competence`, como no OpenAPI (sem `date` nem `created_at`). A API real hoje devolve `created_at`, `date` e `competence`; o OpenAPI está desatualizado nisso, e o fake cobre os dois formatos.
+
+### Contrato com o OpenAPI
+
+`src/integrations/revgas/contract.spec.ts` faz duas coisas:
+
+1. passa cada resposta dos fakes pelos schemas Zod dos clientes reais (inclusive vendas sem timestamp e página sem `data`);
+2. confere que os campos obrigatórios de cada schema Zod existem no schema correspondente do `revgas-openapi.yaml`.
+
+O OpenAPI fica em `docs/project/private/revgas-openapi.yaml`, que não vai para o repositório. Sem o arquivo, a segunda parte é pulada (`describe.skipIf`), então ela roda só localmente e o CI não a executa.
+
 ## Testes e2e
 
 > **Pré-requisitos do e2e:** Postgres e Redis no ar. O e2e usa um banco separado, derivado da

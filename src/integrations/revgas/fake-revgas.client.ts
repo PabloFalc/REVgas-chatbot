@@ -11,6 +11,7 @@ export { FAKE_ID_START } from './shared/fake';
 
 export type FakeRevgasOptions = {
   now?: () => number;
+  withoutTimestamps?: boolean;
   seedCustomers?: RevgasCustomer[];
 };
 
@@ -28,7 +29,9 @@ export class FakeRevgasClient implements RevgasClient {
     this.deals = new DealsFake();
     this.paymentTypes = new PaymentTypesFake();
     this.customers = new CustomersFake(options.seedCustomers);
-    this.sales = new SalesFake(this.customers, options.now);
+    this.sales = new SalesFake(this.customers, options.now, {
+      withoutTimestamps: options.withoutTimestamps,
+    });
   }
 
   ownsSale(id: number): boolean {
