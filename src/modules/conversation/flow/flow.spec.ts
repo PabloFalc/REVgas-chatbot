@@ -503,6 +503,64 @@ describe('cadastro sob runFlow', () => {
     expect(attempts).toBe(2);
     expect(tools.calls.filter(call => call.name === 'requestHandoff')).toHaveLength(1);
   });
+
+  it('timeout no cadastro avisa indisponível, registra a falha e o 409 seguinte recupera o cadastro', async () => {
+    const existing = { id: 7, name: 'Maria da Silva', cpf: '12345678909', tagId: null };
+    let created = false;
+    const tools = createFakeTools({
+      createCustomer: async () => {
+        if (created) throw new CpfTakenError();
+        created = true;
+        throw new Error('timeout');
+      },
+      findCustomers: async () => (created ? [existing] : []),
+    });
+    const onToolError = vi.fn();
+    const first = await runFlow(confirming(), pick('address:ok'), tools, onToolError);
+    expect(first.replies).toEqual([text(msg.unavailable)]);
+    expect(first.state).toEqual({ ...confirming(), registerPending: true });
+    expect(onToolError).toHaveBeenCalledTimes(1);
+    expect(onToolError.mock.calls[0][0].cause).toEqual(new Error('timeout'));
+
+    const second = await runFlow(first.state, pick('address:ok'), tools, onToolError);
+    expect(onToolError).toHaveBeenCalledTimes(1);
+    expect(second.state).toMatchObject({
+      step: 'chooseProduct',
+      customer: { id: 7, name: 'Maria da Silva', tagId: null },
+    });
+    expect(tools.calls).toContainEqual({ name: 'markVerified', args: [FAKE_PHONE, 7] });
+    expect(tools.calls.map(call => call.name)).not.toContain('requestHandoff');
+  });
+
+  it('409 sem falha anterior, vindo de "número mudou de dono", vai para o handoff neutro', async () => {
+    const tools = createFakeTools({
+      createCustomer: async () => {
+        throw new CpfTakenError();
+      },
+    });
+    const changed = await runFlow(
+      { step: 'confirmCpf', customer: {} },
+      pick('identity:owner-changed'),
+      tools,
+    );
+    expect(changed.state?.step).toBe('askName');
+    const named = await runFlow(changed.state, say('Maria da Silva'), tools);
+    const typed = await runFlow(named.state, say('12345678909'), tools);
+    const address = await runFlow(typed.state, say('Rua das Flores, 120, Centro'), tools);
+    expect(address.state?.step).toBe('confirmAddress');
+    const result = await runFlow(address.state, pick('address:ok'), tools);
+    expect(result).toEqual({
+      state: null,
+      replies: [text(msg.identityHandoff), text(msg.handoffQueued)],
+    });
+    expect(tools.calls.map(call => call.name)).not.toContain('markVerified');
+    expect(tools.calls.filter(call => call.name === 'requestHandoff')).toEqual([
+      {
+        name: 'requestHandoff',
+        args: [{ phone: FAKE_PHONE, reason: 'identity_failure', summary: null }],
+      },
+    ]);
+  });
 });
 
 describe('primeira mensagem com pedido', () => {

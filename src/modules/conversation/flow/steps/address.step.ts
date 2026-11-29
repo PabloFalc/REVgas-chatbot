@@ -344,7 +344,7 @@ async function registeredBefore(
   tools: FlowTools,
 ): Promise<OrderState['customer'] | null> {
   const cpf = onlyDigits(state.customer.cpf ?? '');
-  if (!cpf) return null;
+  if (!state.registerPending || !cpf) return null;
   const matches = (await tools.findCustomers(phone)).filter(candidate => candidate.cpf === cpf);
   if (matches.length !== 1) return null;
   return { id: matches[0].id, name: state.customer.name, tagId: matches[0].tagId };
@@ -389,7 +389,10 @@ const handleConfirmAddress: HandleFn = async (state, input, tools) => {
       if (cause instanceof CustomerRejectedError) {
         return registerRejected(state, input.phone, tools);
       }
-      if (!(cause instanceof CpfTakenError)) throw error;
+      if (!(cause instanceof CpfTakenError)) {
+        if (!(error instanceof ToolError)) throw error;
+        throw new ToolError(cause, { state: { ...state, registerPending: true } });
+      }
       const found = await registeredBefore(state, input.phone, tools);
       if (!found) {
         return identityHandoff(state, input.phone, tools, { state: null, summary: null });

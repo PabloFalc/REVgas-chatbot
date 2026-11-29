@@ -1,5 +1,6 @@
 import {
   CpfTakenError,
+  type CustomerCandidate,
   CustomerRejectedError,
 } from 'src/modules/customer/contracts/customer.types';
 import { handoffNote } from 'src/modules/handoff/contracts/handoff-note';
@@ -385,9 +386,14 @@ describe('confirmAddress', () => {
         throw new ToolError(new Error('fora'));
       },
     });
-    await expect(
-      handlers.confirmAddress?.(newCustomer, pick('address:ok'), tools),
-    ).rejects.toBeInstanceOf(ToolError);
+    const failure = await handlers.confirmAddress?.(newCustomer, pick('address:ok'), tools).then(
+      () => null,
+      (error: unknown) => error,
+    );
+    expect(failure).toBeInstanceOf(ToolError);
+    expect((failure as ToolError).cause).not.toBeInstanceOf(ToolError);
+    expect((failure as ToolError).cause).toEqual(new Error('fora'));
+    expect((failure as ToolError).state).toEqual({ ...newCustomer, registerPending: true });
   });
 
   it('falha ao marcar verificado não impede o pedido do cliente criado', async () => {
@@ -428,6 +434,7 @@ describe('confirmAddress: recusa e reenvio do cadastro', () => {
   const sameCpf = { id: 7, name: 'Joana Lima', cpf: '12345678909', tagId: 3 };
   const otherCpf = { id: 8, name: 'Pessoa Ficticia', cpf: '11144477735', tagId: null };
   const leaks = ['12345678909', '123.456', '11144477735', 'Pessoa Ficticia'];
+  const pending: OrderState = { ...newCustomer, registerPending: true };
 
   it('cadastro recusado mantém o endereço e oferece atendente', async () => {
     const tools = createFakeTools({ createCustomer: rejected });
@@ -488,7 +495,7 @@ describe('confirmAddress: recusa e reenvio do cadastro', () => {
         return [sameCpf];
       },
     });
-    const result = await handlers.confirmAddress?.(newCustomer, pick('address:ok'), tools);
+    const result = await handlers.confirmAddress?.(pending, pick('address:ok'), tools);
     const names = tools.calls.map(call => call.name);
     expect(names).not.toContain('requestHandoff');
     expect(names).not.toContain('registerCpfMismatch');
@@ -503,9 +510,15 @@ describe('confirmAddress: recusa e reenvio do cadastro', () => {
   });
 
   it('409 com CPF de outro cadastro continua no handoff neutro', async () => {
-    for (const found of [[otherCpf], [sameCpf, { ...sameCpf, id: 9 }], []]) {
+    const cases: [OrderState, CustomerCandidate[]][] = [
+      [pending, [otherCpf]],
+      [pending, [sameCpf, { ...sameCpf, id: 9 }]],
+      [pending, []],
+      [newCustomer, [sameCpf]],
+    ];
+    for (const [state, found] of cases) {
       const tools = createFakeTools({ createCustomer: taken, findCustomers: async () => found });
-      const result = await handlers.confirmAddress?.(newCustomer, pick('address:ok'), tools);
+      const result = await handlers.confirmAddress?.(state, pick('address:ok'), tools);
       expect(result).toEqual({
         state: null,
         replies: [text(msg.identityHandoff), text(msg.handoffQueued)],
@@ -533,7 +546,7 @@ describe('confirmAddress: recusa e reenvio do cadastro', () => {
       },
     });
     await expect(
-      handlers.confirmAddress?.(newCustomer, pick('address:ok'), tools),
+      handlers.confirmAddress?.(pending, pick('address:ok'), tools),
     ).rejects.toBeInstanceOf(ToolError);
     const names = tools.calls.map(call => call.name);
     expect(names).not.toContain('requestHandoff');
