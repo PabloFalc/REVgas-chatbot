@@ -53,8 +53,8 @@ Quando uma busca paginada não tem resultado, a API responde 200 só com `pagina
 
 Padrão (variável vazia): `hybrid` se houver `REVGAS_API_KEY`, senão `fake`. Em produção, qualquer
 modo diferente de `live` gera um aviso no log no boot. Fora de `live` o bot avisa o cliente que o
-atendimento é de demonstração e que nenhum gás será entregue (ver
-[fluxo.md](../../project/fluxo.md#atendimento-de-demonstração)). Variáveis: ver
+atendimento é de demonstração e que nenhum gás será entregue; em `live` o aviso de MVP é controlado
+por `MVP_NOTICE` (ver [fluxo.md](../../project/fluxo.md#aviso-de-mvp)). Variáveis: ver
 [environment.md](../conventions/environment.md).
 
 ## Roteamento do modo `hybrid`
