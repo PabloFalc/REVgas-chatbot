@@ -14,6 +14,7 @@ import type { BotEventsRepository } from '../metrics/bot-events.repository';
 import type { MetricEvent } from '../metrics/contracts/metrics.types';
 import type { SaleAttemptStatus } from '../order/contracts/order.types';
 import { OrderRepository } from '../order/order.repository';
+import { OrderService } from '../order/order.service';
 import type { SaleAttemptsRepository } from '../order/sale-attempts.repository';
 import type { ConversationRepository } from './conversation.repository';
 import { runFlow } from './flow/flow';
@@ -126,7 +127,11 @@ function setup(routes: Record<string, Route>) {
   const service = new FlowToolsService(
     new CustomerRepository(revgas),
     new CatalogRepository(revgas, redis),
-    new OrderRepository(revgas),
+    new OrderService(
+      new OrderRepository(revgas),
+      attempts as unknown as SaleAttemptsRepository,
+      logger as unknown as PinoLogger,
+    ),
     {
       fromCep: vi.fn(async () => ({
         street: 'Rua das Flores',
@@ -157,7 +162,6 @@ function setup(routes: Record<string, Route>) {
     { consume: async () => true } as unknown as AiUsageRepository,
     logger as unknown as PinoLogger,
     { record: (event: MetricEvent) => events.push(event) } as unknown as BotEventsRepository,
-    attempts as unknown as SaleAttemptsRepository,
   );
 
   let state: OrderState | null = null;
