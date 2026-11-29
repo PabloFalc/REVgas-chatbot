@@ -3,6 +3,7 @@ import { WhatsappRejectedError } from 'src/core/erros/whatsapp/whatsapp.errors';
 import { FakeWhatsappClient } from 'src/integrations/whatsapp/fake-whatsapp.client';
 import type { DeskEvent, HandoffState } from 'src/modules/handoff/contracts/handoff.types';
 import { DeskGateway } from 'src/modules/handoff/desk.gateway';
+import { DeskMirrorService } from 'src/modules/handoff/desk-mirror.service';
 import type { HandoffRepository } from 'src/modules/handoff/handoff.repository';
 import { HandoffService } from 'src/modules/handoff/handoff.service';
 import type { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
@@ -283,10 +284,13 @@ describe('DeskEventsService.handle', () => {
       clearThread: vi.fn(async () => undefined),
     };
     const events = { record: vi.fn() };
+    const realDesk = new DeskGateway(null, { mode: 'off', baseUrl: '', timeoutMs: 1, inboxId: 1 });
+    const realLogger = { setContext: vi.fn(), warn: vi.fn() } as unknown as PinoLogger;
     const realHandoff = new HandoffService(
       repo as unknown as HandoffRepository,
-      new DeskGateway(null, { mode: 'off', baseUrl: '', timeoutMs: 1, inboxId: 1 }),
-      { setContext: vi.fn(), warn: vi.fn() } as unknown as PinoLogger,
+      realDesk,
+      new DeskMirrorService(repo as unknown as HandoffRepository, realDesk, realLogger),
+      realLogger,
       { now: () => new Date('2026-11-09T10:10:00.000Z') },
       [],
       events as unknown as BotEventsRepository,

@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { DeskContact, DeskThread, HandoffState } from './contracts/handoff.types';
 import { EMERGENCY_NOTE, EXPIRED_NOTE } from './contracts/handoff-note';
 import { DeskGateway } from './desk.gateway';
+import { DeskMirrorService } from './desk-mirror.service';
 import type { HandoffRepository } from './handoff.repository';
 import { HandoffService, type TurnRecord } from './handoff.service';
 
@@ -75,6 +76,7 @@ function setup(options: { now?: Date; hours?: ServiceWindow[]; disabled?: boolea
   const service = new HandoffService(
     memory.repo,
     desk,
+    new DeskMirrorService(memory.repo, desk, logger as unknown as PinoLogger),
     logger as unknown as PinoLogger,
     clock,
     options.hours ?? [],
