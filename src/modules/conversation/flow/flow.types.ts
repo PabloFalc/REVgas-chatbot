@@ -107,6 +107,8 @@ export interface OrderState {
   remindedFor?: string;
   questionModeSince?: string;
   ambiguousText?: string;
+  registerAttempts?: number;
+  registerPending?: true;
 }
 
 export interface FlowInput {
@@ -173,8 +175,11 @@ export interface FlowTools {
 }
 
 export class ToolError extends Error {
-  constructor(cause: unknown) {
+  readonly state?: OrderState;
+
+  constructor(cause: unknown, options: { state?: OrderState } = {}) {
     super('Flow tool failed', { cause });
     this.name = 'ToolError';
+    this.state = options.state;
   }
 }

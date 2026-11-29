@@ -8,10 +8,12 @@ import {
   CpfTakenError,
   CustomerRejectedError,
 } from 'src/modules/customer/contracts/customer.types';
+import { onlyDigits } from 'src/utils/cpf';
 import { matchOption } from 'src/utils/option-match';
 import { normalizeText } from 'src/utils/text';
 import {
   type AskFn,
+  type FlowInput,
   type FlowTools,
   type HandleFn,
   type OrderState,
@@ -26,7 +28,7 @@ import {
   keepOfferedProduct,
   reaskAmbiguous,
 } from '../free-text';
-import { identityHandoff } from '../handoff';
+import { handoffButton, identityHandoff, STEP_LABELS } from '../handoff';
 import { choiceOf, textOf } from '../input';
 import { routeIntent } from '../intent';
 import { msg } from '../messages';
@@ -342,10 +344,55 @@ async function markNewCustomerVerified(
   }
 }
 
+async function registerRejected(
+  state: OrderState,
+  phone: string,
+  tools: FlowTools,
+): Promise<StepResult> {
+  const attempts = (state.registerAttempts ?? 0) + 1;
+  if (attempts > 1) {
+    return identityHandoff(state, phone, tools, {
+      state: null,
+      summary: {
+        stepLabel: STEP_LABELS.confirmAddress,
+        identityConfirmed: false,
+        newCustomer: true,
+      },
+    });
+  }
+  return {
+    state: { ...state, step: 'confirmAddress', registerAttempts: attempts },
+    replies: [
+      buttons(msg.registerFailed, [{ id: 'register:fix', title: msg.fixData }, handoffButton()]),
+    ],
+  };
+}
+
+async function registeredBefore(
+  state: OrderState,
+  phone: string,
+  tools: FlowTools,
+): Promise<OrderState['customer'] | null> {
+  const cpf = onlyDigits(state.customer.cpf ?? '');
+  if (!state.registerPending || !cpf) return null;
+  const matches = (await tools.findCustomers(phone)).filter(candidate => candidate.cpf === cpf);
+  if (matches.length !== 1) return null;
+  return { id: matches[0].id, name: state.customer.name, tagId: matches[0].tagId };
+}
+
+function wantsToFixData(state: OrderState, input: FlowInput, raw: string | null): boolean {
+  if (state.customer.id !== undefined || state.registerAttempts === undefined) return false;
+  if (choiceOf(input, 'register') === 'fix') return true;
+  return raw !== null && /\bcorrig/.test(normalizeText(raw));
+}
+
 const handleConfirmAddress: HandleFn = async (state, input, tools) => {
+  const raw = textOf(input);
+  if (wantsToFixData(state, input, raw)) {
+    return { state: { ...state, step: 'askName', customer: {} }, replies: [text(msg.askName)] };
+  }
   const choice = choiceOf(input, 'address');
   if (choice === 'retype') return askNewAddress(withoutDraft(state), tools);
-  const raw = textOf(input);
   if (raw !== null) {
     const answer = yesNo(raw);
     if (answer === 'no' || /\bcorrig|\bdigit/.test(normalizeText(raw))) {
@@ -369,16 +416,18 @@ const handleConfirmAddress: HandleFn = async (state, input, tools) => {
       customer = { id: created.id, name: customer.name, tagId: created.tagId };
     } catch (error) {
       const cause = error instanceof ToolError ? error.cause : error;
-      if (cause instanceof CpfTakenError) {
+      if (cause instanceof CustomerRejectedError) {
+        return registerRejected(state, input.phone, tools);
+      }
+      if (!(cause instanceof CpfTakenError)) {
+        if (!(error instanceof ToolError)) throw error;
+        throw new ToolError(cause, { state: { ...state, registerPending: true } });
+      }
+      const found = await registeredBefore(state, input.phone, tools);
+      if (!found) {
         return identityHandoff(state, input.phone, tools, { state: null, summary: null });
       }
-      if (cause instanceof CustomerRejectedError) {
-        return {
-          state: { ...withoutDraft(state), step: 'askName', customer: {} },
-          replies: [text(msg.registerFailed)],
-        };
-      }
-      throw error;
+      customer = found;
     }
     await markNewCustomerVerified(input.phone, customer.id, tools);
   }

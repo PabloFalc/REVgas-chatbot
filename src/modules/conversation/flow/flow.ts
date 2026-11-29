@@ -88,7 +88,7 @@ export async function runFlow(
   } catch (error) {
     if (error instanceof ToolError) {
       onToolError?.(error);
-      return { state, replies: [text(msg.unavailable)] };
+      return { state: error.state ?? state, replies: [text(msg.unavailable)] };
     }
     throw error;
   }

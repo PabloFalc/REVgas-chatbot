@@ -173,7 +173,8 @@ export const msg = {
   identityContactStore: (phone?: string) =>
     `Não consegui confirmar seus dados por aqui. ${storeContact(phone)}`,
   registerFailed:
-    'Não consegui concluir seu cadastro. Confira seus dados e vamos tentar de novo.\nQual é o seu nome completo?',
+    'Não consegui concluir seu cadastro. Você pode corrigir seus dados ou falar com um atendente.',
+  fixData: 'Corrigir dados',
   chooseAddress: 'Para onde vai o gás?',
   viewAddresses: 'Ver endereços',
   otherAddress: 'Outro endereço',
