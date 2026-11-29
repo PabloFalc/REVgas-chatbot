@@ -609,6 +609,23 @@ describe('ConversationService lembrete', () => {
     expect(repository.cancelReminder).not.toHaveBeenCalled();
   });
 
+  it('modo dúvida agenda o aviso para 2 min 30 s', async () => {
+    const { service, repository } = setup();
+    const saved: OrderState = {
+      step: 'askAddressField',
+      customer: { name: 'Maria' },
+      questionModeSince: now.toISOString(),
+    };
+    runFlowMock.mockResolvedValueOnce({ state: saved, replies: [text('um')] });
+
+    await service.handle(parseWebhook(textWebhook('quero tirar dúvidas', 'wamid.R3')));
+
+    expect(repository.scheduleReminder).toHaveBeenCalledWith(
+      '5586999991234',
+      new Date(now.getTime() + 150_000),
+    );
+  });
+
   it('pedido encerrado cancela o lembrete', async () => {
     const { service, repository } = setup();
     runFlowMock.mockResolvedValueOnce({ state: null, replies: [text('cancelado')] });

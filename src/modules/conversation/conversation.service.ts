@@ -20,7 +20,7 @@ import { runFlow } from './flow/flow';
 import { CPF_STEPS, type OrderState, type StepResult, type ToolError } from './flow/flow.types';
 import { asksForAgent, HANDOFF_CHOICE } from './flow/handoff';
 import { msg } from './flow/messages';
-import { REMINDER_AFTER_MS } from './flow/reminder';
+import { QUESTION_NUDGE_AFTER_MS, REMINDER_AFTER_MS } from './flow/reminder';
 import { text } from './flow/replies';
 import { FlowToolsService } from './flow-tools';
 import { MessagingGateway } from './messaging.gateway';
@@ -366,10 +366,8 @@ export class ConversationService {
       if (state === null) {
         await this.conversations.cancelReminder(phone);
       } else {
-        await this.conversations.scheduleReminder(
-          phone,
-          new Date(now.getTime() + REMINDER_AFTER_MS),
-        );
+        const delay = state.questionModeSince ? QUESTION_NUDGE_AFTER_MS : REMINDER_AFTER_MS;
+        await this.conversations.scheduleReminder(phone, new Date(now.getTime() + delay));
       }
     } catch (error) {
       this.logger.error({ ...log, error: errorInfo(error) }, 'Falha ao atualizar o lembrete');

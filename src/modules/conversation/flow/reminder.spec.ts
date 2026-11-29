@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { OrderState } from './flow.types';
 import { msg } from './messages';
-import { REMINDER_AFTER_MS, reminderFor } from './reminder';
+import { QUESTION_NUDGE_AFTER_MS, REMINDER_AFTER_MS, reminderFor } from './reminder';
 import { text } from './replies';
 import { createFakeTools } from './testing/fake-tools';
 
@@ -45,6 +45,34 @@ describe('reminderFor', () => {
     expect(
       await reminderFor({ ...state, remindedFor: state.lastInboundAt }, createFakeTools()),
     ).toBeNull();
+  });
+
+  it('no modo dúvida avisa aos 2 min 30 s com a pergunta da etapa', async () => {
+    expect(QUESTION_NUDGE_AFTER_MS).toBe(150_000);
+    const since = new Date(new Date(at('12:00')).getTime() - 150_000).toISOString();
+    const state = idle({ questionModeSince: since }, since);
+    const result = await reminderFor(state, createFakeTools());
+
+    expect(result?.replies[0]).toEqual(text(msg.questionNudge));
+    expect(result?.replies[1].type).toBe('buttons');
+    expect(result?.state?.questionModeSince).toBeUndefined();
+    expect(result?.state?.remindedFor).toBeUndefined();
+    expect(result?.state?.step).toBe('choosePayment');
+  });
+
+  it('no modo dúvida nada antes de 2 min 30 s', async () => {
+    const since = new Date(new Date(at('12:00')).getTime() - 149_000).toISOString();
+    expect(
+      await reminderFor(idle({ questionModeSince: since }, since), createFakeTools()),
+    ).toBeNull();
+  });
+
+  it('aviso do modo dúvida sai uma vez e encerra o modo', async () => {
+    const since = new Date(new Date(at('12:00')).getTime() - 200_000).toISOString();
+    const tools = createFakeTools();
+    const first = await reminderFor(idle({ questionModeSince: since }, since), tools);
+    expect(first?.state).not.toBeNull();
+    expect(await reminderFor(first?.state as OrderState, tools)).toBeNull();
   });
 
   it('lembra também em confirmCpf e saleFailed', async () => {

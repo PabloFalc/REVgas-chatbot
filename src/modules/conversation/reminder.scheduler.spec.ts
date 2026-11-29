@@ -31,6 +31,7 @@ function setup(phones = [PHONE]) {
     loadOrder: vi.fn(async () => idleState() as OrderState | null),
     saveOrder: vi.fn(async () => undefined),
     saveOrderKeepingTtl: vi.fn(async (_phone: string, _state: OrderState) => undefined),
+    scheduleReminder: vi.fn(async (_phone: string, _at: Date) => undefined),
   };
   const messaging = { send: vi.fn(async (_to: string, _reply: unknown) => undefined) };
   const flowTools = { forPhone: vi.fn(() => createFakeTools()) };
@@ -250,6 +251,65 @@ describe('ReminderScheduler.tick', () => {
     await scheduler.tick();
     const logged = JSON.stringify(Object.values(logger).map(fn => fn.mock.calls));
     expect(logged).not.toContain(PHONE);
+  });
+});
+
+describe('ReminderScheduler modo dúvida', () => {
+  const lastInboundAt = new Date(FAKE_NOW.getTime() - 151_000).toISOString();
+  const asking = (): OrderState => ({
+    step: 'choosePayment',
+    customer: { id: 1, name: 'Maria' },
+    lastInboundAt,
+    questionModeSince: lastInboundAt,
+  });
+
+  it('depois do aviso do modo dúvida reagenda o lembrete de 10 min sem renovar o TTL', async () => {
+    const { scheduler, repository, messaging } = setup();
+    repository.loadOrder.mockResolvedValueOnce(asking());
+
+    await scheduler.tick();
+
+    expect(messaging.send.mock.calls[0]).toEqual([
+      PHONE,
+      { type: 'text', text: 'Parece que sua dúvida foi resolvida. Vamos continuar seu pedido?' },
+    ]);
+    expect(messaging.send).toHaveBeenCalledTimes(2);
+    const saved = repository.saveOrderKeepingTtl.mock.calls.at(-1)?.[1];
+    expect(saved?.questionModeSince).toBeUndefined();
+    expect(saved?.remindedFor).toBeUndefined();
+    expect(repository.saveOrder).not.toHaveBeenCalled();
+    expect(repository.scheduleReminder).toHaveBeenCalledWith(
+      PHONE,
+      new Date(new Date(lastInboundAt).getTime() + 600_000),
+    );
+  });
+
+  it('aviso do modo dúvida não grava reminder_sent', async () => {
+    const { scheduler, repository, events } = setup();
+    repository.loadOrder.mockResolvedValueOnce(asking());
+
+    await scheduler.tick();
+
+    expect(events.record).not.toHaveBeenCalled();
+  });
+
+  it('aviso do modo dúvida não sai com handoff aberto', async () => {
+    const { scheduler, repository, messaging, handoff } = setup();
+    repository.loadOrder.mockResolvedValueOnce(asking());
+    handoff.routeFor.mockResolvedValueOnce('queued');
+
+    await scheduler.tick();
+
+    expect(messaging.send).not.toHaveBeenCalled();
+    expect(repository.scheduleReminder).not.toHaveBeenCalled();
+  });
+
+  it('lembrete normal não reagenda nada', async () => {
+    const { scheduler, repository } = setup();
+
+    await scheduler.tick();
+
+    expect(repository.scheduleReminder).not.toHaveBeenCalled();
   });
 });
 
