@@ -16,6 +16,8 @@ export const EMERGENCY_NOTE = REASON_LABELS.emergency;
 
 export const EXPIRED_NOTE = 'Handoff expirado, o bot voltou a atender.';
 
+export const LEFT_NOTE = 'O cliente saiu da fila e voltou ao bot. Nenhuma ação é necessária.';
+
 export const WINDOW_CLOSED_NOTE =
   'O cliente está fora da janela de 24 h do WhatsApp: ele precisa mandar uma mensagem antes de você responder.';
 

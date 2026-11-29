@@ -9,7 +9,7 @@ import {
   STALE_ATTEMPT_SECONDS,
 } from 'src/modules/order/contracts/order.types';
 import { formatMoney } from 'src/utils/money';
-import { matchOption } from 'src/utils/option-match';
+import { matchOption, wordsOf } from 'src/utils/option-match';
 import { customerSegmentOf } from '../customer-segment';
 import {
   type AskFn,
@@ -281,6 +281,10 @@ const handleChooseCorrection: HandleFn = async (state, input, tools) => {
     const { product: _product, quantity: _quantity, quote: _quote, ...rest } = state;
     return nextStep({ ...rest, revision: nextRevision(state) }, tools);
   }
+  if (choice === 'quantity') {
+    const { quantity: _quantity, quote: _quote, ...rest } = state;
+    return nextStep({ ...rest, revision: nextRevision(state) }, tools);
+  }
   if (choice === 'address') {
     const { address: _address, ...rest } = state;
     return nextStep({ ...rest, revision: nextRevision(state) }, tools);
@@ -292,9 +296,10 @@ const handleChooseCorrection: HandleFn = async (state, input, tools) => {
   const raw = textOf(input);
   if (raw === null) return chooseCorrection(state, tools);
   const typed = matchOption(raw, [
-    { id: 'product', labels: [msg.fixProduct, 'quantidade'] },
+    { id: 'product', labels: [msg.fixProduct] },
     { id: 'address', labels: [msg.fixAddress, 'entrega'] },
     { id: 'payment', labels: [msg.fixPayment, 'forma de pagamento', 'pagar'] },
+    { id: 'quantity', labels: ['quantidade', 'quantos'] },
   ]);
   if (typed.kind === 'match') {
     return handleChooseCorrection(state, { ...input, content: correctionChoice(typed.id) }, tools);
@@ -323,8 +328,19 @@ export async function cancelAfterFailedSale(
   return { state: null, replies: [text(msg.cancelled)] };
 }
 
+const RETRY_LABELS = [msg.retry, 'tenta de novo', 'tentar', 'tenta', 'tentar novamente'];
+
+function typedRetry(raw: string): boolean {
+  const answer = yesNo(raw);
+  if (answer !== null) return answer === 'yes';
+  if (wordsOf(raw).includes('nao')) return false;
+  return matchOption(raw, [{ id: 'retry', labels: RETRY_LABELS, ordinal: false }]).kind === 'match';
+}
+
 const handleSaleFailed: HandleFn = async (state, input, tools) => {
-  if (choiceOf(input, 'retry') !== 'sale') return saleFailed(state, tools);
+  const raw = textOf(input);
+  const retry = choiceOf(input, 'retry') === 'sale' || (raw !== null && typedRetry(raw));
+  if (!retry) return saleFailed(state, tools);
   const order = buildOrder(state);
   if (!order) return nextStep(state, tools);
   const status = await readAttempt(tools);

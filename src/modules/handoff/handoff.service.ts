@@ -16,9 +16,11 @@ import {
   EMERGENCY_NOTE,
   EXPIRED_NOTE,
   handoffNote,
+  LEFT_NOTE,
   pendingSaleNote,
   WINDOW_CLOSED_NOTE,
 } from './contracts/handoff-note';
+import { isLeavableReason } from './contracts/queue-exit';
 import { DeskGateway } from './desk.gateway';
 import { errorKind, isGone } from './desk-errors';
 import { DeskMirrorService, type TurnRecord } from './desk-mirror.service';
@@ -88,6 +90,7 @@ export class HandoffService {
     const { phone } = request;
     const state = await this.activeState(phone);
     if (state && request.reason === 'emergency') {
+      await this.protectFromLeaving(phone, state);
       await this.postEmergencyNote(phone, state.conversationId);
     }
     if (state?.status === 'queued') return outcome('alreadyQueued');
@@ -143,6 +146,7 @@ export class HandoffService {
     try {
       const state = await this.activeState(phone);
       if (!state) return;
+      await this.protectFromLeaving(phone, state);
       await this.postEmergencyNote(phone, state.conversationId);
       await this.markUrgent(phone, state.conversationId);
     } catch (error) {
@@ -187,6 +191,35 @@ export class HandoffService {
     const next = withQueueReply(state);
     await this.repo.saveState(phone, next);
     return next.queueReplies ?? 1;
+  }
+
+  async canLeaveQueue(phone: string): Promise<boolean> {
+    const state = await this.activeState(phone);
+    return state?.status === 'queued' && canLeave(state);
+  }
+
+  async leaveQueue(phone: string): Promise<'left' | 'kept' | 'not_queued'> {
+    const state = await this.activeState(phone);
+    if (state?.status !== 'queued') return 'not_queued';
+    if (!canLeave(state)) return 'kept';
+    const now = this.clock.now();
+    if (this.desk.enabled) {
+      try {
+        await this.desk.postNote(state.conversationId, LEFT_NOTE);
+        await this.desk.setStatus(state.conversationId, 'resolved');
+      } catch (error) {
+        this.warn(phone, error, 'Falha ao resolver o ticket de quem saiu da fila');
+      }
+    }
+    await this.repo.clearState(phone);
+    await this.repo.clearThread(phone);
+    this.emit(
+      'handoff_left',
+      state,
+      state.handoffId ?? randomUUID(),
+      now.getTime() - Date.parse(state.requestedAt ?? state.since),
+    );
+    return 'left';
   }
 
   async endFromDesk(phone: string, conversationId: number): Promise<boolean> {
@@ -294,12 +327,17 @@ export class HandoffService {
   }
 
   private emit(
-    name: 'handoff_assumed' | 'handoff_resolved' | 'handoff_expired',
+    name: 'handoff_assumed' | 'handoff_resolved' | 'handoff_expired' | 'handoff_left',
     state: HandoffState,
     handoffId: string,
     durationMs: number,
   ): void {
     emitHandoffEvent(this.events, name, state, handoffId, durationMs);
+  }
+
+  private async protectFromLeaving(phone: string, state: HandoffState): Promise<void> {
+    if (state.status !== 'queued' || !canLeave(state)) return;
+    await this.repo.saveState(phone, { ...state, emergency: true });
   }
 
   private async postEmergencyNote(phone: string, conversationId: number): Promise<void> {
@@ -322,4 +360,8 @@ export class HandoffService {
   private warn(phone: string, error: unknown, message: string): void {
     this.mirror.warn(phone, error, message);
   }
+}
+
+function canLeave(state: HandoffState): boolean {
+  return !state.emergency && isLeavableReason(state.reason);
 }

@@ -30,6 +30,14 @@ function parseChange(raw: string): number | null {
   return parseMoney(words[0]);
 }
 
+function splitChange(raw: string): { head: string; tail: string } | null {
+  const at = raw.search(/\btroco\b/i);
+  if (at <= 0) return null;
+  return parseChange(raw.slice(at)) === null
+    ? null
+    : { head: raw.slice(0, at), tail: raw.slice(at) };
+}
+
 async function pricedOptions(
   state: OrderState,
   tools: FlowTools,
@@ -83,7 +91,8 @@ const handleChoosePayment: HandleFn = async (state, input, tools) => {
   if (!payment) {
     const raw = textOf(input);
     if (raw === null) return choosePayment(state, tools);
-    const typed = typedPayment(raw, state.paymentOptions ?? []);
+    const split = splitChange(raw);
+    const typed = typedPayment(split?.head ?? raw, state.paymentOptions ?? []);
     if (typed.kind === 'ambiguous') return reaskAmbiguous(state, tools);
     const picked =
       typed.kind === 'match'
@@ -91,7 +100,14 @@ const handleChoosePayment: HandleFn = async (state, input, tools) => {
         : undefined;
     if (!picked) return freeText(state, raw, tools);
     const { quote: _picked, changeFor: _change, ...kept } = state;
-    return nextStep({ ...kept, payment: picked }, tools);
+    const next = await nextStep({ ...kept, payment: picked }, tools);
+    if (!split || next.state?.step !== 'askNeedsChange') return next;
+    const asking = { ...next.state, step: 'askChangeAmount' as Step };
+    return handleAskChangeAmount(
+      asking,
+      { ...input, content: { type: 'text', text: split.tail } },
+      tools,
+    );
   }
   const { quote: _quote, changeFor: _changeFor, ...rest } = state;
   return nextStep({ ...rest, payment }, tools);
@@ -133,8 +149,8 @@ const handleAskChangeAmount: HandleFn = async (state, input, tools) => {
   if (raw !== null && isSkip(raw)) return nextStep({ ...state, changeFor: null }, tools);
   const amount = raw === null ? null : parseChange(raw);
   if (amount === null) return freeTextOr(state, raw, tools, msg.invalidChange(total));
-  if (amount <= total) return { state, replies: [text(msg.invalidChange(total))] };
-  return nextStep({ ...state, changeFor: amount }, tools);
+  if (amount < total) return { state, replies: [text(msg.invalidChange(total))] };
+  return nextStep({ ...state, changeFor: amount === total ? null : amount }, tools);
 };
 
 export const asks: Partial<Record<Step, AskFn>> = {

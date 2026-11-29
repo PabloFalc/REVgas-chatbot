@@ -18,11 +18,13 @@ import type { ConversationRepository, LockOutcome } from './conversation.reposit
 import { ConversationService } from './conversation.service';
 import { runFlow } from './flow/flow';
 import { CPF_STEPS, type OrderState, ToolError } from './flow/flow.types';
+import { QUEUE_LEAVE_CHOICE, queueNotice } from './flow/handoff';
 import { msg } from './flow/messages';
 import { text } from './flow/replies';
 import { createFakeTools } from './flow/testing/fake-tools';
 import type { FlowToolsService } from './flow-tools';
 import { MessagingGateway } from './messaging.gateway';
+import { replyText } from './reply-text';
 
 vi.mock('./flow/flow', () => ({ runFlow: vi.fn() }));
 
@@ -70,6 +72,8 @@ function setup(whatsapp = new FakeWhatsappClient()) {
     clearSaleNotice: vi.fn(async (phone: string) => {
       notices.delete(phone);
     }),
+    markRecentSale: vi.fn(async (_phone: string) => undefined),
+    hasRecentSale: vi.fn(async (_phone: string) => false),
     claimEmergencyNotice: vi.fn(async (_phone: string) => true),
     releaseEmergencyNotice: vi.fn(async (_phone: string) => undefined),
     withPhoneLock: vi.fn(
@@ -86,6 +90,8 @@ function setup(whatsapp = new FakeWhatsappClient()) {
     flagEmergency: vi.fn(async () => undefined),
     recordTurn: vi.fn(async () => undefined),
     registerQueueReply: vi.fn(async () => 1),
+    canLeaveQueue: vi.fn(async () => true),
+    leaveQueue: vi.fn(async () => 'left' as 'left' | 'kept' | 'not_queued'),
     noteWindowClosedFor: vi.fn(async () => undefined),
     notePendingSale: vi.fn(async () => true),
     mirrorOutgoing: vi.fn(async () => undefined),
@@ -716,7 +722,7 @@ describe('ConversationService fila de atendimento', () => {
       name: 'Cliente Teste',
       inbound: { type: 'text', text: '12345678909' },
       sensitive: true,
-      botMessages: [msg.handoffQueued],
+      botMessages: [replyText(queueNotice(msg.handoffQueued))],
       newCycle: false,
       ended: false,
     });
@@ -795,6 +801,56 @@ describe('ConversationService fila de atendimento', () => {
     expect(flowTools.forPhone).not.toHaveBeenCalled();
     expect(orders.size).toBe(0);
     expect(reminders.size).toBe(0);
+  });
+
+  it('todo aviso de fila oferece o botão de voltar ao pedido', async () => {
+    const { service, whatsapp, handoff } = setup();
+    handoff.routeFor.mockResolvedValue('queued');
+    handoff.registerQueueReply.mockResolvedValueOnce(1).mockResolvedValueOnce(2);
+
+    await service.handle(parseWebhook(textWebhook('alô', 'wamid.QB1')));
+    await service.handle(parseWebhook(textWebhook('alô de novo', 'wamid.QB2')));
+    await service.handle(parseWebhook(textWebhook('quero um atendente', 'wamid.QB3')));
+
+    expect(whatsapp.sent).toHaveLength(3);
+    for (const [index, body] of [
+      msg.handoffQueued,
+      msg.handoffQueuedAgain,
+      msg.handoffAlreadyQueued,
+    ].entries()) {
+      expect(whatsapp.sent[index].body).toMatchObject({
+        type: 'interactive',
+        interactive: {
+          body: { text: `${body} ${msg.queueExitHint}` },
+          action: {
+            buttons: [{ reply: { id: QUEUE_LEAVE_CHOICE, title: 'Voltar ao pedido' } }],
+          },
+        },
+      });
+    }
+  });
+
+  it('fila que não pode ser deixada (venda incerta, cancelamento, emergência) responde só texto', async () => {
+    const { service, whatsapp, handoff } = setup();
+    handoff.routeFor.mockResolvedValue('queued');
+    handoff.canLeaveQueue.mockResolvedValue(false);
+
+    await service.handle(parseWebhook(textWebhook('alô', 'wamid.QB4')));
+
+    expect(whatsapp.sent[0]).toMatchObject({ type: 'text' });
+    expect(JSON.stringify(whatsapp.sent[0].body)).toContain(msg.handoffQueued);
+    expect(JSON.stringify(whatsapp.sent[0].body)).not.toContain(msg.queueExitHint);
+  });
+
+  it('falha ao consultar se pode sair responde só texto e não derruba a fila', async () => {
+    const { service, whatsapp, handoff, logger } = setup();
+    handoff.routeFor.mockResolvedValue('queued');
+    handoff.canLeaveQueue.mockRejectedValueOnce(new Error('redis fora'));
+
+    await service.handle(parseWebhook(textWebhook('alô', 'wamid.QB5')));
+
+    expect(whatsapp.sent[0]).toMatchObject({ type: 'text' });
+    expect(logger.warn).toHaveBeenCalled();
   });
 
   it('botão de resposta na fila não chama fluxo, ferramentas nem pedido', async () => {
@@ -1372,5 +1428,373 @@ describe('ConversationService nova tentativa de envio', () => {
     expect(whatsapp.sent).toHaveLength(1);
     expect(JSON.stringify(whatsapp.sent[0].body)).toContain('olá');
     expect(logger.warn).toHaveBeenCalled();
+  });
+});
+
+describe('ConversationService sair da fila', () => {
+  const leaveButton = (id: string) =>
+    webhookPayload({
+      messages: [
+        {
+          from: '5586999991234',
+          id,
+          timestamp: '1760000000',
+          type: 'interactive',
+          interactive: {
+            type: 'button_reply',
+            button_reply: { id: QUEUE_LEAVE_CHOICE, title: 'Voltar ao pedido' },
+          },
+        },
+      ],
+    });
+
+  it('o botão tira da fila, confirma e deixa o bot recomeçar no mesmo turno', async () => {
+    const { service, whatsapp, handoff, repository } = setup();
+    handoff.routeFor.mockResolvedValueOnce('queued');
+    runFlowMock.mockResolvedValueOnce({ state: null, replies: [text('menu inicial')] });
+
+    await service.handle(parseWebhook(leaveButton('wamid.L1')));
+
+    expect(handoff.leaveQueue).toHaveBeenCalledExactlyOnceWith('5586999991234');
+    expect(runFlowMock).toHaveBeenCalledWith(
+      null,
+      { phone: '5586999991234', content: { type: 'choice', id: 'order:start' } },
+      expect.anything(),
+      expect.any(Function),
+    );
+    expect(whatsapp.sent).toHaveLength(2);
+    expect(JSON.stringify(whatsapp.sent[0].body)).toContain(msg.leftQueue);
+    expect(JSON.stringify(whatsapp.sent[1].body)).toContain('menu inicial');
+    expect(handoff.registerQueueReply).not.toHaveBeenCalled();
+    expect(repository.loadOrder).toHaveBeenCalledWith('5586999991234');
+  });
+
+  it.each(['voltar', 'Voltar ao pedido', 'sair da fila', 'cancelar atendimento', 'quero pedir'])(
+    'a frase "%s" também tira da fila',
+    async phrase => {
+      const { service, handoff, whatsapp } = setup();
+      handoff.routeFor.mockResolvedValueOnce('queued');
+
+      await service.handle(parseWebhook(textWebhook(phrase, 'wamid.L2')));
+
+      expect(handoff.leaveQueue).toHaveBeenCalledOnce();
+      expect(JSON.stringify(whatsapp.sent[0].body)).toContain(msg.leftQueue);
+      expect(runFlowMock).toHaveBeenCalledOnce();
+    },
+  );
+
+  it('mantém o pedido em andamento válido: o fluxo recebe o estado salvo', async () => {
+    const { service, handoff, repository } = setup();
+    handoff.routeFor.mockResolvedValueOnce('queued');
+    const held: OrderState = { step: 'choosePayment', customer: { id: 1 }, cycleId: 'c-1' };
+    repository.loadOrder.mockResolvedValueOnce(held);
+
+    await service.handle(parseWebhook(leaveButton('wamid.L3')));
+
+    expect(runFlowMock).toHaveBeenCalledWith(
+      held,
+      expect.objectContaining({ content: { type: 'choice', id: 'order:start' } }),
+      expect.anything(),
+      expect.any(Function),
+    );
+  });
+
+  it('espelha a mensagem real do cliente no desk, não a escolha interna', async () => {
+    const { service, handoff } = setup();
+    handoff.routeFor.mockResolvedValueOnce('queued');
+
+    await service.handle(parseWebhook(textWebhook('sair da fila', 'wamid.L4')));
+
+    expect(handoff.recordTurn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        inbound: { type: 'text', text: 'sair da fila' },
+        newCycle: true,
+        botMessages: expect.arrayContaining([msg.leftQueue]),
+      }),
+    );
+  });
+
+  it.each(['kept', 'not_queued'] as const)(
+    'leaveQueue %s mantém o comportamento de espera de hoje',
+    async outcome => {
+      const { service, handoff, whatsapp } = setup();
+      handoff.routeFor.mockResolvedValueOnce('queued');
+      handoff.leaveQueue.mockResolvedValueOnce(outcome);
+
+      await service.handle(parseWebhook(textWebhook('sair da fila', 'wamid.L5')));
+
+      expect(whatsapp.sent).toHaveLength(1);
+      expect(JSON.stringify(whatsapp.sent[0].body)).toContain(msg.handoffQueued);
+      expect(JSON.stringify(whatsapp.sent[0].body)).not.toContain(msg.leftQueue);
+      expect(runFlowMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('falha ao sair da fila não confirma nada: segue como espera e vai para o log', async () => {
+    const { service, handoff, whatsapp, logger } = setup();
+    handoff.routeFor.mockResolvedValueOnce('queued');
+    handoff.leaveQueue.mockRejectedValueOnce(new Error('redis fora'));
+
+    await service.handle(parseWebhook(textWebhook('sair da fila', 'wamid.L6')));
+
+    expect(JSON.stringify(whatsapp.sent[0].body)).not.toContain(msg.leftQueue);
+    expect(JSON.stringify(whatsapp.sent[0].body)).toContain(msg.handoffQueued);
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ error: expect.anything() }),
+      'Falha ao tirar o cliente da fila',
+    );
+  });
+
+  it('falha ao ler o pedido depois de sair avisa a instabilidade e não roda o fluxo', async () => {
+    const { service, handoff, whatsapp, repository } = setup();
+    handoff.routeFor.mockResolvedValueOnce('queued');
+    repository.loadOrder.mockRejectedValueOnce(new Error('redis fora'));
+
+    await service.handle(parseWebhook(leaveButton('wamid.L7')));
+
+    expect(runFlowMock).not.toHaveBeenCalled();
+    expect(JSON.stringify(whatsapp.sent.at(-1)?.body)).toContain(msg.unavailable);
+  });
+
+  it('com atendente ativo a frase segue para o atendente e não sai', async () => {
+    const { service, handoff, whatsapp } = setup();
+    handoff.routeFor.mockResolvedValueOnce('agent');
+
+    await service.handle(parseWebhook(textWebhook('sair da fila', 'wamid.L8')));
+
+    expect(handoff.leaveQueue).not.toHaveBeenCalled();
+    expect(handoff.forwardToAgent).toHaveBeenCalledOnce();
+    expect(whatsapp.sent).toHaveLength(0);
+  });
+
+  it('emergência na fila continua com prioridade e não sai da fila', async () => {
+    const { service, handoff, whatsapp } = setup();
+    handoff.routeFor.mockResolvedValueOnce('queued');
+
+    await service.handle(parseWebhook(textWebhook('tem cheiro de gás aqui', 'wamid.L9')));
+
+    expect(handoff.leaveQueue).not.toHaveBeenCalled();
+    expect(JSON.stringify(whatsapp.sent[0].body)).toContain(msg.emergency);
+    expect(handoff.flagEmergency).toHaveBeenCalledOnce();
+  });
+});
+
+describe('ConversationService aceno depois da venda', () => {
+  const mediaWebhook = (id: string, type: string, extra: object = {}) =>
+    webhookPayload({
+      messages: [{ from: '5586999991234', id, timestamp: '1760000000', type, ...extra }],
+    });
+
+  it('marca a venda recém-criada para a janela de aceno', async () => {
+    const { service, repository } = setup();
+    runFlowMock.mockResolvedValueOnce({ state: null, replies: [text('feito')], saleId: 9 });
+
+    await service.handle(parseWebhook(textWebhook('confirmar', 'wamid.R1')));
+
+    expect(repository.markRecentSale).toHaveBeenCalledExactlyOnceWith('5586999991234');
+  });
+
+  it('sem venda no turno não marca a janela', async () => {
+    const { service, repository } = setup();
+
+    await service.handle(parseWebhook(textWebhook('oi', 'wamid.R2')));
+
+    expect(repository.markRecentSale).not.toHaveBeenCalled();
+  });
+
+  it('falha ao marcar a janela não derruba a resposta da venda e vai para o log', async () => {
+    const { service, repository, whatsapp, logger } = setup();
+    repository.markRecentSale.mockRejectedValueOnce(new Error('redis fora'));
+    runFlowMock.mockResolvedValueOnce({ state: null, replies: [text('feito')], saleId: 9 });
+
+    await service.handle(parseWebhook(textWebhook('confirmar', 'wamid.R3')));
+
+    expect(whatsapp.sent).toHaveLength(1);
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ error: expect.anything() }),
+      'Falha ao marcar a venda recente',
+    );
+  });
+
+  it.each(['ok', 'blz', 'beleza', 'certo', 'show', 'perfeito', 'top', 'fechou', '👍', '🙏'])(
+    '"%s" dentro da janela responde o encerramento e não abre pedido',
+    async word => {
+      const { service, repository, whatsapp, handoff, events } = setup();
+      repository.hasRecentSale.mockResolvedValueOnce(true);
+
+      await service.handle(parseWebhook(textWebhook(word, 'wamid.R4')));
+
+      expect(runFlowMock).not.toHaveBeenCalled();
+      expect(repository.saveOrder).not.toHaveBeenCalled();
+      expect(repository.scheduleReminder).not.toHaveBeenCalled();
+      expect(handoff.recordTurn).toHaveBeenCalledExactlyOnceWith({
+        phone: '5586999991234',
+        name: expect.anything(),
+        inbound: { type: 'text', text: word },
+        sensitive: false,
+        botMessages: [msg.saleAck],
+        newCycle: true,
+        ended: true,
+        saleId: undefined,
+      });
+      expect(events.record).toHaveBeenCalledExactlyOnceWith({
+        name: 'turn',
+        durationMs: expect.any(Number),
+      });
+      expect(whatsapp.sent).toHaveLength(1);
+      expect(whatsapp.sent[0]).toMatchObject({ type: 'text' });
+      expect(JSON.stringify(whatsapp.sent[0].body)).toContain(msg.saleAck);
+    },
+  );
+
+  it.each([
+    ['figurinha', 'sticker', { sticker: { id: 'm-1' } }],
+    ['reação', 'reaction', { reaction: { message_id: 'wamid.X', emoji: '👍' } }],
+  ])(
+    '%s dentro da janela responde o encerramento e não abre pedido',
+    async (_name, type, extra) => {
+      const { service, repository, whatsapp } = setup();
+      repository.hasRecentSale.mockResolvedValueOnce(true);
+
+      await service.handle(parseWebhook(mediaWebhook('wamid.R5', type, extra)));
+
+      expect(runFlowMock).not.toHaveBeenCalled();
+      expect(JSON.stringify(whatsapp.sent[0].body)).toContain(msg.saleAck);
+    },
+  );
+
+  it('fora da janela "ok" segue o fluxo de hoje', async () => {
+    const { service, repository } = setup();
+
+    await service.handle(parseWebhook(textWebhook('ok', 'wamid.R6')));
+
+    expect(repository.hasRecentSale).toHaveBeenCalledOnce();
+    expect(runFlowMock).toHaveBeenCalledOnce();
+  });
+
+  it.each(['quero mais um', 'oi quero gás', 'e o preço do gás?', 'ok quero mais um'])(
+    '"%s" dentro da janela segue o fluxo normal',
+    async word => {
+      const { service, repository } = setup();
+      repository.hasRecentSale.mockResolvedValue(true);
+
+      await service.handle(parseWebhook(textWebhook(word, 'wamid.R7')));
+
+      expect(runFlowMock).toHaveBeenCalledOnce();
+    },
+  );
+
+  it('áudio e imagem dentro da janela seguem o fluxo de hoje', async () => {
+    const { service, repository } = setup();
+    repository.hasRecentSale.mockResolvedValue(true);
+
+    await service.handle(parseWebhook(mediaWebhook('wamid.R8', 'audio', { audio: { id: 'a' } })));
+
+    expect(runFlowMock).toHaveBeenCalledOnce();
+  });
+
+  it('no meio de um pedido em andamento "ok" continua indo para o fluxo', async () => {
+    const { service, repository } = setup();
+    repository.hasRecentSale.mockResolvedValue(true);
+    repository.loadOrder.mockResolvedValueOnce({ step: 'askCpf', customer: {} });
+
+    await service.handle(parseWebhook(textWebhook('ok', 'wamid.R9')));
+
+    expect(runFlowMock).toHaveBeenCalledOnce();
+    expect(repository.hasRecentSale).not.toHaveBeenCalled();
+  });
+
+  it('falha ao ler o marcador cai no fluxo de hoje e vai para o log', async () => {
+    const { service, repository, logger } = setup();
+    repository.hasRecentSale.mockRejectedValueOnce(new Error('redis fora'));
+
+    await service.handle(parseWebhook(textWebhook('ok', 'wamid.R10')));
+
+    expect(runFlowMock).toHaveBeenCalledOnce();
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ error: expect.anything() }),
+      'Falha ao ler a venda recente',
+    );
+  });
+
+  it('na fila ou com atendente o aceno não é interceptado', async () => {
+    const { service, repository, handoff } = setup();
+    repository.hasRecentSale.mockResolvedValue(true);
+    handoff.routeFor.mockResolvedValueOnce('agent');
+
+    await service.handle(parseWebhook(textWebhook('ok', 'wamid.R11')));
+
+    expect(handoff.forwardToAgent).toHaveBeenCalledOnce();
+    expect(repository.hasRecentSale).not.toHaveBeenCalled();
+  });
+});
+
+describe('ConversationService pedido expirado', () => {
+  const choiceHook = (id: string, choice: string) =>
+    webhookPayload({
+      messages: [
+        {
+          from: '5586999991234',
+          id,
+          timestamp: '1760000000',
+          type: 'interactive',
+          interactive: { type: 'button_reply', button_reply: { id: choice, title: 'x' } },
+        },
+      ],
+    });
+
+  it.each(['pay:MONEY', 'qty:2', 'summary:confirm:2', 'address:ok', 'change:yes', 'fix:product'])(
+    'botão órfão "%s" sem pedido avisa que o anterior expirou e segue o início normal',
+    async choice => {
+      const { service, whatsapp } = setup();
+      runFlowMock.mockResolvedValueOnce({ state: null, replies: [text('menu inicial')] });
+
+      await service.handle(parseWebhook(choiceHook('wamid.X1', choice)));
+
+      expect(whatsapp.sent).toHaveLength(2);
+      expect(JSON.stringify(whatsapp.sent[0].body)).toContain(msg.orderExpired);
+      expect(JSON.stringify(whatsapp.sent[1].body)).toContain('menu inicial');
+    },
+  );
+
+  it('botão órfão logo depois de uma venda não diz que expirou', async () => {
+    const { service, repository, whatsapp } = setup();
+    repository.hasRecentSale.mockResolvedValueOnce(true);
+    runFlowMock.mockResolvedValueOnce({ state: null, replies: [text('menu inicial')] });
+
+    await service.handle(parseWebhook(choiceHook('wamid.X2', 'summary:confirm:2')));
+
+    expect(whatsapp.sent).toHaveLength(1);
+    expect(JSON.stringify(whatsapp.sent[0].body)).not.toContain(msg.orderExpired);
+  });
+
+  it.each(['order:start', 'handoff:request', 'summary:cancel'])(
+    'botão global "%s" não ganha o aviso de expirado',
+    async choice => {
+      const { service, whatsapp } = setup();
+      runFlowMock.mockResolvedValueOnce({ state: null, replies: [text('resposta')] });
+
+      await service.handle(parseWebhook(choiceHook('wamid.X3', choice)));
+
+      expect(JSON.stringify(whatsapp.sent.map(sent => sent.body))).not.toContain(msg.orderExpired);
+    },
+  );
+
+  it('botão com pedido em andamento não ganha o aviso', async () => {
+    const { service, repository, whatsapp } = setup();
+    repository.loadOrder.mockResolvedValueOnce({ step: 'choosePayment', customer: {} });
+    runFlowMock.mockResolvedValueOnce({ state: null, replies: [text('ok')] });
+
+    await service.handle(parseWebhook(choiceHook('wamid.X4', 'pay:PIX')));
+
+    expect(JSON.stringify(whatsapp.sent.map(sent => sent.body))).not.toContain(msg.orderExpired);
+  });
+
+  it('texto solto sem pedido não ganha o aviso', async () => {
+    const { service, whatsapp } = setup();
+
+    await service.handle(parseWebhook(textWebhook('sim', 'wamid.X5')));
+
+    expect(JSON.stringify(whatsapp.sent.map(sent => sent.body))).not.toContain(msg.orderExpired);
   });
 });

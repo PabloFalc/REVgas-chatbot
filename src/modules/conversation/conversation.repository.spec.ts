@@ -182,6 +182,20 @@ describe('ConversationRepository (pedido em andamento)', () => {
     await expect(repository.loadSaleNotice('5586999991234')).resolves.toBeNull();
   });
 
+  it('markRecentSale grava o marcador por 10 min; hasRecentSale lê o mesmo prefixo', async () => {
+    const { repository, cache } = setupStore();
+
+    await expect(repository.hasRecentSale('5586999991234')).resolves.toBe(false);
+    await repository.markRecentSale('5586999991234');
+    expect(cache.set).toHaveBeenCalledWith({
+      prefix: 'conversation:recent-sale',
+      key: '5586999991234',
+      value: 1,
+      ttl: 600,
+    });
+    await expect(repository.hasRecentSale('5586999991234')).resolves.toBe(true);
+  });
+
   it('withPhoneLock serializa duas chamadas simultâneas do mesmo telefone', async () => {
     vi.useFakeTimers();
     try {

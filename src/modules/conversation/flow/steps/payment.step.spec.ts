@@ -39,7 +39,7 @@ const base: OrderState = {
 describe('invalidChange', () => {
   it('pede o valor do troco antes de explicar o limite', () => {
     expect(msg.invalidChange(220)).toBe(
-      'Troco para quanto? Manda um valor só, maior que o total de R$ 220,00.',
+      'Troco para quanto? Manda um valor só, de no mínimo R$ 220,00.',
     );
   });
 });
@@ -141,6 +141,71 @@ describe('choosePayment', () => {
     expect(result?.state?.step).toBe('askNeedsChange');
   });
 
+  describe('troco junto com a forma de pagamento', () => {
+    const state: OrderState = { ...base, paymentOptions: options };
+
+    it.each([
+      'dinheiro, troco pra 300',
+      'dinheiro troco para 300',
+      'Dinheiro. Troco de 300 reais',
+      'dinheiro troco 300',
+    ])('"%s" guarda o troco e vai ao resumo sem perguntar', async raw => {
+      const tools = createFakeTools();
+      const result = await handlers.choosePayment?.(state, say(raw), tools);
+      expect(result?.state?.payment).toEqual(options[1]);
+      expect(result?.state?.changeFor).toBe(300);
+      expect(result?.state?.step).toBe('summary');
+      expect(tools.calls.filter(call => call.name === 'interpret')).toEqual([]);
+    });
+
+    it('o resumo mostra o troco', async () => {
+      const result = await handlers.choosePayment?.(
+        state,
+        say('dinheiro, troco pra 300'),
+        createFakeTools(),
+      );
+      expect(result?.state && msg.summary(result.state)).toContain('troco para R$ 300,00');
+    });
+
+    it('troco igual ao total vira sem troco', async () => {
+      const result = await handlers.choosePayment?.(
+        state,
+        say('dinheiro, troco pra 220'),
+        createFakeTools(),
+      );
+      expect(result?.state?.changeFor).toBeNull();
+      expect(result?.state?.step).toBe('summary');
+    });
+
+    it('troco menor que o total pede o valor de novo', async () => {
+      const result = await handlers.choosePayment?.(
+        state,
+        say('dinheiro, troco pra 100'),
+        createFakeTools(),
+      );
+      expect(result?.state?.step).toBe('askChangeAmount');
+      expect(result?.state?.changeFor).toBeUndefined();
+      expect(result?.replies).toEqual([text(msg.invalidChange(220))]);
+    });
+
+    it('sem valor, "dinheiro" continua perguntando o troco', async () => {
+      const result = await handlers.choosePayment?.(state, say('dinheiro'), createFakeTools());
+      expect(result?.state?.step).toBe('askNeedsChange');
+      expect(result?.state?.changeFor).toBeUndefined();
+    });
+
+    it('troco com outra forma de pagamento é ignorado', async () => {
+      const result = await handlers.choosePayment?.(
+        state,
+        say('pix, troco pra 100'),
+        createFakeTools(),
+      );
+      expect(result?.state?.payment).toEqual(options[0]);
+      expect(result?.state?.changeFor).toBeUndefined();
+      expect(result?.state?.step).toBe('summary');
+    });
+  });
+
   it('forma desconhecida repete a pergunta', async () => {
     const state: OrderState = { ...base, paymentOptions: options };
     const result = await handlers.choosePayment?.(state, pick('pay:FIADO'), createFakeTools());
@@ -198,12 +263,19 @@ describe('troco', () => {
     expect(result).toEqual({ state, replies: [text(msg.invalidChange(220))] });
   });
 
-  it('valor igual ao total é recusado e texto inválido também', async () => {
+  it('valor igual ao total vira sem troco e segue ao resumo', async () => {
     const state: OrderState = { ...money, step: 'askChangeAmount' };
-    const equal = await handlers.askChangeAmount?.(state, say('220'), createFakeTools());
+    const result = await handlers.askChangeAmount?.(state, say('220'), createFakeTools());
+    expect(result?.state?.changeFor).toBeNull();
+    expect(result?.state?.step).toBe('summary');
+  });
+
+  it('valor menor que o total e texto inválido são recusados', async () => {
+    const state: OrderState = { ...money, step: 'askChangeAmount' };
+    const lower = await handlers.askChangeAmount?.(state, say('219'), createFakeTools());
     const junk = await handlers.askChangeAmount?.(state, say('0'), createFakeTools());
     const loose = await handlers.askChangeAmount?.(state, say('abc'), createFakeTools());
-    expect(equal?.replies).toEqual([text(msg.invalidChange(220))]);
+    expect(lower?.replies).toEqual([text(msg.invalidChange(220))]);
     expect(junk?.replies).toEqual([text(msg.invalidChange(220))]);
     expect(loose?.replies).toEqual([text(msg.invalidChange(220))]);
     expect(loose?.misunderstood).toBe(true);

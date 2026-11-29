@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_QUANTITY, type OrderState } from './flow.types';
+import { queueNotice } from './handoff';
 import { msg } from './messages';
 import { nextStep } from './next-step';
 import { text } from './replies';
@@ -79,7 +80,7 @@ describe('nextStep', () => {
       }),
       tools,
     );
-    expect(result.replies).toEqual([text(msg.quantityAboveMax), text(msg.handoffQueued)]);
+    expect(result.replies).toEqual([text(msg.quantityAboveMax), queueNotice(msg.handoffQueued)]);
     expect(result.state).toMatchObject({ step: 'chooseQuantity', requestedQuantity: 15 });
     expect(result.state?.quantity).toBeUndefined();
     expect(result.state?.quote).toBeUndefined();
@@ -100,7 +101,7 @@ describe('nextStep', () => {
       tools,
     );
     expect(result.state?.requestedQuantity).toBe(500);
-    expect(result.replies).toEqual([text(msg.quantityAboveMax), text(msg.handoffQueued)]);
+    expect(result.replies).toEqual([text(msg.quantityAboveMax), queueNotice(msg.handoffQueued)]);
     expect(tools.calls).toContainEqual({
       name: 'track',
       args: [{ name: 'quantity_limit', reason: 'max' }],

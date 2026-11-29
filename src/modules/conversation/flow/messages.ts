@@ -185,6 +185,8 @@ export const msg = {
     'Não consegui consultar o CEP agora. Me manda o endereço por extenso, com rua, número e bairro?',
   askStreet: 'Qual é a rua?',
   askNumber: 'Qual é o número? Se não tiver, mande S/N.',
+  askNumberAfterUnit: (unit: string) =>
+    `Anotei "${unit}" como complemento. Qual é o número do prédio na rua? Se não tiver, mande S/N.`,
   askNeighborhood: 'Qual é o bairro?',
   didNotUnderstandAddress: 'Não consegui entender. Me manda o CEP?',
   confirmAddress: (address: Address) => `É esse o endereço?\n${addressFull(address)}`,
@@ -214,7 +216,7 @@ export const msg = {
   needsChange: 'Sim',
   askChangeAmount: 'Troco para quanto?',
   invalidChange: (total: number) =>
-    `Troco para quanto? Manda um valor só, maior que o total de ${formatMoney(total)}.`,
+    `Troco para quanto? Manda um valor só, de no mínimo ${formatMoney(total)}.`,
   summary: (state: OrderState) =>
     [
       'Confira seu pedido:',
@@ -276,8 +278,11 @@ export const msg = {
   handoffAlreadyQueued: 'Seu atendimento já está na fila. Aguarde por aqui.',
   handoffClosed: (opening: Opening | null) =>
     opening
-      ? `Estamos fechados agora. Abrimos ${openingWhen(opening)}. Quando abrirmos, mande um "oi" aqui que um atendente te responde.`
-      : 'Estamos fechados agora. Quando abrirmos, mande um "oi" aqui que um atendente te responde.',
+      ? `Estamos fechados agora. Abrimos ${openingWhen(opening)}. Sua conversa ficou na fila e um atendente responde quando abrirmos, sem precisar mandar nova mensagem.`
+      : 'Estamos fechados agora. Sua conversa ficou na fila e um atendente responde quando abrirmos, sem precisar mandar nova mensagem.',
+  leaveQueue: 'Voltar ao pedido',
+  queueExitHint: 'Se preferir fazer seu pedido por aqui, é só tocar no botão.',
+  leftQueue: 'Tudo certo, você saiu da fila de atendimento.',
   noDiscount: 'O preço é o da tabela da revenda.',
   offTopicRefusal:
     'Sou o assistente da revenda: posso te ajudar com pedidos e dúvidas sobre gás e entrega.',
@@ -316,6 +321,8 @@ export const msg = {
   addressLabel,
   addressFull,
   farewell: 'Por nada! Quando precisar de gás, é só chamar por aqui.',
+  orderExpired: 'Esse pedido não está mais aberto. Vamos começar um novo.',
+  saleAck: 'Combinado! Quando precisar de gás, é só chamar por aqui.',
   thanksResume: 'Por nada! Seu pedido continua aberto, vamos seguir de onde paramos.',
   giveUpIdle: 'Tudo bem. Quando quiser pedir, é só mandar mensagem.',
   handoffQueuedAgain:

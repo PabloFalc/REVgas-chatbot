@@ -49,7 +49,7 @@ export type MetricEvent = Cycle &
         isSimulated: boolean;
       }
     | {
-        name: 'handoff_assumed' | 'handoff_resolved' | 'handoff_expired';
+        name: 'handoff_assumed' | 'handoff_resolved' | 'handoff_expired' | 'handoff_left';
         handoffId: string;
         durationMs: number;
       }

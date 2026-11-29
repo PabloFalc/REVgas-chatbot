@@ -245,6 +245,84 @@ describe('askAddressField', () => {
     expect(result?.state?.step).toBe('confirmAddress');
   });
 
+  it.each([
+    ['nº 120', '120'],
+    ['n° 120', '120'],
+    ['n. 120', '120'],
+    ['n 120', '120'],
+    ['num 120', '120'],
+    ['numero 120', '120'],
+    ['número 120', '120'],
+    ['Número: 120', '120'],
+    ['é 120', '120'],
+    ['eh 120', '120'],
+    ['120.', '120'],
+    ['120A', '120A'],
+  ])('"%s" grava o número %s', async (typed, number) => {
+    const result = await handlers.askAddressField?.(base, say(typed), createFakeTools());
+    expect(result?.state?.draftAddress?.number).toBe(number);
+    expect(result?.state?.draftAddress).not.toHaveProperty('complement');
+    expect(result?.state?.step).toBe('confirmAddress');
+  });
+
+  it('prefixo com complemento separa os dois', async () => {
+    const result = await handlers.askAddressField?.(base, say('nº 120, apto 2'), createFakeTools());
+    expect(result?.state?.draftAddress).toMatchObject({ number: '120', complement: 'apto 2' });
+  });
+
+  it.each([
+    ['casa 3', '3'],
+    ['lote 5', '5'],
+  ])('"%s" grava o número %s sem repetir o rótulo', async (typed, number) => {
+    const result = await handlers.askAddressField?.(base, say(typed), createFakeTools());
+    expect(result?.state?.draftAddress?.number).toBe(number);
+    expect(result?.state?.draftAddress).not.toHaveProperty('complement');
+  });
+
+  it('"apto 12" guarda o apto como complemento e pede o número de novo', async () => {
+    const result = await handlers.askAddressField?.(base, say('apto 12'), createFakeTools());
+    expect(result?.state?.draftAddress?.number).toBeUndefined();
+    expect(result?.state?.draftAddress?.complement).toBe('apto 12');
+    expect(result?.state?.step).toBe('askAddressField');
+    expect(result?.state?.missingField).toBe('number');
+    expect(result?.replies).toEqual([text(msg.askNumberAfterUnit('apto 12'))]);
+  });
+
+  it('número depois do "apto 12" mantém o apto no complemento', async () => {
+    const tools = createFakeTools();
+    const first = await handlers.askAddressField?.(base, say('apto 12'), tools);
+    const second = await handlers.askAddressField?.(first?.state ?? base, say('150'), tools);
+    expect(second?.state?.draftAddress).toMatchObject({ number: '150', complement: 'apto 12' });
+    expect(second?.state?.step).toBe('confirmAddress');
+  });
+
+  it('número com complemento longo não é recusado pela quantidade de dígitos', async () => {
+    const result = await handlers.askAddressField?.(
+      base,
+      say('1500, apto 1203 bloco 2'),
+      createFakeTools(),
+    );
+    expect(result?.state?.draftAddress).toMatchObject({
+      number: '1500',
+      complement: 'apto 1203 bloco 2',
+    });
+    expect(result?.state?.step).toBe('confirmAddress');
+  });
+
+  it.each([
+    '64000123',
+    '64000-123',
+    'nº 64000-123',
+    '86999123456',
+    '(86) 99912-3456',
+    '86 99912-3456',
+    '86 9 9912 3456',
+  ])('"%s" não vira número', async typed => {
+    const result = await handlers.askAddressField?.(base, say(typed), createFakeTools());
+    expect(result?.state?.draftAddress?.number).toBeUndefined();
+    expect(result?.state?.step).toBe('askAddressField');
+  });
+
   it('s/n vira S/N', async () => {
     const result = await handlers.askAddressField?.(base, say('s/n'), createFakeTools());
     expect(result?.state?.draftAddress?.number).toBe('S/N');
@@ -661,6 +739,17 @@ describe('confirmAddress: recusa e reenvio do cadastro', () => {
     expect(retype?.state?.step).toBe('askNewAddress');
     expect(retype?.state?.draftAddress).toBeUndefined();
   });
+
+  it.each(['corrigir o endereço', 'quero corrigir o endereço', 'corrige endereço'])(
+    '"%s" depois da recusa refaz o endereço em vez de voltar ao nome',
+    async raw => {
+      const afterRejection = { ...newCustomer, registerAttempts: 1 };
+      const result = await handlers.confirmAddress?.(afterRejection, say(raw), createFakeTools());
+      expect(result?.state?.step).toBe('askNewAddress');
+      expect(result?.state?.draftAddress).toBeUndefined();
+      expect(result?.state?.customer).toEqual(newCustomer.customer);
+    },
+  );
 
   it('register:fix com cliente já verificado é ignorado', async () => {
     const tools = createFakeTools();

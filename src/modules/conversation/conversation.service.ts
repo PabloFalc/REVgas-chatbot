@@ -21,10 +21,19 @@ import type {
 } from './contracts/conversation.types';
 import { ConversationRepository, type LockOutcome } from './conversation.repository';
 import { WINDOW_CLOSED_CODE } from './desk-events.service';
+import { isAcknowledgement } from './flow/closing';
 import { detectEmergency } from './flow/emergency';
 import { runFlow } from './flow/flow';
 import { CPF_STEPS, type OrderState, type StepResult, type ToolError } from './flow/flow.types';
-import { asksForAgent, HANDOFF_CHOICE } from './flow/handoff';
+import {
+  asksForAgent,
+  asksToLeaveQueue,
+  HANDOFF_CHOICE,
+  ORDER_START_CHOICE,
+  QUEUE_LEAVE_CHOICE,
+  queueNotice,
+} from './flow/handoff';
+import { isStepChoice } from './flow/input';
 import { msg } from './flow/messages';
 import { QUESTION_NUDGE_AFTER_MS, REMINDER_AFTER_MS } from './flow/reminder';
 import { text } from './flow/replies';
@@ -174,12 +183,40 @@ export class ConversationService {
           }
           return;
         }
+        let turn = incoming;
+        let before = context.before;
+        const confirmation: Reply[] = [];
         if (context.route === 'queued') {
-          await this.waitInQueue(incoming, inbound, log);
+          if (!(await this.leftQueue(incoming, log))) {
+            await this.waitInQueue(incoming, inbound, log);
+            return;
+          }
+          try {
+            before = await this.conversations.loadOrder(event.from);
+          } catch (error) {
+            this.logger.error(
+              { ...log, error: errorInfo(error) },
+              'Falha ao ler o estado da conversa',
+            );
+            await this.sendAll(event.from, [text(msg.leftQueue), text(msg.unavailable)], log);
+            return;
+          }
+          turn = { ...incoming, content: { type: 'choice', id: ORDER_START_CHOICE } };
+          confirmation.push(text(msg.leftQueue));
+        }
+        if (before === null && (await this.isAckAfterSale(turn, log))) {
+          const replies = [text(msg.saleAck)];
+          await this.sendAll(event.from, replies, log);
+          this.track({ name: 'turn', durationMs: Date.now() - startedAt });
+          await this.mirror(incoming, inbound, replies, before, { state: null, replies }, log);
           return;
         }
-        const { before } = context;
-        const { replies, result, cycleId } = await this.advance(incoming, before, log);
+        if (before === null && (await this.isExpiredChoice(turn, log))) {
+          confirmation.push(text(msg.orderExpired));
+        }
+        const advanced = await this.advance(turn, before, log);
+        const { result, cycleId } = advanced;
+        const replies = [...confirmation, ...advanced.replies];
         await this.sendAll(event.from, replies, log, { cycleId, saleId: result.saleId });
         this.track({
           name: 'turn',
@@ -218,6 +255,54 @@ export class ConversationService {
     }
   }
 
+  private async isAckAfterSale(incoming: IncomingMessage, log: object): Promise<boolean> {
+    if (!isAcknowledgement(incoming.content)) return false;
+    try {
+      const recent = await this.conversations.hasRecentSale(incoming.from);
+      if (recent) this.logger.info(log, 'Aceno logo depois da venda; pedido não aberto');
+      return recent;
+    } catch (error) {
+      this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao ler a venda recente');
+      return false;
+    }
+  }
+
+  private async isExpiredChoice(incoming: IncomingMessage, log: object): Promise<boolean> {
+    const { content } = incoming;
+    if (content.type !== 'choice' || !isStepChoice(content.id)) return false;
+    try {
+      return !(await this.conversations.hasRecentSale(incoming.from));
+    } catch (error) {
+      this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao ler a venda recente');
+      return false;
+    }
+  }
+
+  private async markRecentSale(phone: string, log: object): Promise<void> {
+    try {
+      await this.conversations.markRecentSale(phone);
+    } catch (error) {
+      this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao marcar a venda recente');
+    }
+  }
+
+  private async leftQueue(incoming: IncomingMessage, log: object): Promise<boolean> {
+    const { content } = incoming;
+    const asked =
+      content.type === 'choice'
+        ? content.id === QUEUE_LEAVE_CHOICE
+        : content.type === 'text' && asksToLeaveQueue(content.text);
+    if (!asked) return false;
+    try {
+      const outcome = await this.handoff.leaveQueue(incoming.from);
+      if (outcome === 'left') this.logger.info(log, 'Cliente saiu da fila de atendimento');
+      return outcome === 'left';
+    } catch (error) {
+      this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao tirar o cliente da fila');
+      return false;
+    }
+  }
+
   private async waitInQueue(
     incoming: IncomingMessage,
     inbound: DeskInbound,
@@ -231,7 +316,8 @@ export class ConversationService {
       (raw !== null && asksForAgent(raw)) ||
       (incoming.content.type === 'choice' && incoming.content.id === HANDOFF_CHOICE);
     const waiting = askedAgent ? msg.handoffAlreadyQueued : await this.queueNotice(phone, log);
-    const replies = [...(emergency ? [text(msg.emergency)] : []), text(waiting)];
+    const notice = (await this.canLeaveQueue(phone, log)) ? queueNotice(waiting) : text(waiting);
+    const replies = [...(emergency ? [text(msg.emergency)] : []), notice];
     await this.sendAll(phone, replies, log);
     if (emergency) await this.flagEmergency(phone, log);
     try {
@@ -246,6 +332,15 @@ export class ConversationService {
       });
     } catch (error) {
       this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao espelhar a conversa');
+    }
+  }
+
+  private async canLeaveQueue(phone: string, log: object): Promise<boolean> {
+    try {
+      return await this.handoff.canLeaveQueue(phone);
+    } catch (error) {
+      this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao consultar a saída da fila');
+      return false;
     }
   }
 
@@ -456,6 +551,7 @@ export class ConversationService {
         },
         'Venda criada',
       );
+      await this.markRecentSale(phone, log);
     }
 
     if (result.state) result.state = { ...result.state, cycleId };

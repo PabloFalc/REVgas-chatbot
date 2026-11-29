@@ -3,7 +3,7 @@ import type { HandoffState } from './contracts/handoff.types';
 
 export function emitHandoffEvent(
   events: BotEventsRepository | undefined,
-  name: 'handoff_assumed' | 'handoff_resolved' | 'handoff_expired',
+  name: 'handoff_assumed' | 'handoff_resolved' | 'handoff_expired' | 'handoff_left',
   state: HandoffState,
   handoffId: string,
   durationMs: number,

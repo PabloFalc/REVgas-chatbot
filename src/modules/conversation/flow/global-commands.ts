@@ -122,7 +122,7 @@ async function forwardCancellation(
     reason: 'sale_cancellation',
     summary: handoffSummary(state),
   });
-  const reply = handoffReply(outcome, tools);
+  const reply = handoffReply(outcome, tools, 'sale_cancellation');
   if (outcome.status === 'unavailable') return { state, replies: [reply] };
   return { state, replies: [textReply(msg.cancellationForwarded), reply] };
 }

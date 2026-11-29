@@ -38,7 +38,7 @@ async function checkQuantity(state: OrderState, tools: FlowTools): Promise<StepR
       reason: 'quantity_limit',
       summary: handoffSummary(held),
     });
-    const replies = [text(msg.quantityAboveMax), handoffReply(outcome, tools)];
+    const replies = [text(msg.quantityAboveMax), handoffReply(outcome, tools, 'quantity_limit')];
     if (outcome.status !== 'unavailable') return { state: held, replies };
     const result = await goTo(held, 'chooseQuantity', tools);
     return { state: result.state, replies: [...replies, ...result.replies] };

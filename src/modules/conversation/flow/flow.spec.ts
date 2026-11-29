@@ -14,7 +14,7 @@ import {
   type StepResult,
   ToolError,
 } from './flow.types';
-import { HANDOFF_CHOICE, ORDER_START_CHOICE, offer } from './handoff';
+import { HANDOFF_CHOICE, ORDER_START_CHOICE, offer, queueNotice } from './handoff';
 import { msg } from './messages';
 import { buttons, text } from './replies';
 import { asks, handlers } from './steps';
@@ -819,7 +819,7 @@ describe('primeira mensagem com pedido', () => {
   it('"atendente" digitado na primeira mensagem continua transferindo direto, sem IA', async () => {
     const tools = createFakeTools();
     const result = await new Conversation(tools).send(say('quero falar com um atendente'));
-    expect(result).toEqual({ state: null, replies: [text(msg.handoffQueued)] });
+    expect(result).toEqual({ state: null, replies: [queueNotice(msg.handoffQueued)] });
     const names = tools.calls.map(call => call.name);
     expect(names).toContain('requestHandoff');
     expect(names).not.toContain('interpret');

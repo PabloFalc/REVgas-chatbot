@@ -1,4 +1,5 @@
 import { wordsOf } from 'src/utils/option-match';
+import type { IncomingContent } from '../contracts/conversation.types';
 
 const THANKS_CORE = new Set([
   'obrigado',
@@ -56,6 +57,43 @@ const THANKS_FRAME = new Set([
   'atencao',
 ]);
 
+const ACK_WORDS = new Set([
+  'ok',
+  'blz',
+  'beleza',
+  'certo',
+  'show',
+  'perfeito',
+  'top',
+  'fechou',
+  'otimo',
+  'legal',
+  'massa',
+  'ta',
+  'tmj',
+]);
+const MAX_ACK_WORDS = 3;
+const ACK_EMOJI = new Set([
+  '👍',
+  '🙏',
+  '👌',
+  '✅',
+  '🙌',
+  '👏',
+  '❤',
+  '😊',
+  '🙂',
+  '😀',
+  '😄',
+  '😁',
+  '😉',
+  '🤝',
+  '💪',
+]);
+const EMOJI_MODIFIERS = /\s|\u200d|\ufe0f|[\u{1f3fb}-\u{1f3ff}]/gu;
+const MAX_ACK_EMOJI = 3;
+const ACK_MEDIA = new Set(['sticker', 'reaction']);
+
 const GIVE_UP_PATTERNS = [
   /^(?:ah |entao |olha |bom )?quero pedir nao$/,
   /^(?:ah |entao |olha |bom )?deixa (?:pra|para) la(?: obrigado)?$/,
@@ -95,6 +133,21 @@ export function isThanks(raw: string): boolean {
   const hasCore = words.some(word => THANKS_CORE.has(word));
   const allKnown = words.every(word => THANKS_CORE.has(word) || THANKS_FRAME.has(word));
   return hasCore && allKnown;
+}
+
+function isAckText(raw: string): boolean {
+  const words = wordsOf(raw);
+  if (words.length > 0) {
+    return words.length <= MAX_ACK_WORDS && words.every(word => ACK_WORDS.has(word));
+  }
+  const emoji = Array.from(raw.replace(EMOJI_MODIFIERS, ''));
+  return emoji.length > 0 && emoji.length <= MAX_ACK_EMOJI && emoji.every(e => ACK_EMOJI.has(e));
+}
+
+export function isAcknowledgement(content: IncomingContent): boolean {
+  if (content.type === 'text') return isAckText(content.text);
+  if (content.type === 'unsupported') return ACK_MEDIA.has(content.originalType ?? '');
+  return false;
 }
 
 export function isGiveUp(raw: string): boolean {

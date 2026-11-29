@@ -1,7 +1,16 @@
 import type { HandoffOutcome } from 'src/modules/handoff/contracts/handoff.types';
 import { describe, expect, it } from 'vitest';
 import type { OrderState } from './flow.types';
-import { asksForAgent, HANDOFF_CHOICE, handoff, handoffButton, handoffSummary } from './handoff';
+import {
+  asksForAgent,
+  asksToLeaveQueue,
+  HANDOFF_CHOICE,
+  handoff,
+  handoffButton,
+  handoffSummary,
+  QUEUE_LEAVE_CHOICE,
+  queueNotice,
+} from './handoff';
 import { msg } from './messages';
 import { text } from './replies';
 import { createFakeTools, FAKE_PHONE } from './testing/fake-tools';
@@ -22,7 +31,29 @@ describe('handoffButton', () => {
 describe('handoff', () => {
   it('na fila e aberto responde handoffQueued e mantém o estado', async () => {
     const result = await handoff(state, FAKE_PHONE, 'customer_request', createFakeTools());
-    expect(result).toEqual({ state, replies: [text(msg.handoffQueued)] });
+    expect(result).toEqual({ state, replies: [queueNotice(msg.handoffQueued)] });
+  });
+
+  it('o aviso de fila oferece o botão de voltar ao pedido, com título de até 20 caracteres', () => {
+    const reply = queueNotice(msg.handoffQueued);
+    expect(reply).toEqual({
+      type: 'buttons',
+      body: `${msg.handoffQueued} ${msg.queueExitHint}`,
+      buttons: [{ id: QUEUE_LEAVE_CHOICE, title: 'Voltar ao pedido' }],
+    });
+    expect(QUEUE_LEAVE_CHOICE).toBe('queue:leave');
+    expect(msg.leaveQueue.length).toBeLessThanOrEqual(20);
+  });
+
+  it.each([
+    'sale_uncertain',
+    'sale_cancellation',
+    'sale_rejected',
+    'identity_failure',
+    'emergency',
+  ] as const)('motivo %s não oferece sair da fila', async reason => {
+    const result = await handoff(state, FAKE_PHONE, reason, createFakeTools());
+    expect(result.replies).toEqual([text(msg.handoffQueued)]);
   });
 
   it('envia telefone, motivo e resumo', async () => {
@@ -39,7 +70,7 @@ describe('handoff', () => {
     async status => {
       const tools = toolsReturning({ status, open: true, nextOpening: null });
       const result = await handoff(state, FAKE_PHONE, 'customer_request', tools);
-      expect(result.replies).toEqual([text(msg.handoffAlreadyQueued)]);
+      expect(result.replies).toEqual([queueNotice(msg.handoffAlreadyQueued)]);
     },
   );
 
@@ -87,14 +118,48 @@ describe('handoff', () => {
     const nextOpening = { weekday: 1, time: '08:00', inDays: 2 };
     const tools = toolsReturning({ status: 'queued', open: false, nextOpening });
     const result = await handoff(state, FAKE_PHONE, 'customer_request', tools);
-    expect(result.replies).toEqual([text(msg.handoffClosed(nextOpening))]);
+    expect(result.replies).toEqual([queueNotice(msg.handoffClosed(nextOpening))]);
     expect(msg.handoffClosed(nextOpening)).toContain('Abrimos segunda às 8h');
   });
 
   it('fechado sem próxima abertura usa o texto curto', async () => {
     const tools = toolsReturning({ status: 'queued', open: false, nextOpening: null });
     const result = await handoff(state, FAKE_PHONE, 'customer_request', tools);
-    expect(result.replies).toEqual([text(msg.handoffClosed(null))]);
+    expect(result.replies).toEqual([queueNotice(msg.handoffClosed(null))]);
+  });
+});
+
+describe('texto de loja fechada', () => {
+  it('descreve o que acontece: a conversa fica na fila e não precisa mandar oi', () => {
+    const said = msg.handoffClosed({ weekday: 1, time: '08:00', inDays: 1 });
+    expect(said).not.toContain('"oi"');
+    expect(said).toContain('ficou na fila');
+    expect(msg.handoffClosed(null)).not.toContain('"oi"');
+  });
+});
+
+describe('asksToLeaveQueue', () => {
+  it.each([
+    'voltar',
+    'Voltar ao pedido',
+    'sair da fila',
+    'SAIR DA FILA!',
+    'cancelar atendimento',
+    'quero pedir',
+    'Quero pedir.',
+  ])('%s sai da fila', raw => {
+    expect(asksToLeaveQueue(raw)).toBe(true);
+  });
+
+  it.each([
+    'quero pedir gás e falar com atendente',
+    'voltar amanhã',
+    'quero pedir 2 botijões',
+    'cancelar pedido',
+    'oi',
+    '',
+  ])('%s não sai da fila', raw => {
+    expect(asksToLeaveQueue(raw)).toBe(false);
   });
 });
 

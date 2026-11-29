@@ -84,6 +84,7 @@ export interface HandoffState {
   conversationId: number;
   reason: HandoffReason | 'agent';
   since: string;
+  emergency?: boolean;
   handoffId?: string;
   cycleId?: string;
   requestedAt?: string;

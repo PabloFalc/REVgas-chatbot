@@ -806,6 +806,85 @@ describe('chooseCorrection', () => {
     expect(result?.state?.payment).toEqual(pix);
   });
 
+  it('quantidade limpa só quantidade e cotação e pergunta a quantidade', async () => {
+    const result = await handlers.chooseCorrection?.(
+      { ...state, quantity: 1, quote: { unitPrice: 110, total: 110 } },
+      pick('fix:quantity'),
+      createFakeTools(),
+    );
+    expect(result?.state?.step).toBe('chooseQuantity');
+    expect(result?.state?.quantity).toBeUndefined();
+    expect(result?.state?.quote).toBeUndefined();
+    expect(result?.state?.product).toEqual(state.product);
+    expect(result?.state?.address).toEqual(state.address);
+    expect(result?.state?.payment).toEqual(pix);
+    expect(result?.state?.revision).toBe(2);
+  });
+
+  it.each(['quantidade', 'a quantidade'])(
+    '"%s" digitado leva à pergunta de quantidade',
+    async raw => {
+      const result = await handlers.chooseCorrection?.(
+        { ...state, quantity: 1 },
+        { phone: FAKE_PHONE, content: { type: 'text', text: raw } },
+        createFakeTools(),
+      );
+      expect(result?.state?.step).toBe('chooseQuantity');
+      expect(result?.state?.product).toEqual(state.product);
+    },
+  );
+
+  it('nova quantidade volta ao resumo sem repetir produto, endereço ou pagamento', async () => {
+    const tools = createFakeTools({
+      quote: async (_c, _p, _t, quantity) => ({ unitPrice: 110, total: 110 * quantity }),
+    });
+    const asked = await handlers.chooseCorrection?.(
+      { ...state, quantity: 1, quote: { unitPrice: 110, total: 110 } },
+      pick('fix:quantity'),
+      tools,
+    );
+    const back = await handlers.chooseQuantity?.(asked?.state as OrderState, pick('qty:2'), tools);
+    expect(back?.state?.step).toBe('summary');
+    expect(back?.state?.quantity).toBe(2);
+    expect(back?.state?.quote?.total).toBe(220);
+  });
+
+  it('quantidade acima do estoque continua barrada', async () => {
+    const tools = createFakeTools();
+    const asked = await handlers.chooseCorrection?.(
+      { ...state, product: { id: 1, name: 'Botijão P13', stock: 3 }, quantity: 1 },
+      pick('fix:quantity'),
+      tools,
+    );
+    const over = await handlers.askQuantity?.(
+      { ...(asked?.state as OrderState), step: 'askQuantity' },
+      { phone: FAKE_PHONE, content: { type: 'text', text: '5' } },
+      tools,
+    );
+    expect(over?.state?.step).toBe('chooseQuantity');
+    expect(over?.state?.quantity).toBeUndefined();
+  });
+
+  it('troco é perguntado de novo quando a nova quantidade passa do troco informado', async () => {
+    const tools = createFakeTools({
+      quote: async (_c, _p, _t, quantity) => ({ unitPrice: 220, total: 220 * quantity }),
+    });
+    const asked = await handlers.chooseCorrection?.(
+      {
+        ...state,
+        payment: money,
+        quantity: 1,
+        quote: { unitPrice: 220, total: 220 },
+        changeFor: 250,
+      },
+      pick('fix:quantity'),
+      tools,
+    );
+    const back = await handlers.chooseQuantity?.(asked?.state as OrderState, pick('qty:2'), tools);
+    expect(back?.state?.quote?.total).toBe(440);
+    expect(back?.state?.step).toBe('askNeedsChange');
+  });
+
   it('endereço limpa o endereço e pergunta de novo', async () => {
     const result = await handlers.chooseCorrection?.(state, pick('fix:address'), createFakeTools());
     expect(result?.state?.step).toBe('chooseAddress');
@@ -1019,6 +1098,53 @@ describe('saleFailed', () => {
       saleId: 777,
     });
     expect(tools.calls.map(c => c.name)).not.toContain('createSale');
+  });
+
+  describe('tentar de novo digitado', () => {
+    const typedRetry = (raw: string): FlowInput => ({
+      phone: FAKE_PHONE,
+      content: { type: 'text', text: raw },
+    });
+
+    it.each(['sim', 'Sim', 'tenta de novo', 'tentar de novo', 'pode tentar', 'tenta', 'pode'])(
+      '"%s" faz o mesmo que o botão e cria a venda uma vez',
+      async raw => {
+        const tools = createFakeTools({
+          saleAttemptStatus: async () => 'failed',
+          quote: async () => ({ unitPrice: 110, total: 110 }),
+        });
+        const result = await handlers.saleFailed?.(state, typedRetry(raw), tools);
+        expect(result?.saleId).toBe(4521);
+        expect(callNames(tools.calls)).toEqual(['findRecentSale', 'checkpoint', 'createSale']);
+      },
+    );
+
+    it('"sim" com venda recente já registrada não cria outra', async () => {
+      const tools = createFakeTools({ findRecentSale: async () => 777 });
+      const result = await handlers.saleFailed?.(state, typedRetry('sim'), tools);
+      expect(result?.saleId).toBe(777);
+      expect(callNames(tools.calls)).not.toContain('createSale');
+    });
+
+    it('"sim" com tentativa pendente ou incerta não cria venda', async () => {
+      const pending = createFakeTools({ saleAttemptStatus: async () => 'pending' });
+      await handlers.saleFailed?.(
+        { ...state, saleAttemptAt: new Date().toISOString() },
+        typedRetry('sim'),
+        pending,
+      );
+      const uncertain = createFakeTools({ saleAttemptStatus: async () => 'uncertain' });
+      await handlers.saleFailed?.(state, typedRetry('sim'), uncertain);
+      expect(callNames(pending.calls)).not.toContain('createSale');
+      expect(callNames(uncertain.calls)).not.toContain('createSale');
+    });
+
+    it.each(['não', 'não tenta', 'oi'])('"%s" não cria venda', async raw => {
+      const tools = createFakeTools();
+      const result = await handlers.saleFailed?.(state, typedRetry(raw), tools);
+      expect(result?.state?.step).toBe('saleFailed');
+      expect(tools.calls).toEqual([]);
+    });
   });
 
   it('erro ao consultar venda recente mantém saleFailed e não cria venda', async () => {
