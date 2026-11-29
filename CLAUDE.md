@@ -71,6 +71,8 @@ Dependency rules:
   `integrations/whatsapp/webhook/webhook.schemas`.
 - Zod schemas live in the module that uses them (`*.schemas.ts`); in `modules/`, DTOs and domain
   types go in the module's `contracts/` folder. Drizzle tables live in `infra/database/schemas`.
+- Domain errors (`SaleRejectedError`, `CpfTakenError`…) also stay in `contracts/`, not in
+  `core/erros`, because the steps import them and may only import `contracts/`.
 
 ### Conversation flow
 

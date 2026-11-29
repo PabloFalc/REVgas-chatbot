@@ -38,21 +38,21 @@ O estado do pedido (`OrderState.step`) vive no Redis por 15 min. Os valores de `
 | `confirmCpf` | Cliente existente: pede o CPF completo (ver [Verificação de identidade](#verificação-de-identidade)) | Texto (CPF) / botão (`identity:owner-changed`, `identity:agent`) |
 | `offerRepeat` | Cliente verificado: oferece repetir o último pedido (ver [Repetir último pedido](#repetir-último-pedido)) | Botão (`repeat:yes\|new`) |
 | `chooseAddress` | Mostra os endereços salvos (≤ 2 em botões "Endereço 1", "Endereço 2" e "Outro endereço", com o endereço completo numerado no corpo; mais em lista). Aceita digitado o número, "Endereço N" ou o endereço | Botão / lista (`address:<i>`, `address:new`) |
-| `askNewAddress` | Pede CEP ou endereço completo (ViaCEP ou IA) | Texto |
+| `askNewAddress` | Pede CEP ou endereço completo (ViaCEP ou IA). CEP sozinho com o ViaCEP fora: avisa que não consultou o CEP, pede rua, número e bairro e continua na etapa | Texto |
 | `askAddressField` | Pede o campo que faltou no endereço | Texto |
 | `confirmAddress` | Confirma o endereço montado | Botão (`address:ok`, `address:retype`) |
 | `pickProduct` | Texto livre citou um produto ambíguo: lista só os candidatos | Lista (`product:<id>`) |
-| `chooseProduct` | Lista produtos (≤ 10 em lista; acima disso 9 + busca) | Lista (`product:<id>`, `product:search`) |
+| `chooseProduct` | Lista produtos (≤ 10 em lista; acima disso 9 + busca). Nenhum produto disponível: avisa com o botão "Falar com atendente" e o estado não muda | Lista (`product:<id>`, `product:search`) |
 | `searchProduct` | Busca produto por texto | Texto |
 | `chooseQuantity` | Quantidade em botões (1, 2, outra) | Botão (`qty:*`) |
 | `askQuantity` | Quantidade digitada (1 a 10; ver [Limite de quantidade](#limite-de-quantidade)) | Texto numérico |
 | `choosePayment` | Formas de pagamento com preço para o produto e o cliente (≤ 3 em botões) | Botão / lista (`pay:<TYPE>`) |
 | `askNeedsChange` | Dinheiro: precisa de troco? | Botão (`change:no\|yes`) |
 | `askChangeAmount` | Dinheiro: troco para quanto (acima do total; um valor só, "200 300" não vale) | Texto numérico |
-| `summary` | Itens, endereço, pagamento e total vindo da API | Botão (`summary:confirm\|fix\|cancel`) |
+| `summary` | Itens, endereço, pagamento e total vindo da API. O id de confirmar leva a revisão do resumo e os 8 primeiros caracteres do `cycleId` (`summary:confirm:<revisão>:<ciclo>`); botão de outra revisão, de outro ciclo ou sem a marca do ciclo não confirma e repete o resumo atual | Botão (`summary:confirm:<revisão>:<ciclo>`, `summary:fix`, `summary:cancel`) |
 | `chooseCorrection` | O que corrigir | Botão (`fix:product\|address\|payment`) |
 | `creatingSale` | Cria a venda (único POST, sem retry automático) | — |
-| `saleFailed` | Falha ao criar: avisa e oferece "Tentar de novo" | Botão (`retry:sale`) |
+| `saleFailed` | Falha ao criar: avisa e oferece "Tentar de novo", que recota como o confirmar do resumo (preço igual envia; preço diferente mostra o resumo novo; sem preço volta ao pagamento) | Botão (`retry:sale`) |
 
 Ao concluir, o estado é apagado e o bot envia o número da venda. O status pode ser consultado depois (F05); a API não tem tempo estimado.
 

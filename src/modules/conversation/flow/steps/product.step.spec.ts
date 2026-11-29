@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FlowInput, OrderState } from '../flow.types';
+import { offer } from '../handoff';
 import { msg } from '../messages';
 import { text } from '../replies';
 import { createFakeTools, FAKE_PHONE } from '../testing/fake-tools';
@@ -142,10 +143,11 @@ describe('chooseProduct', () => {
     expect(result?.state?.productOptions).toHaveLength(11);
   });
 
-  it('lista vazia avisa indisponível e mantém o estado', async () => {
+  it('catálogo vazio oferece atendente', async () => {
     const tools = createFakeTools({ listProducts: async () => [] });
     const result = await asks.chooseProduct?.(base, tools);
-    expect(result).toEqual({ state: base, replies: [text(msg.unavailable)] });
+    expect(result).toEqual({ state: base, replies: [offer(msg.noProductsAvailable)] });
+    expect(msg.noProductsAvailable).not.toBe(msg.unavailable);
   });
 
   it('escolher um produto guarda e vai para a quantidade, limpando quantidade e cotação', async () => {

@@ -14,6 +14,7 @@ import type { BotEventsRepository } from '../metrics/bot-events.repository';
 import type { MetricEvent } from '../metrics/contracts/metrics.types';
 import type { SaleAttemptStatus } from '../order/contracts/order.types';
 import { OrderRepository } from '../order/order.repository';
+import { OrderService } from '../order/order.service';
 import type { SaleAttemptsRepository } from '../order/sale-attempts.repository';
 import type { ConversationRepository } from './conversation.repository';
 import { runFlow } from './flow/flow';
@@ -126,7 +127,11 @@ function setup(routes: Record<string, Route>) {
   const service = new FlowToolsService(
     new CustomerRepository(revgas),
     new CatalogRepository(revgas, redis),
-    new OrderRepository(revgas),
+    new OrderService(
+      new OrderRepository(revgas),
+      attempts as unknown as SaleAttemptsRepository,
+      logger as unknown as PinoLogger,
+    ),
     {
       fromCep: vi.fn(async () => ({
         street: 'Rua das Flores',
@@ -157,7 +162,6 @@ function setup(routes: Record<string, Route>) {
     { consume: async () => true } as unknown as AiUsageRepository,
     logger as unknown as PinoLogger,
     { record: (event: MetricEvent) => events.push(event) } as unknown as BotEventsRepository,
-    attempts as unknown as SaleAttemptsRepository,
   );
 
   let state: OrderState | null = null;
@@ -274,7 +278,7 @@ describe('caminho live com fetch mockado', () => {
       const payment = await chat.pick('pay:PIX');
       expect(payment.state?.step).toBe('summary');
 
-      const done = await chat.pick('summary:confirm:1');
+      const done = await chat.pick('summary:confirm:1:6f1c2b8e');
       expect(chat.requestsTo('POST', '/sales')).toHaveLength(1);
       expect(chat.requestsTo('POST', '/sales')[0].body).toEqual({
         location: 'Rua das Flores',
@@ -430,7 +434,7 @@ describe('caminho live com fetch mockado', () => {
         'POST /sales': route,
       });
       await reachSummary(chat);
-      const result = await chat.pick('summary:confirm:1');
+      const result = await chat.pick('summary:confirm:1:6f1c2b8e');
       return { chat, result };
     };
 
@@ -514,12 +518,90 @@ describe('caminho live com fetch mockado', () => {
         }),
       });
       await reachSummary(chat);
-      await chat.pick('summary:confirm:1');
+      await chat.pick('summary:confirm:1:6f1c2b8e');
       expect(chat.state?.step).toBe('saleFailed');
 
       const retry = await chat.pick('retry:sale');
       expect(retry.saleId).toBe(99001);
       expect(repliesText(retry)).toContain('99001');
+      expect(chat.requestsTo('POST', '/sales')).toHaveLength(1);
+    });
+  });
+
+  describe('lista vazia sem o campo data', () => {
+    const known = (sales: Route) =>
+      setup({
+        ...baseRoutes(),
+        'GET /customers': { body: page([CUSTOMER]) },
+        'GET /customers/77': { body: CUSTOMER },
+        'GET /sales': sales,
+      });
+
+    it('telefone sem cadastro com resposta sem data leva ao pedido de nome', async () => {
+      const chat = setup(baseRoutes());
+
+      const greeting = await chat.say('oi');
+
+      expect(chat.state?.step).toBe('askName');
+      expect(repliesText(greeting)).toContain(msg.welcomeNew.split('\n')[0]);
+      expect(repliesText(greeting)).not.toContain(msg.unavailable);
+    });
+
+    it('cliente cadastrado sem venda com resposta sem data é saudado normalmente', async () => {
+      const chat = known({ body: page(undefined) });
+
+      await chat.say('oi');
+      const welcome = await chat.say('123.456.789-09');
+
+      expect(repliesText(welcome)).toContain('Olá, Felipe!');
+      expect(repliesText(welcome)).not.toContain(msg.unavailable);
+      expect(chat.requestsTo('GET', '/sales')).toHaveLength(1);
+    });
+
+    it('pergunta pelo pedido sem venda recente com resposta sem data responde que não há pedido', async () => {
+      const chat = known({ body: page(undefined) });
+      await chat.say('oi');
+      await chat.say('123.456.789-09');
+
+      const answer = await chat.say('cadê meu pedido?');
+
+      expect(repliesText(answer)).toContain(msg.noRecentOrderForPhone);
+      expect(repliesText(answer)).not.toContain(msg.unavailable);
+    });
+
+    const failedSale = async () => {
+      const chat = setup({
+        ...baseRoutes(),
+        'POST /customers': { status: 201, body: { id: 901 } },
+        'POST /sales': { status: 403, body: { message: 'sem permissão' } },
+        'GET /sales': { body: page(undefined) },
+      });
+      await reachSummary(chat);
+      await chat.pick('summary:confirm:1:6f1c2b8e');
+      expect(chat.state?.step).toBe('saleFailed');
+      return chat;
+    };
+
+    it('tentar de novo depois de falha com resposta sem data reenvia pela tentativa durável', async () => {
+      const chat = await failedSale();
+
+      const retry = await chat.pick('retry:sale');
+
+      expect(repliesText(retry)).not.toContain(msg.unavailable);
+      expect(retry.saleId).toBeUndefined();
+      expect(chat.requestsTo('GET', '/sales')).toHaveLength(1);
+      expect(chat.requestsTo('POST', '/sales')).toHaveLength(2);
+      expect(chat.attempts.begin).toHaveBeenCalledTimes(2);
+    });
+
+    it('cancelar depois de falha com resposta sem data cancela sem venda', async () => {
+      const chat = await failedSale();
+
+      const cancel = await chat.say('cancelar');
+
+      expect(repliesText(cancel)).toContain(msg.cancelled);
+      expect(cancel.saleId).toBeUndefined();
+      expect(chat.requestsTo('GET', '/sales')).toHaveLength(1);
       expect(chat.requestsTo('POST', '/sales')).toHaveLength(1);
     });
   });
@@ -532,7 +614,7 @@ describe('caminho live com fetch mockado', () => {
         'POST /sales': { status: 201, body: { id: 5, status: 'OPEN' } },
       });
       await reachSummary(chat);
-      const summary = await chat.pick('summary:confirm:1');
+      const summary = await chat.pick('summary:confirm:1:6f1c2b8e');
 
       expect(repliesText(summary)).not.toContain(msg.demoSaleCreated(5, 220));
       expect(repliesText(summary)).not.toMatch(/demonstra/i);

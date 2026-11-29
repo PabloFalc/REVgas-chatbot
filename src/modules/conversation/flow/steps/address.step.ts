@@ -184,7 +184,13 @@ const handleAskNewAddress: HandleFn = async (state, input, tools) => {
   if (raw === null) return askNewAddress(state, tools);
 
   if (CEP_PATTERN.test(raw)) {
-    const fromCep = await tools.addressFromCep(raw.replace(/\D/g, ''));
+    let fromCep: AddressDraft | null;
+    try {
+      fromCep = await tools.addressFromCep(raw.replace(/\D/g, ''));
+    } catch (error) {
+      if (error instanceof ToolError) return { state, replies: [text(msg.cepLookupUnavailable)] };
+      throw error;
+    }
     if (!fromCep) return { state, replies: [text(msg.cepNotFound)] };
     return continueDraft(state, fromCep, tools);
   }

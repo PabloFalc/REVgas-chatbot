@@ -100,7 +100,7 @@ describe('Eventos do bot (e2e)', () => {
       ['product:900000101', true],
       ['qty:1', true],
       ['pay:PIX', true],
-      ['summary:confirm:1', true],
+      [`summary:confirm:1:${(cycleId as string).slice(0, 8)}`, true],
     ] as const) {
       whatsapp.clear();
       await post(value, choice);

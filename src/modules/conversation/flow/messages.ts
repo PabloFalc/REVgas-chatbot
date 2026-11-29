@@ -180,6 +180,8 @@ export const msg = {
   addressOption: (n: number) => `Endereço ${n}`,
   askNewAddress: 'Qual o endereço de entrega? Mande o CEP ou o endereço completo.',
   cepNotFound: 'Não achei esse CEP. Pode mandar de novo ou me passar o endereço completo?',
+  cepLookupUnavailable:
+    'Não consegui consultar o CEP agora. Me manda o endereço por extenso, com rua, número e bairro?',
   askStreet: 'Qual é a rua?',
   askNumber: 'Qual é o número? Se não tiver, mande S/N.',
   askNeighborhood: 'Qual é o bairro?',
@@ -191,6 +193,8 @@ export const msg = {
   viewProducts: 'Ver produtos',
   searchByName: 'Buscar pelo nome',
   askProductSearch: 'Digite parte do nome do produto que você procura.',
+  noProductsAvailable:
+    'Não temos produto disponível para pedido agora. Se preferir, fale com um atendente.',
   productNotFound: 'Não encontrei nenhum produto com esse nome. Tente outro nome.',
   chooseQuantity: (product: Product) => `Quantos ${product.name} você quer?`,
   otherQuantity: 'Outra',
