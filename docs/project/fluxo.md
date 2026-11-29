@@ -15,7 +15,7 @@ flowchart TD
     D --> F["3. Endereço<br/>CEP ou texto, confirmação; cliente novo é cadastrado aqui"]
     V --> F
     F --> E["4. Produto e quantidade<br/>API: produtos com estoque; quantidade de 1 a 10, até o estoque"]
-    E --> G["5. Forma de pagamento<br/>Pix, cartão ou dinheiro com troco"]
+    E --> G["5. Forma de pagamento<br/>Dinheiro (com troco), Pix, cartão de débito ou cartão de crédito"]
     G --> H["6. Resumo e confirmação<br/>Itens, endereço e total vindo da API"]
     H --> I{Cliente confirmou?}
     I -- "não, corrige" --> X["chooseCorrection<br/>produto, endereço ou pagamento"]
@@ -246,7 +246,7 @@ preços longa), ela vai em texto e os botões seguem numa mensagem curta ("Quer 
 | Intenção | Resposta | Quem responde |
 | --- | --- | --- |
 | `question`, assunto `hours` | "Nosso horário de atendimento: ..." + "Estamos abertos agora." ou "Estamos fechados agora." Sem `SERVICE_HOURS`: "Não tenho o horário..." + oferta de atendente | Código (`SERVICE_HOURS`), nunca a IA nem a base |
-| `question`, assunto `payments` | "Aceitamos: Pix, Dinheiro e Cartão de crédito." (formas ativas na RevGás) | Código |
+| `question`, assunto `payments` | "Aceitamos: Dinheiro, Pix, Cartão de débito e Cartão de crédito." (formas ativas na RevGás) | Código |
 | `question`, assunto `invite` (o cliente só avisa que tem uma dúvida: "tenho dúvidas", "posso perguntar uma coisa?", "quero que você tire dúvidas comigo") | "Claro! Pode perguntar. Consigo te ajudar com horário, entrega, formas de pagamento, vale-gás, troca de botijão e segurança." Não busca na base nem oferece atendente | Texto fixo. Detectado pelo código (`flow/question-invite.ts`, frase inteira, sem IA; aceita interjeição antes, como "mano," ou "meu deus,", as formas "tira/tire/tirar" e até 1 erro de digitação nas palavras-chave) ou pela IA (`topic: 'invite'`) |
 | `question`, assunto `capabilities` (o cliente pergunta o que o bot sabe responder: "quais dúvidas posso tirar?", "me resume o que você sabe") | "Posso tirar dúvidas sobre:" + uma linha por assunto + "É só perguntar." Os assuntos são os que o código responde (Horário de atendimento, Formas de pagamento, Preços dos produtos) e os títulos das seções da base (`KnowledgeService.topics()`), que mudam junto com a base depois do `pnpm kb:ingest`. Não passa pela busca nem pelo corte de relevância | Código + títulos da base. Detectado pelo código (`flow/capabilities.ts`, sem IA, com até 1 erro de digitação nas palavras-chave: "Quias dúbidas...") ou pela IA (`topic: 'capabilities'`) |
 | `question`, assunto `general` | Resposta a partir da base de conhecimento ([knowledge.md](../guides/modules/knowledge.md)), no formato que o cliente pedir: lista, resumo, tópicos, passo a passo, comparação ("diferença entre P13 e P45"), juntando várias seções ("o que preciso saber antes de pedir?"); pedido de lista ou resumo pode ter até 1200 caracteres, o resto até 600. Sem resposta: "Não tenho essa informação. Quer falar com um atendente?" + botão "Falar com atendente" | Base + IA, com checagens de saída |
