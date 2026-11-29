@@ -11,10 +11,16 @@ import {
   type SaleAttemptStatus,
   SaleAttemptStoreError,
   SaleUncertainError,
+  STALE_ATTEMPT_SECONDS,
 } from './contracts/order.types';
 
-export const STALE_ATTEMPT_SECONDS = 60;
 const UNCERTAIN_GUARD_HOURS = 24;
+
+const isStalePending = () =>
+  and(
+    eq(saleAttempts.status, 'pending'),
+    lt(saleAttempts.updatedAt, sql`now() - make_interval(secs => ${STALE_ATTEMPT_SECONDS})`),
+  );
 
 type Existing = { status: SaleAttemptStatus; erpSaleId: number | null } | undefined;
 
@@ -63,13 +69,17 @@ export class SaleAttemptsRepository {
     return this.db
       .update(saleAttempts)
       .set({ status: 'uncertain', errorKind: 'restart', updatedAt: sql`now()` })
-      .where(
-        and(
-          eq(saleAttempts.status, 'pending'),
-          lt(saleAttempts.updatedAt, sql`now() - make_interval(secs => ${STALE_ATTEMPT_SECONDS})`),
-        ),
-      )
+      .where(isStalePending())
       .returning({ cycleId: saleAttempts.cycleId, isSimulated: saleAttempts.isSimulated });
+  }
+
+  async markStale(cycleId: string): Promise<boolean> {
+    const rows = await this.db
+      .update(saleAttempts)
+      .set({ status: 'uncertain', errorKind: 'stale', updatedAt: sql`now()` })
+      .where(and(eq(saleAttempts.cycleId, cycleId), isStalePending()))
+      .returning({ id: saleAttempts.id });
+    return rows.length > 0;
   }
 
   private async hasRecentUncertain(attempt: SaleAttemptInput): Promise<boolean> {

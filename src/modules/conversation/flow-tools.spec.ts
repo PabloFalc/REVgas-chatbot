@@ -74,6 +74,7 @@ function setup() {
     begin: vi.fn(async () => undefined),
     finish: vi.fn(async () => undefined),
     statusOf: vi.fn(async () => null),
+    markStale: vi.fn(async () => true),
   };
   const service = new FlowToolsService(
     customers as unknown as CustomerRepository,
@@ -729,5 +730,42 @@ describe('FlowToolsService tentativa de venda', () => {
     ).resolves.toBeNull();
 
     expect(attempts.statusOf).toHaveBeenCalledExactlyOnceWith(CYCLE);
+  });
+
+  it('markAttemptStale grava stale e emite sale_outcome_unknown uma vez', async () => {
+    const { service, attempts, events, logger } = setup();
+    attempts.markStale.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    const tools = service.forPhone(PHONE, async () => undefined, CYCLE);
+
+    await tools.markAttemptStale();
+    await tools.markAttemptStale();
+    await service.forPhone(PHONE, async () => undefined).markAttemptStale();
+
+    expect(attempts.markStale.mock.calls).toEqual([[CYCLE], [CYCLE]]);
+    expect(events.record).toHaveBeenCalledExactlyOnceWith(unknownEvent('other'));
+    expect(logger.warn).toHaveBeenCalledExactlyOnceWith(
+      { component: 'sale_attempt', event: 'sale_attempt_stale', cycleId: CYCLE, erpSaleId: null },
+      expect.any(String),
+    );
+  });
+
+  it('markAttemptStale engole a falha do banco e loga só o nome do erro', async () => {
+    const { service, attempts, events, logger } = setup();
+    attempts.markStale.mockRejectedValueOnce(new Error('senha do banco no texto do driver'));
+
+    await expect(
+      service.forPhone(PHONE, async () => undefined, CYCLE).markAttemptStale(),
+    ).resolves.toBeUndefined();
+
+    expect(events.record).not.toHaveBeenCalled();
+    expect(JSON.stringify(logger.error.mock.calls)).not.toContain('senha');
+    expect(logger.error).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        event: 'sale_attempt_stale_failed',
+        cycleId: CYCLE,
+        error: 'Error',
+      }),
+      expect.any(String),
+    );
   });
 });

@@ -219,4 +219,63 @@ describe('SaleAttemptsRepository (e2e)', () => {
     expect(await rowsOf(recent)).toEqual([recentBefore]);
     expect(await rowsOf(registered)).toEqual([registeredBefore]);
   });
+
+  it('markStale só altera pending com mais de 60 s', async () => {
+    const customerId = newCustomer();
+    const old = newCycle();
+    const recent = newCycle();
+    const registered = newCycle();
+    const otherOld = newCycle();
+    const twoMinutesAgo = sql`now() - interval '2 minutes'`;
+    await db.insert(saleAttempts).values([
+      { ...attempt(old), customerId, status: 'pending', updatedAt: twoMinutesAgo },
+      { ...attempt(recent), customerId, status: 'pending' },
+      {
+        ...attempt(registered),
+        customerId,
+        status: 'registered',
+        erpSaleId: 6666,
+        updatedAt: twoMinutesAgo,
+      },
+      { ...attempt(otherOld), customerId, status: 'pending', updatedAt: twoMinutesAgo },
+    ]);
+    const [recentBefore] = await rowsOf(recent);
+    const [registeredBefore] = await rowsOf(registered);
+    const [otherBefore] = await rowsOf(otherOld);
+
+    expect(await repository.markStale(old)).toBe(true);
+    expect(await repository.markStale(recent)).toBe(false);
+    expect(await repository.markStale(registered)).toBe(false);
+
+    const [oldAfter] = await rowsOf(old);
+    expect(oldAfter).toMatchObject({ status: 'uncertain', errorKind: 'stale', erpSaleId: null });
+    expect(await rowsOf(recent)).toEqual([recentBefore]);
+    expect(await rowsOf(registered)).toEqual([registeredBefore]);
+    expect(await rowsOf(otherOld)).toEqual([otherBefore]);
+
+    expect(await repository.markStale(old)).toBe(false);
+    expect(await rowsOf(old)).toEqual([oldAfter]);
+  });
+
+  it('pending marcado stale bloqueia venda nova do mesmo cliente em outro ciclo', async () => {
+    const customerId = newCustomer();
+    const orphan = newCycle();
+    await db.insert(saleAttempts).values({
+      ...attempt(orphan),
+      customerId,
+      status: 'pending',
+      updatedAt: sql`now() - interval '2 minutes'`,
+    });
+    const before = newCycle();
+    await repository.begin({ ...attempt(before), customerId, isSimulated: true });
+    expect(await repository.statusOf(before)).toBe('pending');
+
+    await repository.markStale(orphan);
+    const cycleId = newCycle();
+
+    await expect(
+      repository.begin({ ...attempt(cycleId), customerId, isSimulated: true }),
+    ).rejects.toBeInstanceOf(SaleUncertainError);
+    expect(await rowsOf(cycleId)).toHaveLength(0);
+  });
 });

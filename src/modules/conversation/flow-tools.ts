@@ -228,6 +228,14 @@ export class FlowToolsService {
         return sale;
       },
       saleAttemptStatus: async () => (cycleId ? this.attempts.statusOf(cycleId) : null),
+      markAttemptStale: async () => {
+        if (!cycleId || !(await this.markStale(cycleId))) return;
+        track({
+          name: 'sale_outcome_unknown',
+          reason: unknownReason('stale'),
+          isSimulated: this.isSimulated,
+        });
+      },
       findRecentSale: async (order, since) => {
         const sale = await this.orders.findRecentSale(order, since);
         if (sale !== null) track({ name: 'sale', outcome: 'created', reason: 'recovered' });
@@ -283,6 +291,30 @@ export class FlowToolsService {
         },
         'Falha ao gravar o resultado da tentativa de venda',
       );
+    }
+  }
+
+  private async markStale(cycleId: string): Promise<boolean> {
+    try {
+      const marked = await this.attempts.markStale(cycleId);
+      if (marked) {
+        this.logger.warn(
+          { component: 'sale_attempt', event: 'sale_attempt_stale', cycleId, erpSaleId: null },
+          'Tentativa pendente antiga marcada como incerta',
+        );
+      }
+      return marked;
+    } catch (error) {
+      this.logger.error(
+        {
+          component: 'sale_attempt',
+          event: 'sale_attempt_stale_failed',
+          cycleId,
+          error: errorName(error),
+        },
+        'Falha ao marcar a tentativa pendente como incerta',
+      );
+      return false;
     }
   }
 

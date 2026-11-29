@@ -2,7 +2,8 @@ import { Injectable, type OnApplicationBootstrap, type OnModuleDestroy } from '@
 import { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
 import { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
-import { SaleAttemptsRepository, STALE_ATTEMPT_SECONDS } from './sale-attempts.repository';
+import { STALE_ATTEMPT_SECONDS } from './contracts/order.types';
+import { SaleAttemptsRepository } from './sale-attempts.repository';
 
 export const SWEEP_DELAY_MS = STALE_ATTEMPT_SECONDS * 1000;
 
