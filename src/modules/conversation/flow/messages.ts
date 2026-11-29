@@ -214,7 +214,7 @@ export const msg = {
   needsChange: 'Sim',
   askChangeAmount: 'Troco para quanto?',
   invalidChange: (total: number) =>
-    `Troco para quanto? Manda um valor só, maior que o total de ${formatMoney(total)}.`,
+    `Troco para quanto? Manda um valor só, de no mínimo ${formatMoney(total)}.`,
   summary: (state: OrderState) =>
     [
       'Confira seu pedido:',

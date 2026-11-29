@@ -48,7 +48,7 @@ O estado do pedido (`OrderState.step`) vive no Redis por 15 min. Os valores de `
 | `askQuantity` | Quantidade digitada (1 a 10; ver [Limite de quantidade](#limite-de-quantidade)) | Texto numérico |
 | `choosePayment` | Formas de pagamento com preço para o produto e o cliente (≤ 3 em botões) | Botão / lista (`pay:<TYPE>`) |
 | `askNeedsChange` | Dinheiro: precisa de troco? | Botão (`change:no\|yes`) |
-| `askChangeAmount` | Dinheiro: troco para quanto (acima do total; um valor só, "200 300" não vale) | Texto numérico |
+| `askChangeAmount` | Dinheiro: troco para quanto (a partir do total; igual ao total vira sem troco; um valor só, "200 300" não vale; "dinheiro, troco pra 300" já vale na escolha da forma) | Texto numérico |
 | `summary` | Itens, endereço, pagamento e total vindo da API. O id de confirmar leva a revisão do resumo e os 8 primeiros caracteres do `cycleId` (`summary:confirm:<revisão>:<ciclo>`); botão de outra revisão, de outro ciclo ou sem a marca do ciclo não confirma e repete o resumo atual | Botão (`summary:confirm:<revisão>:<ciclo>`, `summary:fix`, `summary:cancel`) |
 | `chooseCorrection` | O que corrigir | Botão (`fix:product\|address\|payment`) |
 | `creatingSale` | Cria a venda (único POST, sem retry automático) | — |
