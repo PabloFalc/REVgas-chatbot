@@ -573,7 +573,7 @@ describe('caminho live com fetch mockado', () => {
         'GET /sales': { body: page(undefined) },
       });
       await reachSummary(chat);
-      await chat.pick('summary:confirm:1');
+      await chat.pick('summary:confirm:1:6f1c2b8e');
       expect(chat.state?.step).toBe('saleFailed');
       return chat;
     };
