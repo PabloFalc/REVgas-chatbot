@@ -38,11 +38,11 @@ O estado do pedido (`OrderState.step`) vive no Redis por 15 min. Os valores de `
 | `confirmCpf` | Cliente existente: pede o CPF completo (ver [Verificação de identidade](#verificação-de-identidade)) | Texto (CPF) / botão (`identity:owner-changed`, `identity:agent`) |
 | `offerRepeat` | Cliente verificado: oferece repetir o último pedido (ver [Repetir último pedido](#repetir-último-pedido)) | Botão (`repeat:yes\|new`) |
 | `chooseAddress` | Mostra os endereços salvos (≤ 2 em botões, mais em lista) | Botão / lista (`address:<i>`, `address:new`) |
-| `askNewAddress` | Pede CEP ou endereço completo (ViaCEP ou IA) | Texto |
+| `askNewAddress` | Pede CEP ou endereço completo (ViaCEP ou IA). CEP sozinho com o ViaCEP fora: avisa que não consultou o CEP, pede rua, número e bairro e continua na etapa | Texto |
 | `askAddressField` | Pede o campo que faltou no endereço | Texto |
 | `confirmAddress` | Confirma o endereço montado | Botão (`address:ok`, `address:retype`) |
 | `pickProduct` | Texto livre citou um produto ambíguo: lista só os candidatos | Lista (`product:<id>`) |
-| `chooseProduct` | Lista produtos (≤ 10 em lista; acima disso 9 + busca) | Lista (`product:<id>`, `product:search`) |
+| `chooseProduct` | Lista produtos (≤ 10 em lista; acima disso 9 + busca). Nenhum produto disponível: avisa com o botão "Falar com atendente" e o estado não muda | Lista (`product:<id>`, `product:search`) |
 | `searchProduct` | Busca produto por texto | Texto |
 | `chooseQuantity` | Quantidade em botões (1, 2, outra) | Botão (`qty:*`) |
 | `askQuantity` | Quantidade digitada (1 a 10; ver [Limite de quantidade](#limite-de-quantidade)) | Texto numérico |

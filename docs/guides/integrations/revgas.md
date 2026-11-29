@@ -140,7 +140,9 @@ estabelecimento no Redis (`catalog:*`, TTL de 600 s). Só `deals.listAll()` pagi
 (cerca de 1 s cada), então carregar na hora de responder atrasaria o cliente. O `CatalogRefresher`
 recarrega tudo no boot e a cada 300 s (metade do TTL), em segundo plano: com o bot no ar o cache não
 vence. Falha parcial gera log `warn` (`Catálogo atualizado em parte`, com as chaves que falharam) e
-mantém o valor anterior até o TTL. Se o cache sumir (Redis reiniciado ou `allkeys-lru`), a próxima
+mantém o valor anterior até o TTL. Lista vazia de produtos ou de negociações não vai para o cache:
+a próxima leitura consulta a RevGás de novo. A paginação de produtos segue `has_next` e, quando ele
+falta, `page * 100 < total_count`, como em `deals.listAll()`. Se o cache sumir (Redis reiniciado ou `allkeys-lru`), a próxima
 leitura carrega na hora, como antes. Não roda com `NODE_ENV=test`.
 
 ## Check manual contra a API real
