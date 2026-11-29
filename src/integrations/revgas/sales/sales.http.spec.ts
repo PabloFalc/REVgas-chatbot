@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { RevgasValidationError } from '../../../core/erros/revgas/revgas.errors';
+import {
+  RevgasResponseError,
+  RevgasValidationError,
+} from '../../../core/erros/revgas/revgas.errors';
 import { pagination, setupHttp } from '../testing/http.testing';
 import { SalesHttp } from './sales.http';
 
@@ -56,6 +59,15 @@ describe('SalesHttp', () => {
     ]);
     const page = await new SalesHttp(http, 7).list({ customer_id: 5 });
     expect(page.data).toEqual([]);
+  });
+
+  it('list recusa resposta sem data com total_count maior que zero', async () => {
+    const { http } = setupHttp([
+      { body: { pagination: pagination({ count: 1, total_count: 1 }) } },
+    ]);
+    await expect(new SalesHttp(http, 7).list({ customer_id: 5 })).rejects.toBeInstanceOf(
+      RevgasResponseError,
+    );
   });
 
   it('list traduz status WARNING para WARN na query', async () => {

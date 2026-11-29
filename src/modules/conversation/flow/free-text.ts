@@ -142,9 +142,11 @@ export function applyInterpretation(
 
   if (quantity !== undefined) {
     changed = true;
-    if (quantity !== state.quantity) changedFields.push('quantity');
+    if (quantity !== state.quantity) {
+      changedFields.push('quantity');
+      delete next.quote;
+    }
     next.quantity = quantity;
-    delete next.quote;
   }
 
   if (next.product) {
@@ -155,10 +157,12 @@ export function applyInterpretation(
   const payment = matchPayment(result.payment, catalog.payments);
   if (payment) {
     changed = true;
-    if (payment.type !== state.payment?.type) changedFields.push('payment');
+    if (payment.type !== state.payment?.type) {
+      changedFields.push('payment');
+      delete next.quote;
+      delete next.changeFor;
+    }
     next.payment = payment;
-    delete next.quote;
-    delete next.changeFor;
     notes.push(payment.label);
   }
 

@@ -69,7 +69,7 @@ const chooseAddress: AskFn = async state => {
   if (addresses.length <= BUTTON_LIMIT) {
     const options = addresses.map((address, index) => ({
       id: `address:${index}`,
-      title: msg.addressLabel(address),
+      title: msg.addressOption(index + 1),
     }));
     const body = `${msg.chooseAddress}\n${numbered(addresses)}`;
     return {
@@ -136,7 +136,7 @@ function typedAddress(raw: string, addresses: Address[]) {
   return matchOption(raw, [
     ...addresses.map((address, index) => ({
       id: String(index),
-      labels: [msg.addressLabel(address)],
+      labels: [msg.addressLabel(address), msg.addressOption(index + 1)],
     })),
     {
       id: 'new',
@@ -235,7 +235,13 @@ async function readNewAddress(
   tools: FlowTools,
 ): Promise<StepResult> {
   if (CEP_PATTERN.test(raw)) {
-    const fromCep = await tools.addressFromCep(raw.replace(/\D/g, ''));
+    let fromCep: AddressDraft | null;
+    try {
+      fromCep = await tools.addressFromCep(raw.replace(/\D/g, ''));
+    } catch (error) {
+      if (error instanceof ToolError) return { state, replies: [text(msg.cepLookupUnavailable)] };
+      throw error;
+    }
     if (!fromCep) return { state, replies: [text(msg.cepNotFound)] };
     return continueDraft(state, fromCep, tools);
   }

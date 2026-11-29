@@ -161,7 +161,18 @@ Ficam em `src/core/erros/whatsapp/whatsapp.errors.ts` (com `mapWhatsappError` e
 | `response` | 200 sem id de mensagem |
 | `unknown_outcome` | Timeout ou erro de rede: a mensagem pode ter saído |
 
-Envios **nunca são repetidos** automaticamente (evita mensagem duplicada para o cliente).
+O cliente HTTP **nunca repete** envios. Quem repete é o `ConversationService` (`sendAll`), uma
+vez, 1 s depois, e só para erro transitório (`unavailable`, `rate_limited`, `unknown_outcome`).
+Erro definitivo (`rejected`, inclusive janela de 24h fechada, `invalid_message`, `unauthorized`,
+`response`) e erro fora do `WhatsappError` não são repetidos. `unknown_outcome` pode ter saído:
+a repetição aceita o risco de mensagem duplicada para não perder a resposta.
+
+Se a resposta ainda falhar, `sendAll` para (as respostas seguintes do turno não saem), loga
+`Falha ao responder no WhatsApp` e registra o evento `reply_failed`. Quando o turno criou venda
+(`saleId`), as respostas que não saíram ficam em `conversation:sale-notice:<telefone>` (TTL 24h)
+e são enviadas antes do fluxo na próxima mensagem do cliente; a chave só é apagada depois do
+envio. Botões com título repetido depois do corte em 20 caracteres são recusados em `buttons()`
+(`flow/replies.ts`) antes de chegar à Meta.
 
 Códigos comuns da Meta: `131030` (destinatário fora da lista do número de teste), `131047` (fora
 da janela de 24h; só template), `190` (token expirado), `100` (parâmetro inválido).

@@ -216,6 +216,27 @@ describe('CatalogRepository', () => {
       expect(await repository.listProducts({})).toHaveLength(250);
       expect(productsList).toHaveBeenCalledTimes(3);
     });
+
+    it('pagina produtos por total_count quando has_next falta', async () => {
+      const products = Array.from({ length: 250 }, (_, index) =>
+        product(index + 1, `GLP ${String(index + 1).padStart(3, '0')}`),
+      );
+      const { repository, productsList } = build({
+        products,
+        deals: products.map(item => deal(item.id, item.id, 'PIX', 10)),
+      });
+      productsList.mockImplementation(async query => {
+        const page = query?.page ?? 1;
+        const slice = products.slice((page - 1) * 100, page * 100);
+        return {
+          data: slice,
+          pagination: { page, count: slice.length, total_count: products.length },
+        } as unknown as Awaited<ReturnType<typeof productsList>>;
+      });
+
+      expect(await repository.listProducts({})).toHaveLength(250);
+      expect(productsList).toHaveBeenCalledTimes(3);
+    });
   });
 
   describe('listPaymentOptions', () => {
@@ -333,6 +354,31 @@ describe('CatalogRepository', () => {
         .mock.calls.map(([params]) => `${params.prefix}:${params.key}`);
       expect(keys.sort()).toEqual(['catalog:deals', 'catalog:establishment', 'catalog:products']);
       expect(vi.mocked(cache.set).mock.calls.every(([params]) => params.ttl === 600)).toBe(true);
+    });
+
+    it('não grava lista vazia de produtos no cache', async () => {
+      const { repository, productsList, dealsListAll, cache } = build({ products: [], deals: [] });
+
+      await repository.listProducts({});
+      await repository.listProducts({});
+
+      expect(productsList).toHaveBeenCalledTimes(2);
+      expect(dealsListAll).toHaveBeenCalledTimes(2);
+      const keys = vi
+        .mocked(cache.set)
+        .mock.calls.map(([params]) => `${params.prefix}:${params.key}`);
+      expect(keys).toEqual(['catalog:establishment']);
+    });
+
+    it('não grava lista vazia no refresh', async () => {
+      const { repository, cache } = build({ products: [], deals: [] });
+
+      await expect(repository.refresh()).resolves.toEqual([]);
+
+      const keys = vi
+        .mocked(cache.set)
+        .mock.calls.map(([params]) => `${params.prefix}:${params.key}`);
+      expect(keys).toEqual(['catalog:establishment']);
     });
 
     it('falls back to RevGás when the cache fails', async () => {

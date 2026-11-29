@@ -89,6 +89,46 @@ describe('chooseAddress', () => {
   });
 });
 
+describe('chooseAddress com rua igual', () => {
+  const longStreet = {
+    street: 'Rua Desembargador Freitas',
+    number: '100',
+    neighborhood: 'Centro',
+    city: 'Teresina',
+    state: 'PI',
+  };
+  const sameStreet = { ...longStreet, number: '250', neighborhood: 'Fátima' };
+  const twins: OrderState = { ...known, addresses: [longStreet, sameStreet] };
+
+  it('botões de endereço têm títulos únicos mesmo com rua igual', async () => {
+    const result = await asks.chooseAddress?.(twins, createFakeTools());
+    const reply = result?.replies[0];
+    expect(reply?.type).toBe('buttons');
+    if (reply?.type !== 'buttons') return;
+    expect(reply.buttons).toEqual([
+      { id: 'address:0', title: 'Endereço 1' },
+      { id: 'address:1', title: 'Endereço 2' },
+      { id: 'address:new', title: msg.otherAddress },
+    ]);
+    expect(reply.body).toContain(`1. ${msg.addressFull(longStreet)}`);
+    expect(reply.body).toContain(`2. ${msg.addressFull(sameStreet)}`);
+  });
+
+  it("resposta '2' escolhe o segundo endereço", async () => {
+    const result = await handlers.chooseAddress?.(twins, say('2'), createFakeTools());
+    expect(result?.state?.address).toEqual(sameStreet);
+  });
+
+  it.each([
+    ['Endereço 2', 1],
+    ['endereco 1', 0],
+    ['Rua Desembargador Freitas, 250 – Fátima', 1],
+  ])('resposta digitada "%s" escolhe o endereço certo', async (raw, index) => {
+    const result = await handlers.chooseAddress?.(twins, say(raw), createFakeTools());
+    expect(result?.state?.address).toEqual(twins.addresses?.[index]);
+  });
+});
+
 describe('askNewAddress', () => {
   const state: OrderState = { ...known, step: 'askNewAddress' };
 
@@ -129,6 +169,43 @@ describe('askNewAddress', () => {
     const result = await handlers.askNewAddress?.(state, say('Rua das Flores 120'), tools);
     expect(result?.state?.missingField).toBe('neighborhood');
     expect(result?.replies).toEqual([text(msg.askNeighborhood)]);
+  });
+
+  it('CEP com ViaCEP fora pede o endereço por extenso', async () => {
+    const tools = createFakeTools({
+      addressFromCep: async () => {
+        throw new ToolError(new Error('viacep fora'));
+      },
+    });
+    const result = await handlers.askNewAddress?.(state, say('64000-123'), tools);
+    expect(result).toEqual({ state, replies: [text(msg.cepLookupUnavailable)] });
+    expect(msg.cepLookupUnavailable).toMatch(/rua.*número.*bairro/i);
+  });
+
+  it('depois do aviso, endereço por texto segue sem CEP', async () => {
+    const tools = createFakeTools({
+      addressFromCep: async () => {
+        throw new ToolError(new Error('viacep fora'));
+      },
+    });
+    const warned = await handlers.askNewAddress?.(state, say('64000123'), tools);
+    const after = warned?.state as OrderState;
+    const result = await handlers.askNewAddress?.(after, say('Rua das Flores 120 Centro'), tools);
+    expect(result?.state?.step).toBe('confirmAddress');
+    expect(result?.state?.draftAddress).toEqual(a1);
+    expect(tools.calls.at(-1)).toEqual({
+      name: 'addressFromText',
+      args: ['Rua das Flores 120 Centro'],
+    });
+  });
+
+  it('erro que não é de ferramenta no CEP é relançado', async () => {
+    const tools = createFakeTools({
+      addressFromCep: async () => {
+        throw new Error('bug');
+      },
+    });
+    await expect(handlers.askNewAddress?.(state, say('64000123'), tools)).rejects.toThrow('bug');
   });
 
   it('IA devolvendo null pede o CEP', async () => {

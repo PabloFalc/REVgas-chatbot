@@ -1,4 +1,5 @@
 import type { RevgasErrorKind } from 'src/core/erros/revgas/revgas.errors';
+import type { WhatsappErrorKind } from 'src/core/erros/whatsapp/whatsapp.errors';
 import type { Step } from 'src/modules/conversation/flow/flow.types';
 import type { HandoffReason, HandoffStatus } from 'src/modules/handoff/contracts/handoff.types';
 
@@ -59,4 +60,5 @@ export type MetricEvent = Cycle &
     | { name: 'handoff_queue_snapshot'; amount: number; durationMs?: number }
     | { name: 'summary_confirmation_rejected'; reason: 'stale_revision' }
     | { name: 'summary_changed'; fields: CommercialField[] }
+    | { name: 'reply_failed'; reason: WhatsappErrorKind | 'unexpected'; amount: number }
   );

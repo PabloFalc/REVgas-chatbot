@@ -132,6 +132,7 @@ export type HandleFn = (
 export interface FlowTools {
   track(event: MetricEvent): void;
   phone: string;
+  cycleId?: string;
   findCustomers(phone: string): Promise<CustomerCandidate[]>;
   createCustomer(input: NewCustomer): Promise<Customer>;
   customerHistory(customerId: number): Promise<CustomerHistory>;
@@ -160,6 +161,7 @@ export interface FlowTools {
   latestOrderStatus(customerId: number, now: Date): Promise<OrderStatus | null>;
   createSale(order: SaleOrder, attempt: { segment: CustomerSegment }): Promise<number>;
   saleAttemptStatus(): Promise<SaleAttemptStatus | null>;
+  markAttemptStale(): Promise<void>;
   findRecentSale(order: SaleOrder, since: Date): Promise<number | null>;
   checkpoint(state: OrderState): Promise<void>;
   requestHandoff(request: HandoffRequest): Promise<HandoffOutcome>;

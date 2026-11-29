@@ -17,3 +17,7 @@ export function parseMoney(text: string): number | null {
   const value = Number(normalize(cleaned));
   return Number.isFinite(value) && value > 0 ? value : null;
 }
+
+export function toCents(reais: number): number {
+  return Math.round(reais * 100);
+}

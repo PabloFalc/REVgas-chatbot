@@ -119,7 +119,8 @@ export class CatalogRepository {
           page_size: PRODUCTS_PAGE_SIZE,
         });
         all.push(...result.data);
-        if (!result.pagination.has_next) return all;
+        const { has_next, total_count } = result.pagination;
+        if (!(has_next ?? page * PRODUCTS_PAGE_SIZE < total_count)) return all;
       }
     },
     deals: () => this.revgas.deals.listAll(),
@@ -155,6 +156,7 @@ export class CatalogRepository {
   }
 
   private async store<K extends CatalogKey>(key: K, value: CatalogData[K]): Promise<void> {
+    if (Array.isArray(value) && value.length === 0) return;
     await this.cache
       .set({ prefix: CACHE_PREFIX, key, value, ttl: CACHE_TTL_SECONDS })
       .catch(() => undefined);

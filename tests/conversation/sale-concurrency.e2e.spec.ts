@@ -180,10 +180,8 @@ describe('Concorrência de venda e scripts Redis (e2e)', () => {
     if (!cycleId) throw new Error('Pedido sem ciclo');
     cycles.push(cycleId);
     const saleCount = (await revgas.sales.list()).pagination.total_count;
-    await Promise.all([
-      postChoice('summary:confirm:1', PHONE),
-      postChoice('summary:confirm:1', PHONE),
-    ]);
+    const confirm = `summary:confirm:1:${cycleId.slice(0, 8)}`;
+    await Promise.all([postChoice(confirm, PHONE), postChoice(confirm, PHONE)]);
 
     await vi.waitFor(async () =>
       expect((await revgas.sales.list()).pagination.total_count).toBe(saleCount + 1),
@@ -207,8 +205,12 @@ describe('Concorrência de venda e scripts Redis (e2e)', () => {
 
   it('uma confirmação posterior à venda não cria outra venda', async () => {
     await sendUntilSummary(SEQUENTIAL_PHONE);
+    const cycleId = (await repository.loadOrder(SEQUENTIAL_PHONE))?.cycleId;
+    if (!cycleId) throw new Error('Pedido sem ciclo');
+    cycles.push(cycleId);
+    const confirm = `summary:confirm:1:${cycleId.slice(0, 8)}`;
     const saleCount = (await revgas.sales.list()).pagination.total_count;
-    await postChoice('summary:confirm:1', SEQUENTIAL_PHONE);
+    await postChoice(confirm, SEQUENTIAL_PHONE);
     await vi.waitFor(async () =>
       expect((await revgas.sales.list()).pagination.total_count).toBe(saleCount + 1),
     );
@@ -224,7 +226,7 @@ describe('Concorrência de venda e scripts Redis (e2e)', () => {
       ).toHaveLength(1),
     );
     whatsapp.clear();
-    await postChoice('summary:confirm:1', SEQUENTIAL_PHONE);
+    await postChoice(confirm, SEQUENTIAL_PHONE);
 
     await vi.waitFor(() => expect(whatsapp.sent.length).toBeGreaterThan(0));
     expect((await revgas.sales.list()).pagination.total_count).toBe(afterSale);
