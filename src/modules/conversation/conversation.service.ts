@@ -72,6 +72,13 @@ function isTransient(error: unknown): boolean {
   return error instanceof WhatsappError && TRANSIENT_KINDS.has(error.kind);
 }
 
+function canRetryLater(error: unknown): boolean {
+  if (isTransient(error)) return true;
+  return (
+    error instanceof WhatsappError && error.kind === 'rejected' && error.code === WINDOW_CLOSED_CODE
+  );
+}
+
 function failureReason(error: unknown): WhatsappErrorKind | 'unexpected' {
   return error instanceof WhatsappError ? error.kind : 'unexpected';
 }
@@ -144,13 +151,13 @@ export class ConversationService {
     try {
       outcome = await this.conversations.withPhoneLock(event.from, async () => {
         started = true;
-        await this.deliverSaleNotice(event.from, log);
         const inbound = toDeskInbound(incoming.content);
         const context = await this.loadContext(event.from, log);
         if (context === null) {
           await this.sendAll(event.from, [text(msg.unavailable)], log);
           return;
         }
+        await this.settleSaleNotice(event.from, context.route, log);
         if (context.route === 'agent') {
           await this.forward(event.from, inbound, log);
           if (inbound.type === 'text' && detectEmergency(inbound.text)) {
@@ -305,7 +312,7 @@ export class ConversationService {
         reason: failureReason(failure.error),
         amount: failure.attempts,
       });
-      if (delivery.saleId !== undefined) {
+      if (delivery.saleId !== undefined && canRetryLater(failure.error)) {
         await this.keepSaleNotice(
           to,
           { saleId: delivery.saleId, replies: replies.slice(index) },
@@ -352,7 +359,11 @@ export class ConversationService {
     }
   }
 
-  private async deliverSaleNotice(phone: string, log: object): Promise<void> {
+  private async settleSaleNotice(
+    phone: string,
+    route: 'bot' | 'queued' | 'agent',
+    log: object,
+  ): Promise<void> {
     let notice: SaleNotice | null;
     try {
       notice = await this.conversations.loadSaleNotice(phone);
@@ -364,15 +375,31 @@ export class ConversationService {
       return;
     }
     if (notice === null) return;
-    if (!(await this.sendAll(phone, notice.replies, log))) return;
+    if (route === 'bot') {
+      if (!(await this.sendAll(phone, notice.replies, log))) return;
+      await this.mirrorSaleNotice(phone, notice, log);
+    } else if (!(await this.handoff.notePendingSale(phone, notice.saleId))) {
+      return;
+    }
     try {
       await this.conversations.clearSaleNotice(phone);
-      this.logger.info({ ...log, saleId: notice.saleId }, 'Aviso de venda pendente entregue');
+      this.logger.info(
+        { ...log, saleId: notice.saleId, route },
+        'Aviso de venda pendente resolvido',
+      );
     } catch (error) {
       this.logger.warn(
         { ...log, saleId: notice.saleId, error: errorInfo(error) },
         'Falha ao apagar o aviso de venda pendente',
       );
+    }
+  }
+
+  private async mirrorSaleNotice(phone: string, notice: SaleNotice, log: object): Promise<void> {
+    try {
+      await this.handoff.mirrorOutgoing(phone, notice.replies.map(replyText));
+    } catch (error) {
+      this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao espelhar o aviso da venda');
     }
   }
 
