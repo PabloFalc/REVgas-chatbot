@@ -11,6 +11,8 @@ describe('isCapabilitiesQuestion', () => {
     'sobre o que posso perguntar?',
     'que tipo de pergunta vc responde?',
     'quais assuntos vocês atendem?',
+    'Quias dúbidas voce pode tirar para mim?',
+    'Quais dúvidas voce pode tiar apra mim',
   ])('"%s" pergunta o que o bot sabe responder', value => {
     expect(isCapabilitiesQuestion(value)).toBe(true);
   });
@@ -22,6 +24,9 @@ describe('isCapabilitiesQuestion', () => {
     'quais dúvidas sobre o P45 vocês respondem?',
     'que tipo de gás vocês vendem?',
     'liste os bairros que vocês atendem',
+    'Rua das Flores',
+    'Quadra 12 Casa 3',
+    'Rua Paraíba',
     'quero 2 botijões',
     '',
   ])('"%s" não é pergunta sobre os assuntos', value => {
