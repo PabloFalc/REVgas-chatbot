@@ -110,6 +110,7 @@ export function createFakeTools(overrides: Partial<FlowTools> = {}): FakeTools {
     } as ServiceHoursInfo),
     storePhone: '86999990000',
     demo: false,
+    mvpNotice: false,
     now: () => FAKE_NOW,
   } satisfies FlowTools;
 

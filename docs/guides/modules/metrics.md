@@ -17,6 +17,7 @@ A tabela não recebe telefone, nome, CPF, endereço, mensagens, identificadores 
 | `turn` | Etapa anterior, próxima etapa e duração desde a entrada da mensagem até o fim do envio; apenas rota bot |
 | `reminder_sent` | Etapa do lembrete enviado |
 | `sale` | `created`, `failed`, `rejected`; razão `direct`, `recovered`, tipo de erro RevGás ou `unexpected` |
+| `customer_registration` | Cadastro de cliente novo no `POST /customers`: `created`, `duplicate` (CPF já existe), `rejected` (a RevGás recusou os dados) ou `failed` (falha ou resposta incerta, com a classe do erro em `reason`). Sem dados do cliente |
 | `order_cancelled` | Pedido cancelado pelo cliente sem venda criada |
 | `handoff` | Status do handoff; `customer_request`, `sale_failed`, `emergency` |
 | `handoff_assumed`, `handoff_resolved`, `handoff_expired` | `handoff_id` aleatório do ciclo humano e duração em ms: fila até a primeira mensagem humana, atendimento até a resolução, ou tempo desde o pedido até a expiração. Sem telefone, conversa Chatwoot nem mensagem |

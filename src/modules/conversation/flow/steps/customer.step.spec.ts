@@ -34,20 +34,39 @@ describe('start', () => {
     });
   });
 
-  it('em demonstração as boas-vindas avisam que os pedidos não são entregues', async () => {
-    const tools = createFakeTools({ demo: true });
-    const unknown = await start({ ...say('oi'), phone: '5500000000000' }, tools);
-    const known = await start(say('oi'), tools);
-    expect(unknown.replies).toEqual([
-      text(
-        'Olá! Ainda não te conhecemos. Para fazer seu pedido, preciso de alguns dados.\nEste é um atendimento de demonstração: os pedidos não são entregues.\nQual é o seu nome completo?',
-      ),
-    ]);
-    expect(known.replies[0]).toEqual(
-      text(
-        'Olá, Maria da Silva! Vamos fazer seu pedido.\nEste é um atendimento de demonstração: os pedidos não são entregues.',
-      ),
-    );
+  describe.each([
+    [
+      'venda simulada',
+      true,
+      'Este é um ambiente de demonstração do MVP da RevGás. O pedido é só um teste: nada é registrado, entregue ou cobrado.',
+    ],
+    [
+      'live',
+      false,
+      'Este é um ambiente de testes do MVP da RevGás. O pedido fica registrado no sistema da RevGás para validação, mas nenhuma entrega será feita e nada será cobrado.',
+    ],
+  ])('aviso de MVP na saudação (%s)', (_name, demo, notice) => {
+    it('entra uma vez, depois da primeira linha, para cliente novo e conhecido', async () => {
+      const tools = createFakeTools({ demo, mvpNotice: true });
+      const unknown = await start({ ...say('oi'), phone: '5500000000000' }, tools);
+      const known = await start(say('oi'), tools);
+      expect(unknown.replies).toEqual([
+        text(
+          `Olá! Ainda não temos seu cadastro, então preciso de alguns dados para fazer seu pedido.\n${notice}\nQual é o seu nome completo?`,
+        ),
+      ]);
+      expect(known.replies[0]).toEqual(
+        text(`Olá, Maria! Que bom te ver por aqui. Vamos fazer seu pedido?\n${notice}`),
+      );
+    });
+
+    it('não aparece com MVP_NOTICE desligado', async () => {
+      const tools = createFakeTools({ demo, mvpNotice: false });
+      const known = await start(say('oi'), tools);
+      expect(known.replies[0]).toEqual(
+        text('Olá, Maria! Que bom te ver por aqui. Vamos fazer seu pedido?'),
+      );
+    });
   });
 
   it('cadastro sem CPF abre handoff em vez do contato da revenda', async () => {

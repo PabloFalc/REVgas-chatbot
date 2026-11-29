@@ -7,6 +7,13 @@ const LABELS: Record<string, string> = {
   TRANSFERENCIA_BANCARIA: 'Transferência',
 };
 
+export const OFFERED_PAYMENT_TYPES = [
+  'MONEY',
+  'PIX',
+  'CARTAO_DE_DEBITO',
+  'CARTAO_DE_CREDITO',
+] as const;
+
 export function paymentLabel(type: string): string {
   const known = LABELS[type];
   if (known) return known;

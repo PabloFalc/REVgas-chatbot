@@ -1,7 +1,6 @@
 import type { RedisService } from 'src/infra/cache/redis.service';
 import type { RevgasDeal } from 'src/integrations/revgas/deals/deals.schemas';
 import type { RevgasEstablishment } from 'src/integrations/revgas/establishments/establishments.schemas';
-import type { RevgasPaymentType } from 'src/integrations/revgas/payment-types/payment-types.schemas';
 import type { RevgasProduct } from 'src/integrations/revgas/products/products.schemas';
 import type { RevgasClient } from 'src/integrations/revgas/revgas.client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -24,13 +23,9 @@ const deal = (id: number, productId: number, paymentType: string, value: number)
     is_default: true,
   }) as RevgasDeal;
 
-const payment = (id: number, type: string, status = 'ACTIVE') =>
-  ({ id, payment_type: type, status }) as RevgasPaymentType;
-
 interface Data {
   products: RevgasProduct[];
   deals: RevgasDeal[];
-  paymentTypes: RevgasPaymentType[];
   establishments: RevgasEstablishment[];
 }
 
@@ -38,7 +33,6 @@ const build = (data: Partial<Data> = {}) => {
   const full: Data = {
     products: [],
     deals: [],
-    paymentTypes: [payment(1, 'PIX')],
     establishments: [{ id: 1, ignore_stock_check: false }],
     ...data,
   };
@@ -57,7 +51,7 @@ const build = (data: Partial<Data> = {}) => {
     };
   });
   const dealsListAll = vi.fn(async () => full.deals);
-  const paymentTypesList = vi.fn(async () => full.paymentTypes);
+  const paymentTypesList = vi.fn(async () => []);
   const establishmentsList = vi.fn(async () => ({
     data: full.establishments,
     pagination: {
@@ -101,12 +95,12 @@ describe('CatalogRepository', () => {
     it('hides inactive, out-of-stock and products without an applicable deal, sorted by name', async () => {
       const { repository } = build({
         products: [
-          product(1, 'P13'),
-          product(2, 'Água'),
-          product(3, 'Inativo', { inactive: true }),
-          product(4, 'Sem estoque', { stock_quantity: 0 }),
-          product(5, 'Sem acordo'),
-          product(6, 'Estoque nulo', { stock_quantity: null }),
+          product(1, 'GLP 13KG'),
+          product(2, 'GLP 10KG'),
+          product(3, 'GLP Inativo', { inactive: true }),
+          product(4, 'GLP Sem estoque', { stock_quantity: 0 }),
+          product(5, 'GLP Sem acordo'),
+          product(6, 'GLP Estoque nulo', { stock_quantity: null }),
         ],
         deals: [
           deal(1, 1, 'PIX', 100),
@@ -114,21 +108,42 @@ describe('CatalogRepository', () => {
           deal(3, 3, 'PIX', 1),
           deal(4, 4, 'PIX', 1),
           deal(6, 6, 'PIX', 1),
-          deal(7, 5, 'MONEY', 1),
+          deal(7, 5, 'VALEGAS', 1),
         ],
       });
 
       expect(await repository.listProducts({})).toEqual([
-        { id: 2, name: 'Água', stock: 10 },
-        { id: 1, name: 'P13', stock: 10 },
+        { id: 2, name: 'GLP 10KG', stock: 10 },
+        { id: 1, name: 'GLP 13KG', stock: 10 },
       ]);
     });
 
-    it('ignores deals of inactive payment types', async () => {
+    it('lists only GLP products, hiding water, containers and accessories', async () => {
       const { repository } = build({
-        products: [product(1, 'P13')],
-        deals: [deal(1, 1, 'MONEY', 100)],
-        paymentTypes: [payment(1, 'PIX'), payment(2, 'MONEY', 'INACTIVE')],
+        products: [
+          product(1, 'GLP 13KG NORMAL'),
+          product(2, 'VASILHAME 13KG NORMAL'),
+          product(3, 'ÁGUA MINERAL 20L'),
+          product(4, 'glp 45kg ma'),
+        ],
+        deals: [
+          deal(1, 1, 'PIX', 100),
+          deal(2, 2, 'PIX', 50),
+          deal(3, 3, 'PIX', 10),
+          deal(4, 4, 'PIX', 400),
+        ],
+      });
+
+      expect((await repository.listProducts({})).map(item => item.name)).toEqual([
+        'GLP 13KG NORMAL',
+        'glp 45kg ma',
+      ]);
+    });
+
+    it('ignores deals of payment types the bot does not offer', async () => {
+      const { repository } = build({
+        products: [product(1, 'GLP 13KG')],
+        deals: [deal(1, 1, 'VALEGAS', 100)],
       });
 
       expect(await repository.listProducts({})).toEqual([]);
@@ -136,24 +151,24 @@ describe('CatalogRepository', () => {
 
     it('shows products without stock when the establishment ignores the stock check', async () => {
       const { repository } = build({
-        products: [product(1, 'P13', { stock_quantity: 0 })],
+        products: [product(1, 'GLP 13KG', { stock_quantity: 0 })],
         deals: [deal(1, 1, 'PIX', 100)],
         establishments: [{ id: 1, ignore_stock_check: true }],
       });
 
-      expect(await repository.listProducts({})).toEqual([{ id: 1, name: 'P13' }]);
+      expect(await repository.listProducts({})).toEqual([{ id: 1, name: 'GLP 13KG' }]);
     });
 
     it('exposes the stock and leaves it undefined when the establishment ignores the check', async () => {
       const { repository } = build({
-        products: [product(1, 'P13', { stock_quantity: 4 })],
+        products: [product(1, 'GLP 13KG', { stock_quantity: 4 })],
         deals: [deal(1, 1, 'PIX', 100)],
       });
 
-      expect(await repository.listProducts({})).toEqual([{ id: 1, name: 'P13', stock: 4 }]);
+      expect(await repository.listProducts({})).toEqual([{ id: 1, name: 'GLP 13KG', stock: 4 }]);
 
       const ignored = build({
-        products: [product(1, 'P13', { stock_quantity: 4 })],
+        products: [product(1, 'GLP 13KG', { stock_quantity: 4 })],
         deals: [deal(1, 1, 'PIX', 100)],
         establishments: [{ id: 1, ignore_stock_check: true }],
       });
@@ -165,7 +180,7 @@ describe('CatalogRepository', () => {
     it('uses the establishment from the env when defined', async () => {
       envMock.REVGAS_ESTABLISHMENT_ID = 2;
       const { repository } = build({
-        products: [product(1, 'P13', { stock_quantity: 0 })],
+        products: [product(1, 'GLP 13KG', { stock_quantity: 0 })],
         deals: [deal(1, 1, 'PIX', 100)],
         establishments: [
           { id: 1, ignore_stock_check: false },
@@ -173,12 +188,12 @@ describe('CatalogRepository', () => {
         ],
       });
 
-      expect(await repository.listProducts({})).toEqual([{ id: 1, name: 'P13' }]);
+      expect(await repository.listProducts({})).toEqual([{ id: 1, name: 'GLP 13KG' }]);
     });
 
     it('uses the first establishment when the env is not defined', async () => {
       const { repository } = build({
-        products: [product(1, 'P13', { stock_quantity: 0 })],
+        products: [product(1, 'GLP 13KG', { stock_quantity: 0 })],
         deals: [deal(1, 1, 'PIX', 100)],
         establishments: [
           { id: 1, ignore_stock_check: false },
@@ -191,7 +206,7 @@ describe('CatalogRepository', () => {
 
     it('paginates through every products page', async () => {
       const products = Array.from({ length: 250 }, (_, index) =>
-        product(index + 1, `Produto ${String(index + 1).padStart(3, '0')}`),
+        product(index + 1, `GLP ${String(index + 1).padStart(3, '0')}`),
       );
       const { repository, productsList } = build({
         products,
@@ -204,15 +219,42 @@ describe('CatalogRepository', () => {
   });
 
   describe('listPaymentOptions', () => {
-    it('returns only active payment types with their labels', async () => {
+    it('offers the four allowed types in a fixed order, whatever the order of the deals', async () => {
       const { repository } = build({
-        paymentTypes: [payment(1, 'PIX'), payment(2, 'MONEY', 'INACTIVE'), payment(3, 'VALEGAS')],
+        deals: [
+          deal(1, 1, 'CARTAO_DE_CREDITO', 100),
+          deal(2, 1, 'PIX', 100),
+          deal(3, 1, 'CARTAO_DE_DEBITO', 100),
+          deal(4, 1, 'MONEY', 100),
+        ],
       });
 
       expect(await repository.listPaymentOptions()).toEqual([
+        { type: 'MONEY', label: 'Dinheiro' },
         { type: 'PIX', label: 'Pix' },
-        { type: 'VALEGAS', label: 'Vale-gás' },
+        { type: 'CARTAO_DE_DEBITO', label: 'Cartão de débito' },
+        { type: 'CARTAO_DE_CREDITO', label: 'Cartão de crédito' },
       ]);
+    });
+
+    it('drops types without a deal and types outside the allowed list', async () => {
+      const { repository } = build({
+        deals: [
+          deal(1, 1, 'PIX', 100),
+          deal(2, 1, 'VALEGAS', 100),
+          deal(3, 1, 'TRANSFERENCIA_BANCARIA', 100),
+          deal(4, 1, 'GAS_DO_POVO', 100),
+        ],
+      });
+
+      expect(await repository.listPaymentOptions()).toEqual([{ type: 'PIX', label: 'Pix' }]);
+    });
+
+    it('is empty when there are no deals, without calling the payment-types endpoint', async () => {
+      const { repository, paymentTypesList } = build({ deals: [] });
+
+      expect(await repository.listPaymentOptions()).toEqual([]);
+      expect(paymentTypesList).not.toHaveBeenCalled();
     });
   });
 
@@ -231,12 +273,9 @@ describe('CatalogRepository', () => {
   });
 
   describe('basePrices', () => {
-    const payments = [payment(1, 'PIX'), payment(2, 'MONEY')];
-
     it('uses the lowest base price and flags when it varies by payment type', async () => {
       const { repository } = build({
-        paymentTypes: payments,
-        products: [product(1, 'P13'), product(2, 'Água'), product(3, 'Sem preço')],
+        products: [product(1, 'GLP 13KG'), product(2, 'GLP 10KG'), product(3, 'GLP Sem preço')],
         deals: [
           deal(1, 1, 'PIX', 105),
           deal(2, 1, 'MONEY', 110),
@@ -246,8 +285,8 @@ describe('CatalogRepository', () => {
       });
 
       expect(await repository.basePrices()).toEqual([
-        { product: { id: 2, name: 'Água', stock: 10 }, minPrice: 8, varies: false },
-        { product: { id: 1, name: 'P13', stock: 10 }, minPrice: 105, varies: true },
+        { product: { id: 2, name: 'GLP 10KG', stock: 10 }, minPrice: 8, varies: false },
+        { product: { id: 1, name: 'GLP 13KG', stock: 10 }, minPrice: 105, varies: true },
       ]);
     });
 
@@ -255,7 +294,7 @@ describe('CatalogRepository', () => {
       const special = (id: number, value: number, extra: Partial<RevgasDeal>) =>
         ({ ...deal(id, 1, 'PIX', value), ...extra }) as RevgasDeal;
       const { repository } = build({
-        products: [product(1, 'P13')],
+        products: [product(1, 'GLP 13KG')],
         deals: [
           deal(1, 1, 'PIX', 110),
           special(2, 50, { type: 'CUSTOMER', customer_id: 9, is_default: false }),
@@ -264,7 +303,7 @@ describe('CatalogRepository', () => {
       });
 
       expect(await repository.basePrices({ id: 9, tagId: 4 })).toEqual([
-        { product: { id: 1, name: 'P13', stock: 10 }, minPrice: 50, varies: false },
+        { product: { id: 1, name: 'GLP 13KG', stock: 10 }, minPrice: 50, varies: false },
       ]);
     });
   });
@@ -278,7 +317,7 @@ describe('CatalogRepository', () => {
         paymentTypesList,
         establishmentsList,
         cache,
-      } = build({ products: [product(1, 'P13')], deals: [deal(1, 1, 'PIX', 100)] });
+      } = build({ products: [product(1, 'GLP 13KG')], deals: [deal(1, 1, 'PIX', 100)] });
 
       await repository.listProducts({});
       await repository.listProducts({});
@@ -287,23 +326,18 @@ describe('CatalogRepository', () => {
 
       expect(productsList).toHaveBeenCalledTimes(1);
       expect(dealsListAll).toHaveBeenCalledTimes(1);
-      expect(paymentTypesList).toHaveBeenCalledTimes(1);
+      expect(paymentTypesList).not.toHaveBeenCalled();
       expect(establishmentsList).toHaveBeenCalledTimes(1);
       const keys = vi
         .mocked(cache.set)
         .mock.calls.map(([params]) => `${params.prefix}:${params.key}`);
-      expect(keys.sort()).toEqual([
-        'catalog:deals',
-        'catalog:establishment',
-        'catalog:payment-types',
-        'catalog:products',
-      ]);
+      expect(keys.sort()).toEqual(['catalog:deals', 'catalog:establishment', 'catalog:products']);
       expect(vi.mocked(cache.set).mock.calls.every(([params]) => params.ttl === 600)).toBe(true);
     });
 
     it('falls back to RevGás when the cache fails', async () => {
       const { repository, productsList, cache } = build({
-        products: [product(1, 'P13')],
+        products: [product(1, 'GLP 13KG')],
         deals: [deal(1, 1, 'PIX', 100)],
       });
       vi.mocked(cache.get).mockRejectedValue(new Error('ECONNREFUSED'));
@@ -317,7 +351,7 @@ describe('CatalogRepository', () => {
   describe('refresh', () => {
     it('reloads every catalog key from RevGás even when the cache is warm', async () => {
       const { repository, cache, productsList, dealsListAll } = build({
-        products: [product(1, 'P13')],
+        products: [product(1, 'GLP 13KG')],
         deals: [deal(1, 1, 'PIX', 100)],
       });
       await repository.listProducts({});
@@ -330,16 +364,11 @@ describe('CatalogRepository', () => {
       const keys = vi
         .mocked(cache.set)
         .mock.calls.map(([params]) => `${params.prefix}:${params.key}`);
-      expect(keys.sort()).toEqual([
-        'catalog:deals',
-        'catalog:establishment',
-        'catalog:payment-types',
-        'catalog:products',
-      ]);
+      expect(keys.sort()).toEqual(['catalog:deals', 'catalog:establishment', 'catalog:products']);
     });
 
     it('returns the keys that failed and still stores the others', async () => {
-      const { repository, cache, dealsListAll } = build({ products: [product(1, 'P13')] });
+      const { repository, cache, dealsListAll } = build({ products: [product(1, 'GLP 13KG')] });
       dealsListAll.mockRejectedValue(new Error('timeout'));
 
       await expect(repository.refresh()).resolves.toEqual(['deals']);
@@ -347,11 +376,7 @@ describe('CatalogRepository', () => {
       const keys = vi
         .mocked(cache.set)
         .mock.calls.map(([params]) => `${params.prefix}:${params.key}`);
-      expect(keys.sort()).toEqual([
-        'catalog:establishment',
-        'catalog:payment-types',
-        'catalog:products',
-      ]);
+      expect(keys.sort()).toEqual(['catalog:establishment', 'catalog:products']);
     });
   });
 });

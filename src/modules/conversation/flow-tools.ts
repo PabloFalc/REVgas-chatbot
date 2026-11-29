@@ -8,6 +8,7 @@ import { AddressService } from '../address/address.service';
 import { AiUsageRepository } from '../assistant/ai-usage.repository';
 import { AssistantService } from '../assistant/assistant.service';
 import { CatalogRepository } from '../catalog/catalog.repository';
+import { CpfTakenError, CustomerRejectedError } from '../customer/contracts/customer.types';
 import { CustomerRepository } from '../customer/customer.repository';
 import { HandoffService } from '../handoff/handoff.service';
 import { KnowledgeService } from '../knowledge/knowledge.service';
@@ -102,7 +103,16 @@ export class FlowToolsService {
       phone,
       track,
       findCustomers: phone => this.customers.findAllByPhone(phone),
-      createCustomer: input => this.customers.create(input),
+      createCustomer: async input => {
+        try {
+          const created = await this.customers.create(input);
+          track({ name: 'customer_registration', outcome: 'created' });
+          return created;
+        } catch (error) {
+          this.trackCustomerFailure(error, track);
+          throw error;
+        }
+      },
       customerHistory: customerId => this.customers.history(customerId),
       verifiedCustomer: phone => this.conversations.verifiedCustomer(phone),
       markVerified: (phone, customerId) => this.conversations.markVerified(phone, customerId),
@@ -232,8 +242,26 @@ export class FlowToolsService {
       serviceHours: async () => this.handoff.serviceHours(),
       storePhone: env.STORE_PHONE,
       demo: this.isSimulated,
+      mvpNotice: env.MVP_NOTICE,
       now: () => new Date(),
     };
+  }
+
+  private trackCustomerFailure(error: unknown, track: (event: MetricEvent) => void): void {
+    if (error instanceof CpfTakenError) {
+      track({ name: 'customer_registration', outcome: 'duplicate' });
+      return;
+    }
+    if (error instanceof CustomerRejectedError) {
+      track({ name: 'customer_registration', outcome: 'rejected' });
+      return;
+    }
+    const reason = error instanceof RevgasError ? error.kind : 'unexpected';
+    track({ name: 'customer_registration', outcome: 'failed', reason });
+    this.logger.warn(
+      { component: 'customer', event: 'customer_registration_failed', reason },
+      'Falha ao cadastrar o cliente na RevGás',
+    );
   }
 
   private track(event: MetricEvent): void {

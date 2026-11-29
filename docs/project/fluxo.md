@@ -276,15 +276,14 @@ cliente fica conhecido, o produto guardado é conferido de novo com a lista dele
 - **Expiração e lembrete:** o estado no Redis tem TTL de 15 min; se o cliente sumir, o carrinho expira. Aos 10 min sem mensagem, o bot manda um lembrete (ver [Lembrete de pedido parado](#lembrete-de-pedido-parado)).
 - **Fallback da IA:** se a IA falhar, demorar, passar do limite por telefone ou não entender, o bot diz "Não entendi." e repete a pergunta com os botões do estado atual (3 seguidos oferecem o atendente).
 
-## Atendimento de demonstração
+## Aviso de MVP
 
-Com vendas simuladas (`REVGAS_MODE` `hybrid` ou `fake`, inclusive o automático), o cliente é avisado de que nada será entregue:
+A variável `MVP_NOTICE` (padrão `true`) liga o aviso na saudação e na confirmação do pedido. O texto depende do modo:
 
-- as boas-vindas (cliente novo ou conhecido) ganham a linha "Este é um atendimento de demonstração: os pedidos não são entregues.";
-- a confirmação vira "Pedido de demonstração nº 4521 registrado. Total: R$ 110,00. Nenhum gás será entregue.";
-- a resposta de status do pedido começa com a linha "Pedido de demonstração.".
+- vendas simuladas (`REVGAS_MODE` `hybrid` ou `fake`): "ambiente de demonstração do MVP; o pedido é só um teste, nada é registrado, entregue ou cobrado". A confirmação vira "Pedido de demonstração nº ... Total: ...", e a resposta de status do pedido começa com "Pedido de demonstração.";
+- `REVGAS_MODE=live`: "ambiente de testes do MVP; o pedido fica registrado no sistema da RevGás para validação, mas nenhuma entrega será feita e nada será cobrado". A confirmação traz o número da venda devolvido pela RevGás.
 
-Com `REVGAS_MODE=live` os textos são os normais.
+Com `MVP_NOTICE=false` o aviso some da saudação e, no modo live, da confirmação. Em venda simulada a confirmação continua dizendo que é demonstração, para não afirmar um pedido que não existe.
 
 ## Observações sobre o fluxo
 
