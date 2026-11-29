@@ -21,7 +21,7 @@ const INSTRUCTIONS = [
   'Mas se o cliente quer comprar e também pergunta o preço ou o total, use order (o total aparece no resumo), ex.: "manda um P45, quanto dá?".',
   '"question" para dúvidas gerais, com topic: "hours" para horário de funcionamento (ex.: "que horas abre"), "payments" para formas de pagamento (ex.: "aceita pix"), "invite" quando o cliente só avisa que tem uma dúvida, sem dizer qual (ex.: "tenho dúvidas", "posso perguntar uma coisa?", "quero que você tire dúvidas comigo"), "capabilities" quando o cliente pergunta quais assuntos ou tipos de dúvida você sabe responder (ex.: "quais dúvidas posso tirar com você?", "me resume o que você sabe"), "general" para o resto (ex.: "vocês entregam domingo").',
   '"handoff" somente quando o cliente pede para falar com uma pessoa (ex.: "quero falar com alguém").',
-  'Frase negada não pede nada: "não quero tirar minhas dúvidas" ou "não preciso de atendente" são "other".',
+  'Frase negada não pede nada: "não quero tirar minhas dúvidas" ou "não preciso de atendente" são "other". Mas se há uma etapa atual e o cliente recusa a opção que ela oferece (ex.: "esse endereço não", "outro endereço", "outra forma de pagar"), trate como resposta à etapa: use order e preencha newAddress ou o campo correspondente.',
   '"off_topic" para assuntos sem relação com a revenda (ex.: política, receita, futebol).',
   '"offense" para xingamentos e ofensas.',
   '"other" para todo o resto.',
@@ -89,10 +89,20 @@ function topicOf(parsed: ParsedInterpretation): InterpretationTopic | undefined 
   return TOPICS_BY_INTENT[parsed.intent]?.includes(topic) ? topic : undefined;
 }
 
+function progressOf({ step, order }: InterpretContext): string {
+  const lines: string[] = [];
+  if (step) lines.push(`Etapa atual da conversa: ${step}.`);
+  if (order?.product) lines.push(`Produto do pedido: ${order.product}.`);
+  if (order?.quantity) lines.push(`Quantidade: ${order.quantity}.`);
+  if (order?.payment) lines.push(`Pagamento: ${order.payment}.`);
+  return lines.length > 0 ? `\n\nContexto do pedido em andamento:\n${lines.join('\n')}` : '';
+}
+
 function buildSystemPrompt(context: InterpretContext): string {
   const products = context.products.map(name => `- ${name}`).join('\n');
   const payments = context.payments.map(option => `- ${option.type}: ${option.label}`).join('\n');
-  return `${INSTRUCTIONS}\n\nProdutos da revenda:\n${products}\n\nFormas de pagamento (type: label):\n${payments}`;
+  const base = `${INSTRUCTIONS}\n\nProdutos da revenda:\n${products}\n\nFormas de pagamento (type: label):\n${payments}`;
+  return `${base}${progressOf(context)}`;
 }
 
 function presentFields(parsed: ParsedInterpretation): Interpretation {

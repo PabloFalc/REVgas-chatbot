@@ -300,7 +300,7 @@ describe('summary', () => {
       const tools = reading({ intent: 'other' });
       const result = await handlers.summary?.(base, typed('bom dia, tudo bem?'), tools);
       expect(result?.state).toEqual(base);
-      expect(tracked(tools)).toEqual([]);
+      expect(tracked(tools)).toEqual([{ name: 'not_understood', step: 'summary' }]);
     });
 
     it('mudança que leva a outra pergunta sobe a revisão sem o aviso de resumo', async () => {

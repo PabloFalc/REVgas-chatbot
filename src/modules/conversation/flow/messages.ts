@@ -4,7 +4,19 @@ import type { OrderStatus } from 'src/modules/order/contracts/order.types';
 import { formatMoney } from 'src/utils/money';
 import { parseBrasiliaTimestamp } from 'src/utils/parse-brasilia-timestamp';
 import type { Opening, ServiceWindow } from 'src/utils/service-hours';
-import { MAX_QUANTITY, type OrderState, type RepeatOffer } from './flow.types';
+import { MAX_QUANTITY, type OrderState, type RepeatOffer, type Step } from './flow.types';
+
+const YES_NO_STEPS: Step[] = ['confirmCpf', 'confirmAddress', 'askNeedsChange'];
+const CHOICE_STEPS: Step[] = [
+  'offerRepeat',
+  'chooseAddress',
+  'chooseProduct',
+  'pickProduct',
+  'chooseQuantity',
+  'choosePayment',
+  'summary',
+  'chooseCorrection',
+];
 
 function storeContact(phone?: string): string {
   return phone ? `Fale com a revenda: ${phone}.` : 'Fale direto com a revenda.';
@@ -279,5 +291,16 @@ export const msg = {
   giveUpIdle: 'Tudo bem. Quando quiser pedir, é só mandar mensagem.',
   handoffQueuedAgain:
     'Continuo por aqui. Você segue na fila e o atendente já foi avisado, é só aguardar.',
+  notUnderstoodAt: (step: Step) => {
+    if (YES_NO_STEPS.includes(step)) {
+      return 'Não consegui entender se é sim ou não. Toque em um dos botões ou escreva "sim" ou "não".';
+    }
+    if (CHOICE_STEPS.includes(step)) {
+      return 'Não consegui entender qual opção você quer. Toque em uma delas ou escreva o nome ou o número.';
+    }
+    return 'Não consegui entender. Pode escrever de outro jeito?';
+  },
+  ambiguousChoice:
+    'Tem mais de uma opção parecida com isso. Toque em uma delas ou escreva o nome completo.',
   busy: 'Ainda estou cuidando da sua mensagem anterior. Manda essa de novo em instantes.',
 };

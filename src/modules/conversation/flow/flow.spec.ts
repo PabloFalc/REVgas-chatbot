@@ -827,7 +827,7 @@ describe('texto livre no meio do pedido', () => {
   it('"não entendi" conta e não zera', async () => {
     const tools = createFakeTools();
     const result = await runFlow(paying, say('blá blá'), tools);
-    expect(result.replies).toEqual([text(msg.notUnderstood), paymentButtons]);
+    expect(result.replies).toEqual([text(msg.notUnderstoodAt('choosePayment')), paymentButtons]);
     expect(names(tools)).toContain('registerMisunderstood');
     expect(names(tools)).not.toContain('resetMisunderstood');
   });
