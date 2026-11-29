@@ -4,7 +4,7 @@ import { RevgasUnknownOutcomeError } from 'src/core/erros/revgas/revgas.errors';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AddressService } from '../address/address.service';
 import type { AiUsageRepository } from '../assistant/ai-usage.repository';
-import type { AssistantService } from '../assistant/assistant.service';
+import type { AssistantGateway } from '../assistant/assistant.gateway';
 import type { CatalogRepository } from '../catalog/catalog.repository';
 import { CpfTakenError, CustomerRejectedError } from '../customer/contracts/customer.types';
 import type { CustomerRepository } from '../customer/customer.repository';
@@ -70,7 +70,7 @@ function setup() {
     catalog as unknown as CatalogRepository,
     orders as unknown as OrderService,
     addresses as unknown as AddressService,
-    assistant as unknown as AssistantService,
+    assistant as unknown as AssistantGateway,
     conversations as unknown as ConversationRepository,
     handoff as unknown as HandoffService,
     knowledge as unknown as KnowledgeService,

@@ -6,7 +6,7 @@ import { errorName } from 'src/utils/error-name';
 import { maskPhone } from 'src/utils/mask';
 import { AddressService } from '../address/address.service';
 import { AiUsageRepository } from '../assistant/ai-usage.repository';
-import { AssistantService } from '../assistant/assistant.service';
+import { AssistantGateway } from '../assistant/assistant.gateway';
 import { CatalogRepository } from '../catalog/catalog.repository';
 import type { BasePrice, PriceCustomer } from '../catalog/contracts/catalog.types';
 import { CpfTakenError, CustomerRejectedError } from '../customer/contracts/customer.types';
@@ -43,7 +43,7 @@ export class FlowToolsService {
     private readonly catalog: CatalogRepository,
     private readonly orders: OrderService,
     private readonly addresses: AddressService,
-    private readonly assistant: AssistantService,
+    private readonly assistant: AssistantGateway,
     private readonly conversations: ConversationRepository,
     private readonly handoff: HandoffService,
     private readonly knowledge: KnowledgeService,

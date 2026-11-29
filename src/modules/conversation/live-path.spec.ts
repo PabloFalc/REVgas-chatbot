@@ -5,7 +5,7 @@ import { createRevgasClient } from 'src/integrations/revgas/revgas.factory';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AddressService } from '../address/address.service';
 import type { AiUsageRepository } from '../assistant/ai-usage.repository';
-import type { AssistantService } from '../assistant/assistant.service';
+import type { AssistantGateway } from '../assistant/assistant.gateway';
 import { CatalogRepository } from '../catalog/catalog.repository';
 import { CustomerRepository } from '../customer/customer.repository';
 import type { HandoffService } from '../handoff/handoff.service';
@@ -145,7 +145,7 @@ function setup(routes: Record<string, Route>) {
     {
       interpret: vi.fn(async () => null),
       readName: vi.fn(async () => null),
-    } as unknown as AssistantService,
+    } as unknown as AssistantGateway,
     {
       verifiedCustomer: async (phone: string) => verified.get(phone) ?? null,
       markVerified: async (phone: string, id: number) => {
