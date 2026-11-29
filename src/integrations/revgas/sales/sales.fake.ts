@@ -8,8 +8,16 @@ import { parseSaleInput, type RevgasSale, type RevgasSaleInput } from './sales.s
 
 const ACTIVE_AFTER_MS = 2 * 60_000;
 const CONFIRM_AFTER_MS = 10 * 60_000;
+const SAO_PAULO_DATE = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Sao_Paulo',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
 
 type StoredSale = { sale: RevgasSale; createdAt: number; cancelled: boolean };
+
+export type SalesFakeOptions = { omitTimestamps?: boolean };
 
 export class SalesFake implements SalesApi {
   private readonly sales = new Map<number, StoredSale>();
@@ -18,6 +26,7 @@ export class SalesFake implements SalesApi {
   constructor(
     private readonly customers: CustomersFake,
     private readonly now: () => number = Date.now,
+    private readonly options: SalesFakeOptions = {},
   ) {}
 
   owns(id: number): boolean {
@@ -35,8 +44,13 @@ export class SalesFake implements SalesApi {
       total: parsed.products.reduce((sum, item) => sum + item.quantity * item.value, 0),
       customer_id: parsed.customer_id,
       customer_name: customer?.name ?? undefined,
-      date: new Date(createdAt).toISOString(),
-      created_at: new Date(createdAt).toISOString(),
+      competence: SAO_PAULO_DATE.format(createdAt),
+      ...(this.options.omitTimestamps
+        ? {}
+        : {
+            date: new Date(createdAt).toISOString(),
+            created_at: new Date(createdAt).toISOString(),
+          }),
       location: parsed.location,
       number: parsed.number,
       neighborhood: parsed.neighborhood,

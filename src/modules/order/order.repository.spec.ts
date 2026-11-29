@@ -1,5 +1,7 @@
 import { RevgasUnavailableError, RevgasValidationError } from 'src/core/erros/revgas/revgas.errors';
+import { CustomersFake } from 'src/integrations/revgas/customers/customers.fake';
 import type { RevgasClient } from 'src/integrations/revgas/revgas.client';
+import { SalesFake } from 'src/integrations/revgas/sales/sales.fake';
 import type { RevgasSale } from 'src/integrations/revgas/sales/sales.schemas';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type SaleOrder, SaleRejectedError } from './contracts/order.types';
@@ -170,6 +172,19 @@ describe('OrderRepository', () => {
         recent(2, { created_at: '2026-10-22T12:00:00-03:00', competence: '2026-10-21' }),
       ]);
       await expect(repository.latestOrderStatus(7, now)).resolves.toBeNull();
+    });
+
+    it('encontra a venda do simulador sem timestamps nas duas consultas', async () => {
+      const sales = new SalesFake(new CustomersFake(), () => now.getTime(), {
+        omitTimestamps: true,
+      });
+      const repository = new OrderRepository({ sales } as unknown as RevgasClient);
+      const id = await repository.createSale(order);
+      await expect(repository.latestOrderStatus(7, now)).resolves.toMatchObject({ saleId: id });
+      vi.useFakeTimers();
+      vi.setSystemTime(now);
+      await expect(repository.findRecentSale(order, now)).resolves.toBe(id);
+      vi.useRealTimers();
     });
 
     it('sem venda recente retorna null', async () => {

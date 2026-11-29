@@ -56,6 +56,19 @@ describe('SalesFake', () => {
     expect(sale.date).toBe(new Date(time.now()).toISOString());
   });
 
+  it('sem timestamps, responde como o contrato real: só competence no dia de São Paulo', async () => {
+    const fake = new SalesFake(new CustomersFake(), () => Date.parse('2026-10-22T02:30:00.000Z'), {
+      omitTimestamps: true,
+    });
+    const { id } = await fake.create(saleInput());
+    const [listed] = (await fake.list()).data;
+    for (const sale of [await fake.get(id), listed]) {
+      expect(sale).not.toHaveProperty('created_at');
+      expect(sale).not.toHaveProperty('date');
+      expect(sale.competence).toBe('2026-10-21');
+    }
+  });
+
   it('rejeita venda inválida com RevgasValidationError', async () => {
     const error = await setup()
       .create(saleInput({ products: [] }))
