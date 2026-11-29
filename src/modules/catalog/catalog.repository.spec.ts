@@ -1,7 +1,6 @@
 import type { RedisService } from 'src/infra/cache/redis.service';
 import type { RevgasDeal } from 'src/integrations/revgas/deals/deals.schemas';
 import type { RevgasEstablishment } from 'src/integrations/revgas/establishments/establishments.schemas';
-import type { RevgasPaymentType } from 'src/integrations/revgas/payment-types/payment-types.schemas';
 import type { RevgasProduct } from 'src/integrations/revgas/products/products.schemas';
 import type { RevgasClient } from 'src/integrations/revgas/revgas.client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -24,13 +23,9 @@ const deal = (id: number, productId: number, paymentType: string, value: number)
     is_default: true,
   }) as RevgasDeal;
 
-const payment = (id: number, type: string, status = 'ACTIVE') =>
-  ({ id, payment_type: type, status }) as RevgasPaymentType;
-
 interface Data {
   products: RevgasProduct[];
   deals: RevgasDeal[];
-  paymentTypes: RevgasPaymentType[];
   establishments: RevgasEstablishment[];
 }
 
@@ -38,7 +33,6 @@ const build = (data: Partial<Data> = {}) => {
   const full: Data = {
     products: [],
     deals: [],
-    paymentTypes: [payment(1, 'PIX')],
     establishments: [{ id: 1, ignore_stock_check: false }],
     ...data,
   };
@@ -57,7 +51,7 @@ const build = (data: Partial<Data> = {}) => {
     };
   });
   const dealsListAll = vi.fn(async () => full.deals);
-  const paymentTypesList = vi.fn(async () => full.paymentTypes);
+  const paymentTypesList = vi.fn(async () => []);
   const establishmentsList = vi.fn(async () => ({
     data: full.establishments,
     pagination: {
@@ -114,7 +108,7 @@ describe('CatalogRepository', () => {
           deal(3, 3, 'PIX', 1),
           deal(4, 4, 'PIX', 1),
           deal(6, 6, 'PIX', 1),
-          deal(7, 5, 'MONEY', 1),
+          deal(7, 5, 'VALEGAS', 1),
         ],
       });
 
@@ -146,11 +140,10 @@ describe('CatalogRepository', () => {
       ]);
     });
 
-    it('ignores deals of inactive payment types', async () => {
+    it('ignores deals of payment types the bot does not offer', async () => {
       const { repository } = build({
         products: [product(1, 'GLP 13KG')],
-        deals: [deal(1, 1, 'MONEY', 100)],
-        paymentTypes: [payment(1, 'PIX'), payment(2, 'MONEY', 'INACTIVE')],
+        deals: [deal(1, 1, 'VALEGAS', 100)],
       });
 
       expect(await repository.listProducts({})).toEqual([]);
@@ -226,15 +219,42 @@ describe('CatalogRepository', () => {
   });
 
   describe('listPaymentOptions', () => {
-    it('returns only active payment types with their labels', async () => {
+    it('offers the four allowed types in a fixed order, whatever the order of the deals', async () => {
       const { repository } = build({
-        paymentTypes: [payment(1, 'PIX'), payment(2, 'MONEY', 'INACTIVE'), payment(3, 'VALEGAS')],
+        deals: [
+          deal(1, 1, 'CARTAO_DE_CREDITO', 100),
+          deal(2, 1, 'PIX', 100),
+          deal(3, 1, 'CARTAO_DE_DEBITO', 100),
+          deal(4, 1, 'MONEY', 100),
+        ],
       });
 
       expect(await repository.listPaymentOptions()).toEqual([
+        { type: 'MONEY', label: 'Dinheiro' },
         { type: 'PIX', label: 'Pix' },
-        { type: 'VALEGAS', label: 'Vale-gás' },
+        { type: 'CARTAO_DE_DEBITO', label: 'Cartão de débito' },
+        { type: 'CARTAO_DE_CREDITO', label: 'Cartão de crédito' },
       ]);
+    });
+
+    it('drops types without a deal and types outside the allowed list', async () => {
+      const { repository } = build({
+        deals: [
+          deal(1, 1, 'PIX', 100),
+          deal(2, 1, 'VALEGAS', 100),
+          deal(3, 1, 'TRANSFERENCIA_BANCARIA', 100),
+          deal(4, 1, 'GAS_DO_POVO', 100),
+        ],
+      });
+
+      expect(await repository.listPaymentOptions()).toEqual([{ type: 'PIX', label: 'Pix' }]);
+    });
+
+    it('is empty when there are no deals, without calling the payment-types endpoint', async () => {
+      const { repository, paymentTypesList } = build({ deals: [] });
+
+      expect(await repository.listPaymentOptions()).toEqual([]);
+      expect(paymentTypesList).not.toHaveBeenCalled();
     });
   });
 
@@ -253,11 +273,8 @@ describe('CatalogRepository', () => {
   });
 
   describe('basePrices', () => {
-    const payments = [payment(1, 'PIX'), payment(2, 'MONEY')];
-
     it('uses the lowest base price and flags when it varies by payment type', async () => {
       const { repository } = build({
-        paymentTypes: payments,
         products: [product(1, 'GLP 13KG'), product(2, 'GLP 10KG'), product(3, 'GLP Sem preço')],
         deals: [
           deal(1, 1, 'PIX', 105),
@@ -309,17 +326,12 @@ describe('CatalogRepository', () => {
 
       expect(productsList).toHaveBeenCalledTimes(1);
       expect(dealsListAll).toHaveBeenCalledTimes(1);
-      expect(paymentTypesList).toHaveBeenCalledTimes(1);
+      expect(paymentTypesList).not.toHaveBeenCalled();
       expect(establishmentsList).toHaveBeenCalledTimes(1);
       const keys = vi
         .mocked(cache.set)
         .mock.calls.map(([params]) => `${params.prefix}:${params.key}`);
-      expect(keys.sort()).toEqual([
-        'catalog:deals',
-        'catalog:establishment',
-        'catalog:payment-types',
-        'catalog:products',
-      ]);
+      expect(keys.sort()).toEqual(['catalog:deals', 'catalog:establishment', 'catalog:products']);
       expect(vi.mocked(cache.set).mock.calls.every(([params]) => params.ttl === 600)).toBe(true);
     });
 
@@ -352,12 +364,7 @@ describe('CatalogRepository', () => {
       const keys = vi
         .mocked(cache.set)
         .mock.calls.map(([params]) => `${params.prefix}:${params.key}`);
-      expect(keys.sort()).toEqual([
-        'catalog:deals',
-        'catalog:establishment',
-        'catalog:payment-types',
-        'catalog:products',
-      ]);
+      expect(keys.sort()).toEqual(['catalog:deals', 'catalog:establishment', 'catalog:products']);
     });
 
     it('returns the keys that failed and still stores the others', async () => {
@@ -369,11 +376,7 @@ describe('CatalogRepository', () => {
       const keys = vi
         .mocked(cache.set)
         .mock.calls.map(([params]) => `${params.prefix}:${params.key}`);
-      expect(keys.sort()).toEqual([
-        'catalog:establishment',
-        'catalog:payment-types',
-        'catalog:products',
-      ]);
+      expect(keys.sort()).toEqual(['catalog:establishment', 'catalog:products']);
     });
   });
 });

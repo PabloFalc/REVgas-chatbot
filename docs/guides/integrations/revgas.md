@@ -62,7 +62,7 @@ atendimento é de demonstração e que nenhum gás será entregue (ver
 | Operação | Destino |
 | --- | --- |
 | `establishments.list`, `products.list`, `deals.list`, `deals.listAll` | real |
-| `paymentTypes.list` | simulado (derivado das negociações reais) |
+| `paymentTypes.list` | simulado (lista fixa; o catálogo não usa) |
 | `customers.findByPhone`, `customers.get`, `customers.create`, `customers.update` | simulado |
 | `sales.create`, `sales.cancel` | simulado |
 | `sales.get` | simulado se o id pertence ao simulador, senão real |
@@ -127,9 +127,15 @@ retry. Quem chama deve:
 2. Conferir com `sales.list` (filtrando por `customer_id`, `from`/`to`) se a venda foi criada.
 3. Só então reenviar (se não existir) ou seguir com a venda encontrada.
 
+## Catálogo e formas de pagamento
+
+- Só entram produtos de gás: a descrição, normalizada, começa com `GLP` (`isGasProduct`). Água, vasilhame e acessórios ficam de fora.
+- O bot oferece quatro formas, nesta ordem: Dinheiro (`MONEY`), Pix (`PIX`), Cartão de débito (`CARTAO_DE_DEBITO`) e Cartão de crédito (`CARTAO_DE_CREDITO`). Uma forma só aparece se há negociação (`/deals`) para ela. O catálogo não chama `GET /payment-types` (403 com a chave atual) e vale igual em `live`, `hybrid` e `fake`.
+- Sem `/payment-types` no catálogo, o `hybrid` busca `/deals` uma vez por atualização (antes eram duas, o que levava cerca de 31 s).
+
 ## Cache do catálogo
 
-O `CatalogRepository` (`src/modules/catalog`) guarda produtos, formas de pagamento, negociações e
+O `CatalogRepository` (`src/modules/catalog`) guarda produtos, negociações e
 estabelecimento no Redis (`catalog:*`, TTL de 600 s). Só `deals.listAll()` pagina mais de 10 páginas
 (cerca de 1 s cada), então carregar na hora de responder atrasaria o cliente. O `CatalogRefresher`
 recarrega tudo no boot e a cada 300 s (metade do TTL), em segundo plano: com o bot no ar o cache não

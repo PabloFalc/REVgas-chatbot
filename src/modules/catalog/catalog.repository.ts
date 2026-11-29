@@ -3,7 +3,6 @@ import { env } from 'src/config/env';
 import { RedisService } from 'src/infra/cache/redis.service';
 import type { RevgasDeal } from 'src/integrations/revgas/deals/deals.schemas';
 import type { RevgasEstablishment } from 'src/integrations/revgas/establishments/establishments.schemas';
-import type { RevgasPaymentType } from 'src/integrations/revgas/payment-types/payment-types.schemas';
 import type { RevgasProduct } from 'src/integrations/revgas/products/products.schemas';
 import { REVGAS_CLIENT, type RevgasClient } from 'src/integrations/revgas/revgas.client';
 import type {
@@ -14,17 +13,15 @@ import type {
   Quote,
 } from './contracts/catalog.types';
 import { isGasProduct } from './gas-product';
-import { paymentLabel } from './payment-labels';
+import { OFFERED_PAYMENT_TYPES, paymentLabel } from './payment-labels';
 import { pickDeal } from './price';
 
 const CACHE_PREFIX = 'catalog';
 export const CACHE_TTL_SECONDS = 600;
 const PRODUCTS_PAGE_SIZE = 100;
-const ACTIVE_STATUS = 'ACTIVE';
 
 interface CatalogData {
   products: RevgasProduct[];
-  'payment-types': RevgasPaymentType[];
   deals: RevgasDeal[];
   establishment: RevgasEstablishment | null;
 }
@@ -39,13 +36,11 @@ export class CatalogRepository {
   ) {}
 
   async listProducts(customer: PriceCustomer): Promise<Product[]> {
-    const [products, deals, paymentTypes, establishment] = await Promise.all([
+    const [products, deals, establishment] = await Promise.all([
       this.products(),
       this.deals(),
-      this.paymentTypes(),
       this.establishment(),
     ]);
-    const activeTypes = this.activeTypes(paymentTypes);
     const ignoreStock = establishment?.ignore_stock_check === true;
 
     return products
@@ -53,7 +48,7 @@ export class CatalogRepository {
       .filter(product => product.inactive !== true)
       .filter(product => ignoreStock || (product.stock_quantity ?? 0) > 0)
       .filter(product =>
-        activeTypes.some(type => pickDeal(deals, product.id, type, customer) !== null),
+        OFFERED_PAYMENT_TYPES.some(type => pickDeal(deals, product.id, type, customer) !== null),
       )
       .map(product => ({
         id: product.id,
@@ -64,8 +59,9 @@ export class CatalogRepository {
   }
 
   async listPaymentOptions(): Promise<PaymentOption[]> {
-    const paymentTypes = await this.paymentTypes();
-    return this.activeTypes(paymentTypes).map(type => ({
+    const deals = await this.deals();
+    const dealt = new Set<string>(deals.map(deal => deal.payment_type));
+    return OFFERED_PAYMENT_TYPES.filter(type => dealt.has(type)).map(type => ({
       type,
       label: paymentLabel(type),
     }));
@@ -105,12 +101,6 @@ export class CatalogRepository {
     return result;
   }
 
-  private activeTypes(paymentTypes: RevgasPaymentType[]): string[] {
-    return paymentTypes
-      .filter(item => item.status === ACTIVE_STATUS)
-      .map(item => item.payment_type);
-  }
-
   async refresh(): Promise<CatalogKey[]> {
     const keys = Object.keys(this.loaders) as CatalogKey[];
     const results = await Promise.allSettled(
@@ -132,7 +122,6 @@ export class CatalogRepository {
         if (!result.pagination.has_next) return all;
       }
     },
-    'payment-types': () => this.revgas.paymentTypes.list(),
     deals: () => this.revgas.deals.listAll(),
     establishment: async () => {
       const page = await this.revgas.establishments.list();
@@ -145,10 +134,6 @@ export class CatalogRepository {
 
   private products(): Promise<RevgasProduct[]> {
     return this.cached('products');
-  }
-
-  private paymentTypes(): Promise<RevgasPaymentType[]> {
-    return this.cached('payment-types');
   }
 
   private deals(): Promise<RevgasDeal[]> {
