@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FlowInput, OrderState } from './flow.types';
 import { globalCommand } from './global-commands';
-import { cancellationButton, handoffButton, offer, orderStartButton } from './handoff';
+import { cancellationButton, handoffButton, offer, orderStartButton, queueNotice } from './handoff';
 import { msg } from './messages';
 import { buttons, text } from './replies';
 import { asks } from './steps';
@@ -177,7 +177,7 @@ describe('globalCommand', () => {
     async word => {
       const tools = createFakeTools();
       const result = await globalCommand(state, say(word), tools);
-      expect(result).toEqual({ state, replies: [text(msg.handoffQueued)] });
+      expect(result).toEqual({ state, replies: [queueNotice(msg.handoffQueued)] });
       expect(tools.calls[0].args[0]).toMatchObject({
         phone: FAKE_PHONE,
         reason: 'customer_request',

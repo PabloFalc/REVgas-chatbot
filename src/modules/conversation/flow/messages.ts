@@ -276,8 +276,11 @@ export const msg = {
   handoffAlreadyQueued: 'Seu atendimento já está na fila. Aguarde por aqui.',
   handoffClosed: (opening: Opening | null) =>
     opening
-      ? `Estamos fechados agora. Abrimos ${openingWhen(opening)}. Quando abrirmos, mande um "oi" aqui que um atendente te responde.`
-      : 'Estamos fechados agora. Quando abrirmos, mande um "oi" aqui que um atendente te responde.',
+      ? `Estamos fechados agora. Abrimos ${openingWhen(opening)}. Sua conversa ficou na fila e um atendente responde quando abrirmos, sem precisar mandar nova mensagem.`
+      : 'Estamos fechados agora. Sua conversa ficou na fila e um atendente responde quando abrirmos, sem precisar mandar nova mensagem.',
+  leaveQueue: 'Voltar ao pedido',
+  queueExitHint: 'Se preferir fazer seu pedido por aqui, é só tocar no botão.',
+  leftQueue: 'Tudo certo, você saiu da fila de atendimento.',
   noDiscount: 'O preço é o da tabela da revenda.',
   offTopicRefusal:
     'Sou o assistente da revenda: posso te ajudar com pedidos e dúvidas sobre gás e entrega.',

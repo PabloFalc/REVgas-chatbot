@@ -3,6 +3,7 @@ import type {
   HandoffOutcome,
   HandoffReason,
 } from 'src/modules/handoff/contracts/handoff.types';
+import { isLeavableReason } from 'src/modules/handoff/contracts/queue-exit';
 import { wordsOf } from 'src/utils/option-match';
 import type { Reply, ReplyOption } from '../contracts/conversation.types';
 import type { FlowTools, OrderState, Step, StepResult } from './flow.types';
@@ -11,6 +12,15 @@ import { buttons, text } from './replies';
 
 export const HANDOFF_CHOICE = 'handoff:request';
 export const CANCELLATION_CHOICE = 'handoff:cancellation';
+export const QUEUE_LEAVE_CHOICE = 'queue:leave';
+
+const LEAVE_QUEUE_PHRASES = new Set([
+  'voltar',
+  'voltar ao pedido',
+  'sair da fila',
+  'cancelar atendimento',
+  'quero pedir',
+]);
 
 const AGENT_NOUN = '(?:atendente|atendimento humano|humano)';
 const AGENT_REQUESTS = [
@@ -48,6 +58,10 @@ export function asksForAgent(raw: string): boolean {
     if (words.every(word => AGENT_ONLY.has(word))) return true;
   }
   return AGENT_REQUESTS.some(pattern => pattern.test(said));
+}
+
+export function asksToLeaveQueue(raw: string): boolean {
+  return LEAVE_QUEUE_PHRASES.has(wordsOf(raw).join(' '));
 }
 
 export const STEP_LABELS: Record<Step, string> = {
@@ -92,6 +106,14 @@ export function cancellationButton(): ReplyOption {
   return { id: CANCELLATION_CHOICE, title: msg.talkToAgent };
 }
 
+export function leaveQueueButton(): ReplyOption {
+  return { id: QUEUE_LEAVE_CHOICE, title: msg.leaveQueue };
+}
+
+export function queueNotice(body: string): Reply {
+  return buttons(`${body} ${msg.queueExitHint}`, [leaveQueueButton()]);
+}
+
 export function offer(body: string): Reply {
   return buttons(body, [handoffButton()]);
 }
@@ -120,16 +142,23 @@ export function requestReasonFor(state: OrderState | null): HandoffReason {
   return state?.step === 'saleFailed' ? 'sale_failed' : 'customer_request';
 }
 
-function queueReply(outcome: HandoffOutcome): Reply {
-  if (outcome.status === 'queued') {
-    return text(outcome.open ? msg.handoffQueued : msg.handoffClosed(outcome.nextOpening));
-  }
-  return text(msg.handoffAlreadyQueued);
+function queueReply(outcome: HandoffOutcome, reason: HandoffReason): Reply {
+  const body =
+    outcome.status === 'queued'
+      ? outcome.open
+        ? msg.handoffQueued
+        : msg.handoffClosed(outcome.nextOpening)
+      : msg.handoffAlreadyQueued;
+  return isLeavableReason(reason) ? queueNotice(body) : text(body);
 }
 
-export function handoffReply(outcome: HandoffOutcome, tools: FlowTools): Reply {
+export function handoffReply(
+  outcome: HandoffOutcome,
+  tools: FlowTools,
+  reason: HandoffReason,
+): Reply {
   if (outcome.status === 'unavailable') return text(msg.talkToStore(tools.storePhone));
-  return queueReply(outcome);
+  return queueReply(outcome, reason);
 }
 
 export async function handoff(
@@ -139,7 +168,7 @@ export async function handoff(
   tools: FlowTools,
 ): Promise<StepResult> {
   const outcome = await tools.requestHandoff({ phone, reason, summary: handoffSummary(state) });
-  return { state, replies: [handoffReply(outcome, tools)] };
+  return { state, replies: [handoffReply(outcome, tools, reason)] };
 }
 
 export async function identityHandoff(
@@ -163,7 +192,7 @@ export async function identityHandoff(
   if (outcome.status === 'unavailable') {
     return { state: keep.state, replies: [text(msg.identityContactStore(tools.storePhone))] };
   }
-  const queued = queueReply(outcome);
+  const queued = queueReply(outcome, 'identity_failure');
   const replies = keep.requested ? [queued] : [text(msg.identityHandoff), queued];
   return { state: keep.state, replies };
 }

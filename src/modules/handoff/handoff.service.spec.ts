@@ -5,7 +5,7 @@ import type { BotEventsRepository } from 'src/modules/metrics/bot-events.reposit
 import { parseServiceHours, type ServiceWindow } from 'src/utils/service-hours';
 import { describe, expect, it, vi } from 'vitest';
 import type { DeskContact, DeskThread, HandoffState } from './contracts/handoff.types';
-import { EMERGENCY_NOTE, EXPIRED_NOTE } from './contracts/handoff-note';
+import { EMERGENCY_NOTE, EXPIRED_NOTE, LEFT_NOTE } from './contracts/handoff-note';
 import { DeskGateway } from './desk.gateway';
 import type { HandoffRepository } from './handoff.repository';
 import { HandoffService, type TurnRecord } from './handoff.service';
@@ -1394,5 +1394,130 @@ describe('HandoffService', () => {
       expect(threads.get(PHONE)?.conversationId).toBe(id);
       expect(client.conversations.size).toBe(1);
     });
+  });
+});
+
+describe('HandoffService fila: sair e voltar ao bot', () => {
+  async function queuedSetup(
+    reason: HandoffState['reason'] = 'customer_request',
+    status: HandoffState['status'] = 'queued',
+  ) {
+    const context = setup();
+    const id = await context.client
+      .createConversation({ contactId: 1, sourceId: 's', status: 'open' })
+      .then(result => result.id);
+    context.states.set(PHONE, {
+      status,
+      conversationId: id,
+      reason,
+      since: minutesAgo(30),
+      requestedAt: minutesAgo(30),
+      handoffId: CYCLE_ID,
+      cycleId: CYCLE_ID,
+    });
+    context.threads.set(PHONE, { conversationId: id });
+    return { ...context, id };
+  }
+
+  it('sai da fila: nota privada, conversa resolvida, estado e thread limpos, evento próprio', async () => {
+    const { service, client, states, threads, events, id } = await queuedSetup();
+
+    expect(await service.leaveQueue(PHONE)).toBe('left');
+
+    const conversation = client.conversations.get(id);
+    expect(conversation?.messages.at(-1)).toMatchObject({ content: LEFT_NOTE, private: true });
+    expect(conversation?.status).toBe('resolved');
+    expect(states.size).toBe(0);
+    expect(threads.size).toBe(0);
+    expect(events.record).toHaveBeenCalledExactlyOnceWith({
+      name: 'handoff_left',
+      cycleId: CYCLE_ID,
+      handoffId: CYCLE_ID,
+      durationMs: 30 * 60_000,
+    });
+  });
+
+  it('com o Chatwoot fora, o cliente sai mesmo assim e a falha vai para o log', async () => {
+    const { service, client, states, threads, logger } = await queuedSetup();
+    client.failNext();
+
+    expect(await service.leaveQueue(PHONE)).toBe('left');
+
+    expect(states.size).toBe(0);
+    expect(threads.size).toBe(0);
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ component: 'handoff' }),
+      'Falha ao resolver o ticket de quem saiu da fila',
+    );
+  });
+
+  it('atendente já assumiu: não sai e não mexe no ticket', async () => {
+    const { service, client, states, events, id } = await queuedSetup('agent', 'active');
+
+    expect(await service.leaveQueue(PHONE)).toBe('not_queued');
+
+    expect(states.get(PHONE)?.status).toBe('active');
+    expect(client.conversations.get(id)?.status).toBe('open');
+    expect(events.record).not.toHaveBeenCalled();
+  });
+
+  it('sem estado não faz nada', async () => {
+    const { service, events } = setup();
+    expect(await service.leaveQueue(PHONE)).toBe('not_queued');
+    expect(events.record).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    'emergency',
+    'sale_uncertain',
+    'sale_cancellation',
+    'sale_rejected',
+    'identity_failure',
+  ] as const)('motivo %s segue na fila para um atendente ver', async reason => {
+    const { service, client, states, events, id } = await queuedSetup(reason);
+
+    expect(await service.leaveQueue(PHONE)).toBe('kept');
+    expect(await service.canLeaveQueue(PHONE)).toBe(false);
+
+    expect(states.get(PHONE)?.status).toBe('queued');
+    expect(client.conversations.get(id)?.status).toBe('open');
+    expect(events.record).not.toHaveBeenCalled();
+  });
+
+  it.each(['customer_request', 'quantity_limit', 'sale_failed'] as const)(
+    'motivo %s pode sair',
+    async reason => {
+      const { service } = await queuedSetup(reason);
+      expect(await service.canLeaveQueue(PHONE)).toBe(true);
+    },
+  );
+
+  it('emergência avisada na fila passa a proteger o ticket contra a saída', async () => {
+    const { service, states } = await queuedSetup('customer_request');
+
+    await service.flagEmergency(PHONE);
+
+    expect(states.get(PHONE)?.reason).toBe('emergency');
+    expect(await service.leaveQueue(PHONE)).toBe('kept');
+  });
+
+  it('pedido de emergência com cliente já na fila também protege o ticket', async () => {
+    const { service, states } = await queuedSetup('customer_request');
+
+    await service.requestHandoff({ phone: PHONE, reason: 'emergency', summary: null });
+
+    expect(states.get(PHONE)?.reason).toBe('emergency');
+  });
+
+  it('handoff expirado não conta como fila', async () => {
+    const { service, states } = setup();
+    const id = 1;
+    states.set(PHONE, {
+      status: 'queued',
+      conversationId: id,
+      reason: 'customer_request',
+      since: minutesAgo(72 * 60 + 1),
+    });
+    expect(await service.leaveQueue(PHONE)).toBe('not_queued');
   });
 });
