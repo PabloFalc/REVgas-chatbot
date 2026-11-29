@@ -59,6 +59,13 @@ describe('HealthService', () => {
 
 O arquivo fica ao lado da unidade testada (`*.spec.ts` dentro de `src/`).
 
+### Testes de fluxo partem do cenário da spec
+
+- Cite o `CEN-*` no `it(...)` ou no `describe` e tire a asserção do "Então" do cenário, não do que o código devolve.
+- Compare com o texto literal esperado, não com a função que gera a mensagem (`msg.x(...)`): assim o teste falha se o texto mudar.
+- Cubra também a variante sem valor opcional (por exemplo, sem `storePhone`): `createFakeTools({ storePhone: undefined })`.
+- Listas de `Step` nos testes são derivadas do tipo (`Record<Step, true>`), para um step novo sem handler falhar o teste.
+
 ## Testes e2e
 
 > **Pré-requisitos do e2e:** Postgres e Redis no ar. O e2e usa um banco separado, derivado da
