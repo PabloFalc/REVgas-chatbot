@@ -38,6 +38,7 @@ import { isOwnAddressAnswer, mentionsOwnAddress, yesNo } from '../typed-answers'
 
 const CEP_PATTERN = /^\s*\d{5}-?\d{3}\s*$/;
 const NUMBER_PATTERN = /^(\d+[a-zA-Z]?)\s*[,-]?\s*(.*)$/;
+const WORD_PATTERN = /[\p{L}\p{N}]/u;
 const NO_NUMBER_PATTERN = /^\s*s\s*\/?\s*n\s*$/i;
 const BUTTON_LIMIT = 2;
 const LIST_ADDRESS_LIMIT = 9;
@@ -266,15 +267,40 @@ const handleAskNewAddress: HandleFn = async (state, input, tools) => {
   return question ?? readNewAddress(current, raw, tools);
 };
 
+function splitNumber(value: string): { number: string; complement: string } | null {
+  const match = NUMBER_PATTERN.exec(value);
+  if (!match) return null;
+  const complement = match[2].trim();
+  return { number: match[1], complement: WORD_PATTERN.test(complement) ? complement : '' };
+}
+
 function applyField(draft: AddressDraft, field: AddressField, raw: string): AddressDraft | null {
   const value = raw.trim();
   if (!value) return null;
   if (field !== 'number') return { ...draft, [field]: value };
   if (NO_NUMBER_PATTERN.test(value)) return { ...draft, number: 'S/N' };
-  const match = NUMBER_PATTERN.exec(value);
-  if (!match) return null;
-  const complement = match[2].trim();
-  return { ...draft, number: match[1], ...(complement ? { complement } : {}) };
+  const split = splitNumber(value);
+  if (!split) return null;
+  const { number, complement } = split;
+  return { ...draft, number, ...(complement ? { complement } : {}) };
+}
+
+async function numberWithQuestion(
+  state: OrderState,
+  draft: AddressDraft,
+  raw: string,
+  tools: FlowTools,
+): Promise<StepResult | null> {
+  const split = splitNumber(raw.trim());
+  if (!split?.complement) return null;
+  const { complement } = split;
+  if (!fixedQuestion(complement) && questionSignal(complement) === 'none') return null;
+  const withNumber = { ...draft, number: split.number };
+  return questionInAddress(
+    { ...state, draftAddress: withNumber, missingField: missingFieldOf(withNumber) },
+    complement,
+    tools,
+  );
 }
 
 const handleAskAddressField: HandleFn = async (state, input, tools) => {
@@ -289,6 +315,10 @@ const handleAskAddressField: HandleFn = async (state, input, tools) => {
   if (raw === null) return askField(current, field);
   if (choice !== 'address') {
     const fixed = fixedQuestion(raw);
+    if (field === 'number' && !fixed) {
+      const withQuestion = await numberWithQuestion(state, draft, raw, tools);
+      if (withQuestion) return withQuestion;
+    }
     const number = field === 'number' && !fixed ? applyField(draft, field, raw) : null;
     if (number) return continueDraft(current, number, tools);
     const question = await questionInAddress(state, raw, tools);
