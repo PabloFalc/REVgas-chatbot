@@ -153,6 +153,7 @@ export const envConfigSchema = z
     STORE_CITY: z.preprocess(emptyAsUndefined, z.string().min(1).default('Teresina')),
     STORE_STATE: z.preprocess(emptyAsUndefined, z.string().length(2).default('PI')),
     STORE_PHONE: z.preprocess(emptyAsUndefined, z.string().min(1).optional()),
+    MVP_NOTICE: z.stringbool().default(true),
 
     // CHATWOOT (handoff para atendente humano)
     CHATWOOT_MODE: z.preprocess(emptyAsUndefined, z.enum(['live', 'fake', 'off']).optional()),

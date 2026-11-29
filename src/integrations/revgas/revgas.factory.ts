@@ -44,8 +44,5 @@ export function createRevgasClient(
     return live;
   }
 
-  return new HybridRevgasClient(
-    live,
-    new FakeRevgasClient({ dealsSource: () => live.deals.listAll() }),
-  );
+  return new HybridRevgasClient(live, new FakeRevgasClient());
 }

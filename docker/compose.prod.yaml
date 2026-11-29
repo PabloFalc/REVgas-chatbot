@@ -94,6 +94,7 @@ services:
       STORE_CITY: ${STORE_CITY:?}
       STORE_STATE: ${STORE_STATE:?}
       STORE_PHONE: ${STORE_PHONE:-}
+      MVP_NOTICE: ${MVP_NOTICE:-true}
       SERVICE_HOURS: ${SERVICE_HOURS:-}
       CHATWOOT_MODE: ${CHATWOOT_MODE:?}
       CHATWOOT_URL: http://chatwoot-rails:3000

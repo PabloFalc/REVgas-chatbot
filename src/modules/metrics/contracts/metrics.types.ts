@@ -14,6 +14,11 @@ export type MetricEvent = Cycle &
         outcome: 'created' | 'failed' | 'rejected';
         reason: 'direct' | 'recovered' | RevgasErrorKind | 'unexpected';
       }
+    | {
+        name: 'customer_registration';
+        outcome: 'created' | 'duplicate' | 'rejected' | 'failed';
+        reason?: RevgasErrorKind | 'unexpected';
+      }
     | { name: 'order_cancelled' }
     | { name: 'not_understood'; step: Step }
     | { name: 'purchase_started'; reason: 'new' | 'recurring' | 'unknown' }

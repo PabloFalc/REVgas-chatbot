@@ -75,15 +75,6 @@ describe('HybridRevgasClient', () => {
     expect(fake.ownsSale(sale.id)).toBe(true);
   });
 
-  it('paymentTypes.list usa as deals do live quando o fake é construído com dealsSource', async () => {
-    const live = stubLive();
-    vi.mocked(live.deals.listAll).mockResolvedValue([]);
-    const fake = new FakeRevgasClient({ dealsSource: () => live.deals.listAll() });
-    const client = new HybridRevgasClient(live, fake);
-    await client.paymentTypes.list();
-    expect(live.deals.listAll).toHaveBeenCalledTimes(1);
-  });
-
   it('sales.get de venda simulada vai ao fake; de venda real vai ao live', async () => {
     const live = stubLive();
     const fake = new FakeRevgasClient();

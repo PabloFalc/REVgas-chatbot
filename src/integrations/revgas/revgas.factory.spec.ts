@@ -33,6 +33,13 @@ describe('createRevgasClient', () => {
     expect(client.customers).toBeInstanceOf(CustomersFake);
   });
 
+  it('mode hybrid: paymentTypes.list não faz chamada de rede nem busca deals', async () => {
+    const fetchMock = vi.fn() as unknown as typeof fetch;
+    const client = createRevgasClient(config({ mode: 'hybrid' }), { fetch: fetchMock });
+    await client.paymentTypes.list();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('mode live → cliente HTTP agrupado por módulo', () => {
     const client = createRevgasClient(config({ mode: 'live' }), { fetch: stubFetch });
     expect(client).not.toBeInstanceOf(FakeRevgasClient);

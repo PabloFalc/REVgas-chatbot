@@ -317,18 +317,37 @@ describe('summary', () => {
     expect(body).toContain('Dinheiro (troco para R$ 250,00)');
   });
 
-  it('em demonstração a confirmação diz que nenhum gás será entregue', async () => {
-    const tools = createFakeTools({ demo: true });
-    const result = await handlers.summary?.(base, pick(CONFIRM), tools);
-    expect(result).toEqual({
-      state: null,
-      replies: [
-        text(
-          'Pedido de demonstração nº 4521 registrado. Total: R$ 110,00. Nenhum gás será entregue.',
-        ),
-      ],
-      saleId: 4521,
+  describe.each([
+    [
+      'venda simulada com aviso de MVP',
+      { demo: true, mvpNotice: true },
+      'Pedido de demonstração nº 4521. Total: R$ 110,00.\nEste é um ambiente de demonstração do MVP da RevGás. O pedido é só um teste: nada é registrado, entregue ou cobrado.',
+    ],
+    [
+      'venda simulada sem aviso de MVP (continua avisando que é demonstração)',
+      { demo: true, mvpNotice: false },
+      'Pedido de demonstração nº 4521. Total: R$ 110,00.\nEste é um ambiente de demonstração do MVP da RevGás. O pedido é só um teste: nada é registrado, entregue ou cobrado.',
+    ],
+    [
+      'live com aviso de MVP',
+      { demo: false, mvpNotice: true },
+      'Pedido nº 4521 registrado na revenda. Total: R$ 110,00.\nEste é um ambiente de testes do MVP da RevGás. O pedido fica registrado no sistema da RevGás para validação, mas nenhuma entrega será feita e nada será cobrado.',
+    ],
+    [
+      'live sem aviso de MVP',
+      { demo: false, mvpNotice: false },
+      'Pedido nº 4521 registrado na revenda. Total: R$ 110,00.\nO pagamento é feito na entrega. Se precisar de algo, é só chamar.',
+    ],
+  ])('confirmação da venda: %s', (_name, flags, expected) => {
+    it('mostra o texto certo e o id devolvido pelo ERP', async () => {
+      const tools = createFakeTools(flags);
+      const result = await handlers.summary?.(base, pick(CONFIRM), tools);
+      expect(result).toEqual({ state: null, replies: [text(expected)], saleId: 4521 });
     });
+  });
+
+  it('o resumo lembra que o pagamento é feito na entrega', () => {
+    expect(msg.summary(base)).toMatch(/\nO pagamento é feito na entrega\.$/);
   });
 
   it('confirmar salva o checkpoint antes de criar a venda e encerra', async () => {
@@ -336,11 +355,11 @@ describe('summary', () => {
     const result = await handlers.summary?.(base, pick(CONFIRM), tools);
     expect(result).toEqual({
       state: null,
-      replies: [text(msg.saleCreated(4521, 110))],
+      replies: [text(`${msg.saleCreated(4521, 110)}\n${msg.saleClosing}`)],
       saleId: 4521,
     });
     expect(msg.saleCreated(4521, 110)).toBe(
-      'Pedido nº 4521 registrado na revenda. Total: R$ 110,00. Se precisar de algo, é só chamar.',
+      'Pedido nº 4521 registrado na revenda. Total: R$ 110,00.',
     );
     expect(tools.calls.map(c => c.name)).toEqual(['quote', 'checkpoint', 'createSale']);
     expect(tools.calls[1].args[0]).toMatchObject({
@@ -470,7 +489,7 @@ describe('summary', () => {
     const result = await handlers.summary?.(base, pick(CONFIRM), tools);
     expect(result).toEqual({
       state: null,
-      replies: [text(msg.saleCreated(777, 110))],
+      replies: [text(`${msg.saleCreated(777, 110)}\n${msg.saleClosing}`)],
       saleId: 777,
     });
     expect(createSale).toHaveBeenCalledOnce();
@@ -546,7 +565,7 @@ describe('summary', () => {
     );
     expect(retried).toEqual({
       state: null,
-      replies: [text(msg.saleCreated(4521, 110))],
+      replies: [text(`${msg.saleCreated(4521, 110)}\n${msg.saleClosing}`)],
       saleId: 4521,
     });
     expect(attempts).toBe(2);
@@ -781,7 +800,7 @@ describe('creatingSale', () => {
     const result = await handlers.creatingSale?.(state, pick('x:y'), tools);
     expect(result).toEqual({
       state: null,
-      replies: [text(msg.saleCreated(777, 110))],
+      replies: [text(`${msg.saleCreated(777, 110)}\n${msg.saleClosing}`)],
       saleId: 777,
     });
     expect(callNames(tools.calls)).not.toContain('requestHandoff');
@@ -836,7 +855,7 @@ describe('saleFailed', () => {
     const result = await handlers.saleFailed?.(state, pick('retry:sale'), tools);
     expect(result).toEqual({
       state: null,
-      replies: [text(msg.saleCreated(777, 110))],
+      replies: [text(`${msg.saleCreated(777, 110)}\n${msg.saleClosing}`)],
       saleId: 777,
     });
     expect(tools.calls.map(c => c.name)).not.toContain('createSale');
@@ -876,7 +895,7 @@ describe('saleFailed', () => {
     const result = await handlers.saleFailed?.(state, pick('retry:sale'), tools);
     expect(result).toEqual({
       state: null,
-      replies: [text(msg.saleCreated(4521, 110))],
+      replies: [text(`${msg.saleCreated(4521, 110)}\n${msg.saleClosing}`)],
       saleId: 4521,
     });
     expect(saleAttemptStatus).toHaveBeenCalledOnce();
@@ -922,7 +941,7 @@ describe('saleFailed', () => {
     const result = await cancelAfterFailedSale(state, tools);
     expect(result).toEqual({
       state: null,
-      replies: [text(msg.saleCreated(888, 110))],
+      replies: [text(`${msg.saleCreated(888, 110)}\n${msg.saleClosing}`)],
       saleId: 888,
     });
     expect(seen[0]).toEqual(order);

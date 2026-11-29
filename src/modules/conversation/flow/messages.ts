@@ -4,6 +4,7 @@ import type { OrderStatus } from 'src/modules/order/contracts/order.types';
 import { formatMoney } from 'src/utils/money';
 import { parseBrasiliaTimestamp } from 'src/utils/parse-brasilia-timestamp';
 import type { Opening, ServiceWindow } from 'src/utils/service-hours';
+import { firstName } from 'src/utils/text';
 import { MAX_QUANTITY, type OrderState, type RepeatOffer, type Step } from './flow.types';
 
 const YES_NO_STEPS: Step[] = ['confirmCpf', 'confirmAddress', 'askNeedsChange'];
@@ -130,32 +131,43 @@ function orderStatus(sale: OrderStatus): string {
   return lines.join('\n');
 }
 
-const DEMO_NOTICE = 'Este é um atendimento de demonstração: os pedidos não são entregues.';
+const SIMULATED_MVP_NOTICE =
+  'Este é um ambiente de demonstração do MVP da RevGás. O pedido é só um teste: nada é registrado, entregue ou cobrado.';
+const LIVE_MVP_NOTICE =
+  'Este é um ambiente de testes do MVP da RevGás. O pedido fica registrado no sistema da RevGás para validação, mas nenhuma entrega será feita e nada será cobrado.';
 
-function withDemoNotice(greeting: string): string {
+function mvpNotice(simulated: boolean): string {
+  return simulated ? SIMULATED_MVP_NOTICE : LIVE_MVP_NOTICE;
+}
+
+function withMvpNotice(greeting: string, simulated: boolean): string {
   const [first, ...rest] = greeting.split('\n');
-  return [first, DEMO_NOTICE, ...rest].join('\n');
+  return [first, mvpNotice(simulated), ...rest].join('\n');
 }
 
 export const msg = {
   orderStatus,
   demoOrderStatus: (sale: OrderStatus) => `Pedido de demonstração.\n${orderStatus(sale)}`,
-  demoGreeting: withDemoNotice,
+  mvpNotice,
+  greetingWithNotice: withMvpNotice,
   noOrderForPhone: 'Não encontrei pedido para este número.',
   noRecentOrderForPhone: 'Não encontrei pedido recente para este número.',
   welcomeNew:
-    'Olá! Ainda não te conhecemos. Para fazer seu pedido, preciso de alguns dados.\nQual é o seu nome completo?',
-  welcomeBack: (name: string) => `Olá, ${name}! Vamos fazer seu pedido.`,
+    'Olá! Ainda não temos seu cadastro, então preciso de alguns dados para fazer seu pedido.\nQual é o seu nome completo?',
+  welcomeBack: (name: string) => {
+    const first = firstName(name);
+    return `Olá${first ? `, ${first}` : ''}! Que bom te ver por aqui. Vamos fazer seu pedido?`;
+  },
   offerRepeat: (offer: RepeatOffer) =>
     `Quer repetir seu último pedido?\n${offer.quantity}× ${offer.product.name} · ${offer.payment.label} · Total ${formatMoney(offer.quote.total)}\n${addressLabel(offer.address)}`,
   repeatOrder: 'Repetir',
   newOrder: 'Novo pedido',
   askName: 'Qual é o seu nome completo?',
-  invalidName: 'Preciso do nome completo, com nome e sobrenome. Qual é o seu nome?',
-  askCpf: 'Agora seu CPF (só números):',
-  invalidCpf: 'Esse CPF não parece válido. Confira e mande de novo.',
-  askFullCpf: 'Para sua segurança, digite seu CPF completo.',
-  cpfMismatch: 'Não consegui confirmar. Confira o CPF e digite de novo.',
+  invalidName: 'Pode me passar nome e sobrenome? Preciso do nome completo.',
+  askCpf: 'Obrigado! Agora me passa seu CPF, só os números.',
+  invalidCpf: 'Esse CPF não parece válido. Pode conferir e mandar de novo?',
+  askFullCpf: 'Para sua segurança, me passa seu CPF completo.',
+  cpfMismatch: 'Não consegui confirmar. Pode conferir o CPF e digitar de novo?',
   identityHandoff: 'Não consegui confirmar seus dados por aqui. Vou passar para um atendente.',
   ownerChanged: 'Número mudou de dono',
   identityContactStore: (phone?: string) =>
@@ -166,7 +178,7 @@ export const msg = {
   viewAddresses: 'Ver endereços',
   otherAddress: 'Outro endereço',
   askNewAddress: 'Qual o endereço de entrega? Mande o CEP ou o endereço completo.',
-  cepNotFound: 'Não encontrei esse CEP. Mande o CEP de novo ou o endereço completo.',
+  cepNotFound: 'Não achei esse CEP. Pode mandar de novo ou me passar o endereço completo?',
   askStreet: 'Qual é a rua?',
   askNumber: 'Qual é o número? Se não tiver, mande S/N.',
   askNeighborhood: 'Qual é o bairro?',
@@ -174,7 +186,7 @@ export const msg = {
   confirmAddress: (address: Address) => `É esse o endereço?\n${addressFull(address)}`,
   addressOk: 'Está certo',
   addressRetype: 'Corrigir',
-  chooseProduct: 'Qual produto você quer?',
+  chooseProduct: 'Qual gás você quer?',
   viewProducts: 'Ver produtos',
   searchByName: 'Buscar pelo nome',
   askProductSearch: 'Digite parte do nome do produto que você procura.',
@@ -186,7 +198,7 @@ export const msg = {
   stockLimit: (stock: number, product: string) =>
     `Temos só ${stock} ${stock === 1 ? 'unidade' : 'unidades'} de ${product} agora.`,
   quantityAboveMax: `Pedidos acima de ${MAX_QUANTITY} unidades são atendidos por um atendente.`,
-  choosePayment: 'Como você vai pagar?',
+  choosePayment: 'O pagamento é feito na entrega. Como você prefere pagar?',
   viewPayments: 'Ver formas',
   noPaymentOption:
     'Não encontrei uma forma de pagamento disponível para este pedido. Você pode revisar ou falar com um atendente.',
@@ -204,6 +216,7 @@ export const msg = {
       state.address ? addressLabel(state.address) : '',
       paymentLine(state),
       `Total: ${formatMoney(state.quote?.total ?? 0)}`,
+      'O pagamento é feito na entrega.',
     ].join('\n'),
   confirm: 'Confirmar',
   fix: 'Corrigir',
@@ -215,11 +228,12 @@ export const msg = {
   fixAddress: 'Endereço',
   fixPayment: 'Pagamento',
   saleCreated: (id: number, total: number) =>
-    `Pedido nº ${id} registrado na revenda. Total: ${formatMoney(total)}. Se precisar de algo, é só chamar.`,
+    `Pedido nº ${id} registrado na revenda. Total: ${formatMoney(total)}.`,
+  saleClosing: 'O pagamento é feito na entrega. Se precisar de algo, é só chamar.',
   demoSaleCreated: (id: number, total: number) =>
-    `Pedido de demonstração nº ${id} registrado. Total: ${formatMoney(total)}. Nenhum gás será entregue.`,
+    `Pedido de demonstração nº ${id}. Total: ${formatMoney(total)}.`,
   saleFailed:
-    'Não consegui registrar seu pedido agora. Nada foi cobrado. Pode tentar de novo ou falar com um atendente.',
+    'Não consegui registrar seu pedido agora. Nada foi cobrado. Quer tentar de novo ou falar com um atendente?',
   saleRejected: 'Não foi possível registrar seu pedido.',
   saleStoreUnavailable:
     'Estou com instabilidade para registrar pedidos agora. Seu pedido não foi enviado. Tente confirmar de novo em alguns minutos.',

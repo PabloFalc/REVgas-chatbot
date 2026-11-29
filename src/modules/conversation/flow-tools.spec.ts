@@ -11,6 +11,7 @@ import type { AddressService } from '../address/address.service';
 import type { AiUsageRepository } from '../assistant/ai-usage.repository';
 import type { AssistantService } from '../assistant/assistant.service';
 import type { CatalogRepository } from '../catalog/catalog.repository';
+import { CpfTakenError, CustomerRejectedError } from '../customer/contracts/customer.types';
 import type { CustomerRepository } from '../customer/customer.repository';
 import type { HandoffService } from '../handoff/handoff.service';
 import type { KnowledgeService } from '../knowledge/knowledge.service';
@@ -349,6 +350,52 @@ describe('FlowToolsService métricas', () => {
     });
   });
 
+  it('createCustomer grava a métrica de cadastro sem dados do cliente', async () => {
+    const { service, events, customers, logger } = setup();
+    const tools = service.forPhone(PHONE, async () => undefined, CYCLE);
+    const input = {
+      phone: PHONE,
+      name: 'Ana Souza',
+      cpf: '12345678909',
+      address: {
+        street: 'Rua A',
+        number: '1',
+        neighborhood: 'Centro',
+        city: 'Teresina',
+        state: 'PI',
+      },
+    };
+    customers.create.mockResolvedValueOnce({ id: 9, name: 'Ana Souza', cpf: null, tagId: null });
+    await expect(tools.createCustomer(input)).resolves.toMatchObject({ id: 9 });
+    expect(events.record).toHaveBeenCalledWith({
+      name: 'customer_registration',
+      cycleId: CYCLE,
+      outcome: 'created',
+    });
+
+    const cases: Array<[Error, string, string | undefined]> = [
+      [new CpfTakenError('segredo'), 'duplicate', undefined],
+      [new CustomerRejectedError('segredo'), 'rejected', undefined],
+      [new RevgasUnknownOutcomeError('segredo', 'timeout'), 'failed', 'unknown_outcome'],
+      [new Error('segredo'), 'failed', 'unexpected'],
+    ];
+    for (const [error, outcome, reason] of cases) {
+      customers.create.mockRejectedValueOnce(error);
+      await expect(tools.createCustomer(input)).rejects.toBe(error);
+      expect(events.record).toHaveBeenCalledWith({
+        name: 'customer_registration',
+        cycleId: CYCLE,
+        outcome,
+        ...(reason ? { reason } : {}),
+      });
+    }
+    const logged = JSON.stringify([events.record.mock.calls, logger.warn.mock.calls]);
+    expect(logged).not.toContain('12345678909');
+    expect(logged).not.toContain('Ana');
+    expect(logged).not.toContain(PHONE);
+    expect(logged).not.toContain('segredo');
+  });
+
   it('registra CPF, ofertas, handoff, RAG e uso de IA', async () => {
     const { service, events, conversations, aiUsage, knowledge } = setup();
     const tools = service.forPhone(PHONE, async () => undefined);
@@ -620,6 +667,30 @@ describe('FlowToolsService tentativa de venda', () => {
 
       expect(attempts.begin).toHaveBeenCalledWith(expect.objectContaining({ isSimulated }));
       expect(tools.demo).toBe(isSimulated);
+    }
+  });
+
+  it('mvpNotice vem de MVP_NOTICE e demo continua sendo venda simulada', () => {
+    const original = env.MVP_NOTICE;
+    try {
+      for (const [mode, notice] of [
+        ['live', true],
+        ['live', false],
+        ['hybrid', true],
+        ['hybrid', false],
+      ] as const) {
+        Object.assign(env, {
+          REVGAS_MODE: mode,
+          REVGAS_API_KEY: 'chave-de-teste',
+          REVGAS_ESTABLISHMENT_ID: 1,
+          MVP_NOTICE: notice,
+        });
+        const { tools } = createSale();
+        expect(tools.mvpNotice).toBe(notice);
+        expect(tools.demo).toBe(mode !== 'live');
+      }
+    } finally {
+      Object.assign(env, { MVP_NOTICE: original });
     }
   });
 

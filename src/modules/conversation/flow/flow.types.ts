@@ -164,6 +164,7 @@ export interface FlowTools {
   serviceHours(): Promise<ServiceHoursInfo>;
   storePhone?: string;
   demo: boolean;
+  mvpNotice: boolean;
   now(): Date;
 }
 

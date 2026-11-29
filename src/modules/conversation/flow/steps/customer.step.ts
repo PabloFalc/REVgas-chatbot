@@ -77,7 +77,7 @@ async function withHistory(
 }
 
 function greeting(message: string, tools: FlowTools): string {
-  return tools.demo ? msg.demoGreeting(message) : message;
+  return tools.mvpNotice ? msg.greetingWithNotice(message, tools.demo) : message;
 }
 
 export async function welcomeKnown(state: OrderState, tools: FlowTools): Promise<StepResult> {

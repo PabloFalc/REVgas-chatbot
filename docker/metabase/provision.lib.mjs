@@ -843,9 +843,9 @@ const VARIABLES = {
     displayName: 'Incluir dados simulados',
     sectionId: 'string',
     tagType: 'text',
-    tagDefault: 'nao',
+    tagDefault: 'sim',
     parameterType: 'string/=',
-    parameterDefault: ['nao'],
+    parameterDefault: ['sim'],
     values: [
       ['nao', 'Não'],
       ['sim', 'Sim'],
