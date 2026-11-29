@@ -210,7 +210,7 @@ Código em `flow/free-text.ts` e `flow/intent.ts`; o serviço de IA fica em `src
 | `confirmCpf` | Validação do CPF; respostas fixas sem IA; o resto repete o pedido do CPF. Nunca IA |
 | Primeira mensagem (sem estado) | Só cumprimento (`oi`, `ola`, `bom dia`, `boa tarde`, `boa noite`, `opa`, `eai`, `e ai`, `menu`) → `start` sem IA; convite para perguntar ou pergunta sobre os assuntos → resposta fixa, sem IA; texto com 2 letras seguidas → IA antes do `start` |
 | Qualquer texto que iria para a IA e é só um convite para perguntar | Convite, sem IA (ver [Dúvidas, preço e guard rails](#dúvidas-preço-e-guard-rails)) |
-| `askNewAddress`, `askAddressField` | Nunca chamam `interpret`. Antes de gravar o campo ou chamar `addressFromText`, checam dúvida sem IA (ver [Modo dúvida](#modo-dúvida)): sinal forte → resposta fixa; sinal fraco → botões "É uma dúvida" / "É meu endereço"; senão, o caminho de sempre |
+| `askNewAddress`, `askAddressField` | Só chamam `interpret` depois do toque em "É uma dúvida". Antes de gravar o campo ou chamar `addressFromText`, checam dúvida sem IA (ver [Modo dúvida](#modo-dúvida)): sinal forte → resposta fixa; sinal fraco → botões "É uma dúvida" / "É meu endereço"; senão, o caminho de sempre |
 | `searchProduct` | Sem mudança (já recebe texto livre) |
 | `creatingSale`, `saleFailed` | Nunca chama a IA |
 
@@ -292,8 +292,9 @@ não pede dados da etapa até o cliente retomar ou ficar 2 min 30 s em silêncio
     (`ambiguous:question`) e "É meu endereço" (`ambiguous:address`). O texto fica em `ambiguousText`
     no pedido, nunca em log, evento, Chatwoot ou prompt antes do toque.
   - "É meu endereço" aplica o texto ao campo pendente (ou ao `addressFromText` em `askNewAddress`),
-    como antes. "É uma dúvida" responde o texto pelo `routeIntent` (base de conhecimento, que pode usar
-    IA); com a IA fora, cai no "não sei" com oferta de atendente e o pedido fica intacto.
+    como antes. "É uma dúvida" passa o texto pelo `interpret` e responde pelo `routeIntent`: preço,
+    horário, pagamento e taxa de entrega pelo código; o resto (ou leitura que não é dúvida) pela base de
+    conhecimento. Com a IA fora, cai no "não sei" com oferta de atendente e o pedido fica intacto.
   - Endereço comum fora do modo dúvida ("Rua das Flores", "Av. Frei Serafim, 910", CEP, "S/N") é
     gravado como sempre.
 
