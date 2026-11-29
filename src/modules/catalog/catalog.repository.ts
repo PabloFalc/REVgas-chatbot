@@ -13,6 +13,7 @@ import type {
   Product,
   Quote,
 } from './contracts/catalog.types';
+import { isGasProduct } from './gas-product';
 import { paymentLabel } from './payment-labels';
 import { pickDeal } from './price';
 
@@ -48,6 +49,7 @@ export class CatalogRepository {
     const ignoreStock = establishment?.ignore_stock_check === true;
 
     return products
+      .filter(product => isGasProduct(product.description))
       .filter(product => product.inactive !== true)
       .filter(product => ignoreStock || (product.stock_quantity ?? 0) > 0)
       .filter(product =>
