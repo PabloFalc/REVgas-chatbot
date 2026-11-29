@@ -32,6 +32,7 @@ import {
   QUEUE_LEAVE_CHOICE,
   queueNotice,
 } from './flow/handoff';
+import { isStepChoice } from './flow/input';
 import { msg } from './flow/messages';
 import { QUESTION_NUDGE_AFTER_MS, REMINDER_AFTER_MS } from './flow/reminder';
 import { text } from './flow/replies';
@@ -208,6 +209,9 @@ export class ConversationService {
           await this.mirror(incoming, inbound, replies, before, { state: null, replies }, log);
           return;
         }
+        if (before === null && (await this.isExpiredChoice(turn, log))) {
+          confirmation.push(text(msg.orderExpired));
+        }
         const advanced = await this.advance(turn, before, log);
         const { result, cycleId } = advanced;
         const replies = [...confirmation, ...advanced.replies];
@@ -255,6 +259,17 @@ export class ConversationService {
       const recent = await this.conversations.hasRecentSale(incoming.from);
       if (recent) this.logger.info(log, 'Aceno logo depois da venda; pedido não aberto');
       return recent;
+    } catch (error) {
+      this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao ler a venda recente');
+      return false;
+    }
+  }
+
+  private async isExpiredChoice(incoming: IncomingMessage, log: object): Promise<boolean> {
+    const { content } = incoming;
+    if (content.type !== 'choice' || !isStepChoice(content.id)) return false;
+    try {
+      return !(await this.conversations.hasRecentSale(incoming.from));
     } catch (error) {
       this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao ler a venda recente');
       return false;

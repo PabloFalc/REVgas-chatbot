@@ -1698,3 +1698,73 @@ describe('ConversationService aceno depois da venda', () => {
     expect(repository.hasRecentSale).not.toHaveBeenCalled();
   });
 });
+
+describe('ConversationService pedido expirado', () => {
+  const choiceHook = (id: string, choice: string) =>
+    webhookPayload({
+      messages: [
+        {
+          from: '5586999991234',
+          id,
+          timestamp: '1760000000',
+          type: 'interactive',
+          interactive: { type: 'button_reply', button_reply: { id: choice, title: 'x' } },
+        },
+      ],
+    });
+
+  it.each(['pay:MONEY', 'qty:2', 'summary:confirm:2', 'address:ok', 'change:yes', 'fix:product'])(
+    'botão órfão "%s" sem pedido avisa que o anterior expirou e segue o início normal',
+    async choice => {
+      const { service, whatsapp } = setup();
+      runFlowMock.mockResolvedValueOnce({ state: null, replies: [text('menu inicial')] });
+
+      await service.handle(parseWebhook(choiceHook('wamid.X1', choice)));
+
+      expect(whatsapp.sent).toHaveLength(2);
+      expect(JSON.stringify(whatsapp.sent[0].body)).toContain(msg.orderExpired);
+      expect(JSON.stringify(whatsapp.sent[1].body)).toContain('menu inicial');
+    },
+  );
+
+  it('botão órfão logo depois de uma venda não diz que expirou', async () => {
+    const { service, repository, whatsapp } = setup();
+    repository.hasRecentSale.mockResolvedValueOnce(true);
+    runFlowMock.mockResolvedValueOnce({ state: null, replies: [text('menu inicial')] });
+
+    await service.handle(parseWebhook(choiceHook('wamid.X2', 'summary:confirm:2')));
+
+    expect(whatsapp.sent).toHaveLength(1);
+    expect(JSON.stringify(whatsapp.sent[0].body)).not.toContain(msg.orderExpired);
+  });
+
+  it.each(['order:start', 'handoff:request', 'summary:cancel'])(
+    'botão global "%s" não ganha o aviso de expirado',
+    async choice => {
+      const { service, whatsapp } = setup();
+      runFlowMock.mockResolvedValueOnce({ state: null, replies: [text('resposta')] });
+
+      await service.handle(parseWebhook(choiceHook('wamid.X3', choice)));
+
+      expect(JSON.stringify(whatsapp.sent.map(sent => sent.body))).not.toContain(msg.orderExpired);
+    },
+  );
+
+  it('botão com pedido em andamento não ganha o aviso', async () => {
+    const { service, repository, whatsapp } = setup();
+    repository.loadOrder.mockResolvedValueOnce({ step: 'choosePayment', customer: {} });
+    runFlowMock.mockResolvedValueOnce({ state: null, replies: [text('ok')] });
+
+    await service.handle(parseWebhook(choiceHook('wamid.X4', 'pay:PIX')));
+
+    expect(JSON.stringify(whatsapp.sent.map(sent => sent.body))).not.toContain(msg.orderExpired);
+  });
+
+  it('texto solto sem pedido não ganha o aviso', async () => {
+    const { service, whatsapp } = setup();
+
+    await service.handle(parseWebhook(textWebhook('sim', 'wamid.X5')));
+
+    expect(JSON.stringify(whatsapp.sent.map(sent => sent.body))).not.toContain(msg.orderExpired);
+  });
+});
