@@ -5,7 +5,7 @@ import type * as schema from 'src/infra/database/schemas';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BotEventsRepository } from './bot-events.repository';
 
-function setup() {
+function setup(simulated = true) {
   const values = vi.fn(() => Promise.resolve());
   const where = vi.fn(() => Promise.resolve());
   const db = { insert: vi.fn(() => ({ values })), delete: vi.fn(() => ({ where })) };
@@ -13,19 +13,13 @@ function setup() {
   const repository = new BotEventsRepository(
     db as unknown as NodePgDatabase<typeof schema>,
     logger as unknown as PinoLogger,
+    simulated,
   );
   return { repository, db, values, where, logger };
 }
 
-const revgasEnv = {
-  REVGAS_MODE: env.REVGAS_MODE,
-  REVGAS_API_KEY: env.REVGAS_API_KEY,
-  REVGAS_ESTABLISHMENT_ID: env.REVGAS_ESTABLISHMENT_ID,
-};
-
 afterEach(() => {
   vi.restoreAllMocks();
-  Object.assign(env, revgasEnv);
 });
 
 describe('BotEventsRepository', () => {
@@ -50,18 +44,8 @@ describe('BotEventsRepository', () => {
   });
 
   it('grava o modo efetivo da venda em cada evento', () => {
-    const cases = [
-      { mode: 'fake', isSimulated: true },
-      { mode: 'hybrid', isSimulated: true },
-      { mode: 'live', isSimulated: false },
-    ] as const;
-    for (const { mode, isSimulated } of cases) {
-      Object.assign(env, {
-        REVGAS_MODE: mode,
-        REVGAS_API_KEY: 'chave-de-teste',
-        REVGAS_ESTABLISHMENT_ID: 1,
-      });
-      const { repository, values } = setup();
+    for (const isSimulated of [true, false]) {
+      const { repository, values } = setup(isSimulated);
       repository.record({ name: 'order_cancelled' });
       expect(values).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ isSimulated }));
     }

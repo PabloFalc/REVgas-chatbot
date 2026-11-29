@@ -2,6 +2,8 @@ import type { Env } from '../../../config/env';
 
 export type RevgasMode = 'live' | 'hybrid' | 'fake';
 
+export const isSimulatedMode = (mode: RevgasMode): boolean => mode !== 'live';
+
 export interface RevgasConfig {
   mode: RevgasMode;
   baseUrl: string;

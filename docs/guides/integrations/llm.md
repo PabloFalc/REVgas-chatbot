@@ -10,7 +10,7 @@ Ela oferece duas operações:
 A integração não conhece o domínio e nunca importa `src/modules/`. Prompts e regras de negócio da
 IA (`interpretar()`, FAQ, resumo de handoff) ficam no módulo que consome, não aqui.
 
-> **Estado atual:** dois módulos usam a camada. O `AssistantService` interpreta o texto livre e
+> **Estado atual:** dois módulos usam a camada. O `AssistantGateway` interpreta o texto livre e
 > classifica a intenção (`order`, `question`, `price`, `handoff`, `off_topic`, `offense`, `other`); o
 > `KnowledgeModule` redige respostas de dúvidas só com trechos da base
 > ([knowledge.md](../modules/knowledge.md)). A IA nunca decide preço, total nem cria venda, e o
@@ -81,8 +81,8 @@ chama volta para os botões.
 O módulo importa `LlmModule` e injeta `LLM_CLIENT` **num gateway próprio** (por exemplo
 `assistant/assistant.gateway.ts`), porque services não importam integrações direto (ver
 `CLAUDE.md`) e é no gateway que moram os prompts. O módulo não precisa saber se está em `live` ou
-`fake`, nem qual provedor está por trás. O consumidor real é o `AssistantService`
-(`src/modules/assistant/assistant.service.ts`), que interpreta o texto livre do pedido
+`fake`, nem qual provedor está por trás. O consumidor real é o `AssistantGateway`
+(`src/modules/assistant/assistant.gateway.ts`), que interpreta o texto livre do pedido
 (`interpret`, ligado ao fluxo em `flow-tools.ts`) e devolve `null` em qualquer falha. O exemplo
 abaixo é ilustrativo e mais simples:
 

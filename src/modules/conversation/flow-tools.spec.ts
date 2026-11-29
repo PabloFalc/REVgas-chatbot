@@ -1,10 +1,10 @@
 import type { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
 import { RevgasUnknownOutcomeError } from 'src/core/erros/revgas/revgas.errors';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { AddressService } from '../address/address.service';
 import type { AiUsageRepository } from '../assistant/ai-usage.repository';
-import type { AssistantService } from '../assistant/assistant.service';
+import type { AssistantGateway } from '../assistant/assistant.gateway';
 import type { CatalogRepository } from '../catalog/catalog.repository';
 import { CpfTakenError, CustomerRejectedError } from '../customer/contracts/customer.types';
 import type { CustomerRepository } from '../customer/customer.repository';
@@ -35,6 +35,7 @@ function setup() {
     ]),
   };
   const orders = {
+    simulated: true,
     createSale: vi.fn(async () => 7),
     findRecentSale: vi.fn(async () => null),
     attemptStatus: vi.fn(async () => null),
@@ -70,7 +71,7 @@ function setup() {
     catalog as unknown as CatalogRepository,
     orders as unknown as OrderService,
     addresses as unknown as AddressService,
-    assistant as unknown as AssistantService,
+    assistant as unknown as AssistantGateway,
     conversations as unknown as ConversationRepository,
     handoff as unknown as HandoffService,
     knowledge as unknown as KnowledgeService,
@@ -523,19 +524,10 @@ it('identifica o custo de cada chamada de IA', async () => {
   }
 });
 
-const revgasEnv = {
-  REVGAS_MODE: env.REVGAS_MODE,
-  REVGAS_API_KEY: env.REVGAS_API_KEY,
-  REVGAS_ESTABLISHMENT_ID: env.REVGAS_ESTABLISHMENT_ID,
-};
-
 describe('FlowToolsService tentativa de venda', () => {
-  afterEach(() => {
-    Object.assign(env, revgasEnv);
-  });
-
-  const createSale = () => {
+  const createSale = (simulated = true) => {
     const ctx = setup();
+    ctx.orders.simulated = simulated;
     const tools = ctx.service.forPhone(PHONE, async () => undefined, CYCLE);
     return { ...ctx, tools };
   };
@@ -550,12 +542,9 @@ describe('FlowToolsService tentativa de venda', () => {
         ['hybrid', false],
       ] as const) {
         Object.assign(env, {
-          REVGAS_MODE: mode,
-          REVGAS_API_KEY: 'chave-de-teste',
-          REVGAS_ESTABLISHMENT_ID: 1,
           MVP_NOTICE: notice,
         });
-        const { tools } = createSale();
+        const { tools } = createSale(mode !== 'live');
         expect(tools.mvpNotice).toBe(notice);
         expect(tools.demo).toBe(mode !== 'live');
       }

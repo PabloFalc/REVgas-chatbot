@@ -1,12 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
-import { env } from 'src/config/env';
 import {
   RevgasError,
   type RevgasErrorKind,
   RevgasUnknownOutcomeError,
 } from 'src/core/erros/revgas/revgas.errors';
-import { resolveRevgasConfig } from 'src/integrations/revgas/shared/revgas.config';
 import { toCents } from 'src/utils/money';
 import type { MetricEvent } from '../metrics/contracts/metrics.types';
 import {
@@ -58,14 +56,16 @@ function errorName(error: unknown): string {
 
 @Injectable()
 export class OrderService {
-  private readonly isSimulated = resolveRevgasConfig(env).mode !== 'live';
-
   constructor(
     private readonly orders: OrderRepository,
     private readonly attempts: SaleAttemptsRepository,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(OrderService.name);
+  }
+
+  get simulated(): boolean {
+    return this.orders.simulated;
   }
 
   latestOrderStatus(customerId: number, now: Date): Promise<OrderStatus | null> {
@@ -88,7 +88,7 @@ export class OrderService {
         productCode: String(order.productId),
         paymentMethodCode: order.paymentType,
         customerSegment: segment,
-        isSimulated: this.isSimulated,
+        isSimulated: this.simulated,
       });
     } catch (error) {
       if (error instanceof SaleAttemptStoreError) {
@@ -118,7 +118,7 @@ export class OrderService {
         track({
           name: 'sale_outcome_unknown',
           reason: unknownReason(outcome.errorKind),
-          isSimulated: this.isSimulated,
+          isSimulated: this.simulated,
         });
       }
       await this.finishAttempt(cycleId, outcome);
@@ -144,7 +144,7 @@ export class OrderService {
     track({
       name: 'sale_outcome_unknown',
       reason: unknownReason('stale'),
-      isSimulated: this.isSimulated,
+      isSimulated: this.simulated,
     });
   }
 

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { RedisService } from 'src/infra/cache/redis.service';
+import { DAY_SECONDS } from 'src/utils/duration';
 import { errorName } from 'src/utils/error-name';
 import type { DeskContact, DeskThread, HandoffState } from './contracts/handoff.types';
 
@@ -10,10 +11,10 @@ export const CONTACT_PREFIX = 'handoff:contact';
 export const DESK_EVENT_PREFIX = 'handoff:desk-event';
 export const QUEUE_SNAPSHOT_PREFIX = 'metrics:queue-snapshot';
 
-const STATE_TTL_SECONDS = 604_800;
-const THREAD_TTL_SECONDS = 604_800;
-const CONTACT_TTL_SECONDS = 2_592_000;
-const DESK_EVENT_TTL_SECONDS = 86_400;
+const STATE_TTL_SECONDS = 7 * DAY_SECONDS;
+const THREAD_TTL_SECONDS = 7 * DAY_SECONDS;
+const CONTACT_TTL_SECONDS = 30 * DAY_SECONDS;
+const DESK_EVENT_TTL_SECONDS = DAY_SECONDS;
 
 @Injectable()
 export class HandoffRepository {

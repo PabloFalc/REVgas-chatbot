@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
-import { hideCpfs } from 'src/utils/cpf';
+import { HIDDEN_CPF, hideCpfs } from 'src/utils/cpf';
 import { maskPhone } from 'src/utils/mask';
 import type { DeskInbound, HandoffState } from './contracts/handoff.types';
 import { DeskGateway } from './desk.gateway';
@@ -19,8 +19,6 @@ export interface TurnRecord {
 }
 
 export type ActiveStateLoader = (phone: string) => Promise<HandoffState | null>;
-
-const HIDDEN_CPF = '[CPF ocultado]';
 
 const UNSUPPORTED_LABELS: Record<string, string> = {
   audio: 'áudio',
