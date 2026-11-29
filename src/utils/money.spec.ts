@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatMoney, parseMoney } from './money';
+import { formatMoney, parseMoney, toCents } from './money';
 
 describe('formatMoney', () => {
   it('formata em reais com espaço comum', () => {
@@ -33,5 +33,16 @@ describe('parseMoney', () => {
 
   it.each(['', 'abc', '-10', '0'])('recusa %s', text => {
     expect(parseMoney(text)).toBeNull();
+  });
+});
+
+describe('toCents', () => {
+  it.each([
+    [0.1 * 3, 30],
+    [115.5, 11550],
+    [19.99, 1999],
+    [100, 10000],
+  ])('toCents converte reais de duas casas sem erro de ponto flutuante (%s)', (reais, cents) => {
+    expect(toCents(reais)).toBe(cents);
   });
 });
