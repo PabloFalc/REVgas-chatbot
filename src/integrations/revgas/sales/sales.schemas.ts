@@ -37,6 +37,7 @@ export const RevgasSaleSchema = z.looseObject({
   delivered_at: z.string().nullish(),
   date: z.string().nullish(),
   created_at: z.string().nullish(),
+  competence: z.string().nullish(),
   location: z.string().nullish(),
   number: z.string().nullish(),
   neighborhood: z.string().nullish(),

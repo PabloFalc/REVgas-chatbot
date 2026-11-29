@@ -136,6 +136,42 @@ describe('OrderRepository', () => {
       });
     });
 
+    it('latestOrderStatus encontra venda sem created_at nem date', async () => {
+      const undated = (id: number, overrides: Partial<RevgasSale> = {}) =>
+        recent(id, { created_at: undefined, competence: '2026-10-21', ...overrides });
+      const { repository } = build([
+        undated(1, { competence: '2026-10-20' }),
+        undated(2, { status: 'CANCEL' }),
+        undated(3, { channel: 'DISK' }),
+        undated(4, { customer_id: 9 }),
+        undated(5, { deliverer_name: 'José' }),
+        undated(6, { competence: '2026-10-13' }),
+        undated(7, { competence: '2026-10-22' }),
+        undated(8, { competence: null }),
+      ]);
+      await expect(repository.latestOrderStatus(7, now)).resolves.toEqual({
+        saleId: 5,
+        status: 'OPEN',
+        delivererName: 'José',
+        deliveredAt: undefined,
+      });
+    });
+
+    it('venda sem timestamp no primeiro dia da janela entra pela competence', async () => {
+      const { repository } = build([
+        recent(1, { created_at: undefined, competence: '2026-10-14' }),
+      ]);
+      await expect(repository.latestOrderStatus(7, now)).resolves.toMatchObject({ saleId: 1 });
+    });
+
+    it('com created_at presente, ignora a competence na janela', async () => {
+      const { repository } = build([
+        recent(1, { created_at: '2026-10-01T12:00:00-03:00', competence: '2026-10-21' }),
+        recent(2, { created_at: '2026-10-22T12:00:00-03:00', competence: '2026-10-21' }),
+      ]);
+      await expect(repository.latestOrderStatus(7, now)).resolves.toBeNull();
+    });
+
     it('sem venda recente retorna null', async () => {
       await expect(
         build([recent(1, { status: 'CANCEL' })]).repository.latestOrderStatus(7, now),
@@ -264,6 +300,54 @@ describe('OrderRepository', () => {
       expect(await repository.findRecentSale(order, since)).toBe(22);
       const old = build([sale(23, 200, '2026-10-20T10:00:00-03:00')]);
       expect(await old.repository.findRecentSale(order, since)).toBeNull();
+    });
+
+    it('findRecentSale casa venda sem timestamp pelo dia de competência', async () => {
+      const { repository } = build([
+        { ...sale(30, 150, undefined), competence: '2026-10-21' },
+        { ...sale(31, 200, undefined), competence: '2026-10-21' },
+      ]);
+      expect(await repository.findRecentSale(order, since)).toBe(31);
+    });
+
+    it('findRecentSale não casa venda de outro dia sem timestamp', async () => {
+      const { repository } = build([
+        { ...sale(32, 200, undefined), competence: '2026-10-20' },
+        { ...sale(33, 200, null), competence: null },
+        { ...sale(34, 200, undefined), competence: 'lixo' },
+      ]);
+      expect(await repository.findRecentSale(order, since)).toBeNull();
+    });
+
+    it('sem timestamp, não casa venda do dia com outro produto', async () => {
+      const { repository } = build([
+        { ...sale(35, 200, undefined, [{ product_id: 4, quantity: 2 }]), competence: '2026-10-21' },
+      ]);
+      expect(await repository.findRecentSale(order, since)).toBeNull();
+    });
+
+    it('sem timestamp, casa competence do dia seguinte quando a tentativa virou a meia-noite', async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-10-22T03:05:00.000Z'));
+      const { repository } = build([{ ...sale(36, 200, undefined), competence: '2026-10-22' }]);
+      expect(await repository.findRecentSale(order, new Date('2026-10-22T02:59:50.000Z'))).toBe(36);
+    });
+
+    it('com created_at presente, mantém a tolerância de 60 s', async () => {
+      const old = build([
+        {
+          ...sale(37, 200, undefined, undefined, '2026-10-21T14:58:00.000Z'),
+          competence: '2026-10-21',
+        },
+      ]);
+      expect(await old.repository.findRecentSale(order, since)).toBeNull();
+      const inside = build([
+        {
+          ...sale(38, 200, undefined, undefined, '2026-10-21T14:59:30.000Z'),
+          competence: '2026-10-21',
+        },
+      ]);
+      expect(await inside.repository.findRecentSale(order, since)).toBe(38);
     });
 
     it('encontra uma venda na segunda página sem has_next', async () => {
