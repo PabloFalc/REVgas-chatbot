@@ -40,7 +40,7 @@ describe('HandoffService', () => {
     });
 
     it('mantém o handoff local quando Chatwoot falha', async () => {
-      const { service, client, states, threads, logger } = setup();
+      const { service, client, states, threads, warnings } = setup();
       vi.spyOn(client, 'createMessage').mockRejectedValueOnce(
         new ChatwootError('unavailable', 'Chatwoot fora do ar'),
       );
@@ -56,11 +56,11 @@ describe('HandoffService', () => {
         conversationId: conversation.id,
       });
       expect(threads.get(PHONE)).toEqual({ conversationId: conversation.id });
-      expect(logger.warn).toHaveBeenCalledWith(
-        expect.objectContaining({ component: 'handoff', error: 'unavailable' }),
-        expect.any(String),
-      );
-      expect(JSON.stringify(logger.warn.mock.calls)).not.toContain(PHONE);
+      expect(warnings).toContainEqual({
+        fields: expect.objectContaining({ component: 'handoff', error: 'unavailable' }),
+        message: expect.any(String),
+      });
+      expect(JSON.stringify(warnings)).not.toContain(PHONE);
       expect(
         (await service.requestHandoff({ phone: PHONE, reason: 'customer_request', summary: null }))
           .status,
@@ -86,7 +86,7 @@ describe('HandoffService', () => {
     });
 
     it('mantém o handoff na fila quando etiqueta e prioridade são recusadas', async () => {
-      const { service, client, states, logger } = setup();
+      const { service, client, states, warnings } = setup();
       vi.spyOn(client, 'setLabels').mockRejectedValueOnce(
         new ChatwootError('rejected', 'Etiqueta recusada', 422),
       );
@@ -102,11 +102,11 @@ describe('HandoffService', () => {
       const [conversation] = [...client.conversations.values()];
       expect(conversation.status).toBe('open');
       expect(states.get(PHONE)).toMatchObject({ status: 'queued', reason: 'emergency' });
-      expect(logger.warn).toHaveBeenCalledWith(
-        expect.objectContaining({ component: 'handoff', error: 'rejected' }),
-        expect.any(String),
-      );
-      expect(JSON.stringify(logger.warn.mock.calls)).not.toContain(PHONE);
+      expect(warnings).toContainEqual({
+        fields: expect.objectContaining({ component: 'handoff', error: 'rejected' }),
+        message: expect.any(String),
+      });
+      expect(JSON.stringify(warnings)).not.toContain(PHONE);
     });
 
     it('falha da etiqueta não impede a prioridade', async () => {
@@ -188,7 +188,7 @@ describe('HandoffService', () => {
     });
 
     it('emergência na fila com o Chatwoot fora avisa e ainda devolve alreadyQueued', async () => {
-      const { service, client, logger } = setup();
+      const { service, client, warnings } = setup();
       await service.requestHandoff({ phone: PHONE, reason: 'customer_request', summary: null });
       client.failNext();
       const outcome = await service.requestHandoff({
@@ -197,11 +197,11 @@ describe('HandoffService', () => {
         summary: null,
       });
       expect(outcome.status).toBe('alreadyQueued');
-      expect(logger.warn).toHaveBeenCalledWith(
-        expect.objectContaining({ component: 'handoff', error: 'unavailable' }),
-        expect.any(String),
-      );
-      expect(JSON.stringify(logger.warn.mock.calls)).not.toContain(PHONE);
+      expect(warnings).toContainEqual({
+        fields: expect.objectContaining({ component: 'handoff', error: 'unavailable' }),
+        message: expect.any(String),
+      });
+      expect(JSON.stringify(warnings)).not.toContain(PHONE);
     });
 
     it('estado active devolve active', async () => {
@@ -266,7 +266,7 @@ describe('HandoffService', () => {
     });
 
     it('falha do Chatwoot devolve unavailable e não salva estado', async () => {
-      const { service, client, states, logger } = setup();
+      const { service, client, states, warnings } = setup();
       client.failNext();
       const outcome = await service.requestHandoff({
         phone: PHONE,
@@ -275,11 +275,11 @@ describe('HandoffService', () => {
       });
       expect(outcome.status).toBe('unavailable');
       expect(states.size).toBe(0);
-      expect(logger.warn).toHaveBeenCalledWith(
-        expect.objectContaining({ component: 'handoff', error: 'unavailable' }),
-        expect.any(String),
-      );
-      expect(JSON.stringify(logger.warn.mock.calls)).not.toContain(PHONE);
+      expect(warnings).toContainEqual({
+        fields: expect.objectContaining({ component: 'handoff', error: 'unavailable' }),
+        message: expect.any(String),
+      });
+      expect(JSON.stringify(warnings)).not.toContain(PHONE);
     });
 
     it('desligado devolve unavailable', async () => {
@@ -371,7 +371,7 @@ describe('HandoffService', () => {
     });
 
     it('calcula duração da fila ao assumir', async () => {
-      const { service, states, events, advance } = setup();
+      const { service, states, recorded, advance } = setup();
       await service.requestHandoff({
         phone: PHONE,
         reason: 'customer_request',
@@ -390,21 +390,23 @@ describe('HandoffService', () => {
         handoffId: queued.handoffId,
         cycleId: CYCLE_ID,
       });
-      expect(events.record).toHaveBeenCalledExactlyOnceWith({
-        name: 'handoff_assumed',
-        cycleId: CYCLE_ID,
-        handoffId: queued.handoffId,
-        durationMs: 90_000,
-      });
+      expect(recorded).toEqual([
+        {
+          name: 'handoff_assumed',
+          cycleId: CYCLE_ID,
+          handoffId: queued.handoffId,
+          durationMs: 90_000,
+        },
+      ]);
       advance(120_000);
       await service.markAgentMessage(PHONE, queued.conversationId);
       expect(states.get(PHONE)?.assumedAt).toBe(assumedAt);
       expect(states.get(PHONE)?.lastAgentAt).toBe(new Date(NOW.getTime() + 210_000).toISOString());
-      expect(events.record).toHaveBeenCalledOnce();
+      expect(recorded).toHaveLength(1);
     });
 
     it('estado antigo só com since usa since como início da fila', async () => {
-      const { service, states, events } = setup();
+      const { service, states, recorded } = setup();
       states.set(PHONE, {
         status: 'queued',
         conversationId: 7,
@@ -412,23 +414,25 @@ describe('HandoffService', () => {
         since: minutesAgo(5),
       });
       await service.markAgentMessage(PHONE, 7);
-      expect(events.record).toHaveBeenCalledExactlyOnceWith({
-        name: 'handoff_assumed',
-        cycleId: undefined,
-        handoffId: expect.stringMatching(UUID),
-        durationMs: 300_000,
-      });
+      expect(recorded).toEqual([
+        {
+          name: 'handoff_assumed',
+          cycleId: undefined,
+          handoffId: expect.stringMatching(UUID),
+          durationMs: 300_000,
+        },
+      ]);
     });
 
     it('sem estado ignora a mensagem do agente e não grava nada', async () => {
-      const { service, states, threads, events } = setup();
+      const { service, states, threads, recorded } = setup();
       await expect(service.markAgentMessage(PHONE, 42)).resolves.toEqual({
         accepted: false,
         becameActive: false,
       });
       expect(states.size).toBe(0);
       expect(threads.size).toBe(0);
-      expect(events.record).not.toHaveBeenCalled();
+      expect(recorded).toEqual([]);
       expect(await service.routeFor(PHONE)).toBe('bot');
     });
 
@@ -443,7 +447,7 @@ describe('HandoffService', () => {
     });
 
     it('ignora mensagem de agente em conversa diferente da do handoff', async () => {
-      const { service, states, threads, events } = setup();
+      const { service, states, threads, recorded } = setup();
       await service.requestHandoff({ phone: PHONE, reason: 'customer_request', summary: null });
       const queued = states.get(PHONE) as HandoffState;
       const other = queued.conversationId + 100;
@@ -454,7 +458,7 @@ describe('HandoffService', () => {
       });
       expect(states.get(PHONE)).toEqual(queued);
       expect(threads.get(PHONE)).toEqual({ conversationId: queued.conversationId });
-      expect(events.record).not.toHaveBeenCalled();
+      expect(recorded).toEqual([]);
 
       await service.markAgentMessage(PHONE, queued.conversationId);
       const active = states.get(PHONE) as HandoffState;
@@ -551,7 +555,7 @@ describe('HandoffService', () => {
     });
 
     it('registra a expiração e limpa o estado mesmo com o Chatwoot indisponível', async () => {
-      const { service, client, states, threads, events } = await expiredSetup({
+      const { service, client, states, threads, recorded, onEventRecorded } = await expiredSetup({
         status: 'queued',
         reason: 'customer_request',
         since: minutesAgo(72 * 60 + 1),
@@ -560,19 +564,19 @@ describe('HandoffService', () => {
         cycleId: CYCLE_ID,
       });
       let stateAtEmit: HandoffState | undefined;
-      events.record.mockImplementation(() => {
+      onEventRecorded(() => {
         stateAtEmit = states.get(PHONE);
       });
       client.failNext();
       expect(await service.routeFor(PHONE)).toBe('bot');
-      expect(events.record).toHaveBeenCalledTimes(2);
-      expect(events.record).toHaveBeenNthCalledWith(1, {
+      expect(recorded).toHaveLength(2);
+      expect(recorded[0]).toEqual({
         name: 'handoff_expired',
         cycleId: CYCLE_ID,
         handoffId: CYCLE_ID,
         durationMs: (72 * 60 + 1) * 60_000,
       });
-      expect(events.record).toHaveBeenNthCalledWith(2, {
+      expect(recorded[1]).toEqual({
         name: 'conversation_resolved',
         cycleId: CYCLE_ID,
         outcome: 'handoff_expired',
@@ -651,7 +655,7 @@ describe('HandoffService', () => {
 
   describe('endFromDesk', () => {
     it('calcula duração do atendimento ao resolver', async () => {
-      const { service, states, events, advance } = setup();
+      const { service, states, recorded, advance, onEventRecorded } = setup();
       await service.requestHandoff({
         phone: PHONE,
         reason: 'customer_request',
@@ -663,22 +667,22 @@ describe('HandoffService', () => {
       await service.markAgentMessage(PHONE, queued.conversationId);
       advance(600_000);
       let stateAtEmit: HandoffState | undefined;
-      events.record.mockImplementation(() => {
+      onEventRecorded(() => {
         stateAtEmit = states.get(PHONE);
       });
 
       await expect(service.endFromDesk(PHONE, queued.conversationId + 1)).resolves.toBe(false);
-      expect(events.record).toHaveBeenCalledOnce();
+      expect(recorded).toHaveLength(1);
       expect(states.has(PHONE)).toBe(true);
 
       await service.endFromDesk(PHONE, queued.conversationId);
-      expect(events.record).toHaveBeenCalledWith({
+      expect(recorded).toContainEqual({
         name: 'handoff_resolved',
         cycleId: CYCLE_ID,
         handoffId: queued.handoffId,
         durationMs: 600_000,
       });
-      expect(events.record).toHaveBeenLastCalledWith({
+      expect(recorded.at(-1)).toEqual({
         name: 'conversation_resolved',
         cycleId: CYCLE_ID,
         outcome: 'human_resolved',
@@ -688,11 +692,11 @@ describe('HandoffService', () => {
     });
 
     it('resolver conversa ainda na fila limpa o estado sem evento de atendimento', async () => {
-      const { service, states, events } = setup();
+      const { service, states, recorded } = setup();
       await service.requestHandoff({ phone: PHONE, reason: 'customer_request', summary: null });
       await service.endFromDesk(PHONE, (states.get(PHONE) as HandoffState).conversationId);
       expect(states.has(PHONE)).toBe(false);
-      expect(events.record).not.toHaveBeenCalled();
+      expect(recorded).toEqual([]);
     });
 
     it('id antigo não apaga o estado atual; id certo apaga', async () => {
@@ -738,7 +742,7 @@ describe('HandoffService', () => {
 
   describe('conversation_resolved', () => {
     it('resolver a conversa ativa emite o desfecho human_resolved uma vez', async () => {
-      const { service, states, events } = setup();
+      const { service, states, recorded } = setup();
       await service.requestHandoff({
         phone: PHONE,
         reason: 'customer_request',
@@ -747,17 +751,17 @@ describe('HandoffService', () => {
       });
       const { conversationId } = states.get(PHONE) as HandoffState;
       await service.endFromDesk(PHONE, conversationId);
-      const resolved = events.record.mock.calls.filter(([e]) => e.name === 'conversation_resolved');
+      const resolved = recorded.filter(event => event.name === 'conversation_resolved');
       expect(resolved).toEqual([
-        [{ name: 'conversation_resolved', cycleId: CYCLE_ID, outcome: 'human_resolved' }],
+        { name: 'conversation_resolved', cycleId: CYCLE_ID, outcome: 'human_resolved' },
       ]);
     });
 
     it('sem cycleId no estado não emite conversation_resolved', async () => {
-      const { service, states, events } = setup();
+      const { service, states, recorded } = setup();
       await service.requestHandoff({ phone: PHONE, reason: 'customer_request', summary: null });
       await service.endFromDesk(PHONE, (states.get(PHONE) as HandoffState).conversationId);
-      expect(events.record).not.toHaveBeenCalledWith(
+      expect(recorded).not.toContainEqual(
         expect.objectContaining({ name: 'conversation_resolved' }),
       );
     });
@@ -765,7 +769,7 @@ describe('HandoffService', () => {
 
   describe('privacidade dos eventos', () => {
     it('não envia evento com telefone, CPF ou conteúdo da mensagem', async () => {
-      const { mirror, service, states, events, advance } = setup();
+      const { mirror, service, states, recorded, advance } = setup();
       await service.requestHandoff({
         phone: PHONE,
         reason: 'identity_failure',
@@ -790,15 +794,15 @@ describe('HandoffService', () => {
       advance(1000);
       await service.endFromDesk(PHONE, conversationId);
 
-      expect(events.record).toHaveBeenCalledTimes(3);
+      expect(recorded).toHaveLength(3);
       const allowed = [
         ['cycleId', 'durationMs', 'handoffId', 'name'],
         ['cycleId', 'name', 'outcome'],
       ];
-      for (const [event] of events.record.mock.calls) {
+      for (const event of recorded) {
         expect(allowed).toContainEqual(Object.keys(event).sort());
       }
-      const sent = JSON.stringify(events.record.mock.calls);
+      const sent = JSON.stringify(recorded);
       expect(sent).not.toContain(PHONE);
       expect(sent).not.toMatch(CPF_DIGITS);
       expect(sent).not.toContain('meu cpf');
@@ -833,7 +837,7 @@ describe('HandoffService', () => {
     });
 
     it('flagEmergency aplica prioridade urgente e tolera falha da API', async () => {
-      const { service, client, states, logger } = setup();
+      const { service, client, states, warnings } = setup();
       const { id } = await client.createConversation({
         contactId: 1,
         sourceId: 's',
@@ -867,9 +871,9 @@ describe('HandoffService', () => {
       );
       await expect(failing.service.flagEmergency(PHONE)).resolves.toBeUndefined();
       expect(failing.client.conversations.get(created.id)?.messages).toHaveLength(1);
-      expect(failing.logger.warn).toHaveBeenCalledOnce();
-      expect(JSON.stringify(failing.logger.warn.mock.calls)).not.toContain(PHONE);
-      expect(logger.warn).not.toHaveBeenCalled();
+      expect(failing.warnings).toHaveLength(1);
+      expect(JSON.stringify(failing.warnings)).not.toContain(PHONE);
+      expect(warnings).toEqual([]);
     });
 
     it('sem handoff ou com o desk desativado não faz nada', async () => {
@@ -888,7 +892,7 @@ describe('HandoffService', () => {
     });
 
     it('falha do Chatwoot avisa sem o telefone e não lança', async () => {
-      const { service, client, states, logger } = setup();
+      const { service, client, states, warnings } = setup();
       const { id } = await client.createConversation({
         contactId: 1,
         sourceId: 's',
@@ -903,8 +907,8 @@ describe('HandoffService', () => {
       });
       client.failNext();
       await expect(service.flagEmergency(PHONE)).resolves.toBeUndefined();
-      expect(logger.warn).toHaveBeenCalledOnce();
-      expect(JSON.stringify(logger.warn.mock.calls)).not.toContain(PHONE);
+      expect(warnings).toHaveLength(1);
+      expect(JSON.stringify(warnings)).not.toContain(PHONE);
     });
   });
 
@@ -1033,7 +1037,7 @@ describe('HandoffService', () => {
     });
 
     it('falha ao limpar o estado da conversa apagada é logada sem mudar o retorno', async () => {
-      const { service, client, states, repo, logger } = setup();
+      const { service, client, states, repo, warnings } = setup();
       const { id } = await client.createConversation({
         contactId: 1,
         sourceId: 's',
@@ -1050,10 +1054,10 @@ describe('HandoffService', () => {
 
       await expect(service.notePendingSale(PHONE, 7)).resolves.toBe(false);
 
-      expect(logger.warn).toHaveBeenCalledWith(
-        expect.objectContaining({ component: 'handoff', error: 'TypeError' }),
-        'Falha ao limpar o estado do Chatwoot de uma conversa removida',
-      );
+      expect(warnings).toContainEqual({
+        fields: expect.objectContaining({ component: 'handoff', error: 'TypeError' }),
+        message: 'Falha ao limpar o estado do Chatwoot de uma conversa removida',
+      });
     });
   });
 });
@@ -1081,7 +1085,7 @@ describe('HandoffService fila: sair e voltar ao bot', () => {
   }
 
   it('sai da fila: nota privada, conversa resolvida, estado e thread limpos, evento próprio', async () => {
-    const { service, client, states, threads, events, id } = await queuedSetup();
+    const { service, client, states, threads, recorded, id } = await queuedSetup();
 
     expect(await service.leaveQueue(PHONE)).toBe('left');
 
@@ -1090,42 +1094,44 @@ describe('HandoffService fila: sair e voltar ao bot', () => {
     expect(conversation?.status).toBe('resolved');
     expect(states.size).toBe(0);
     expect(threads.size).toBe(0);
-    expect(events.record).toHaveBeenCalledExactlyOnceWith({
-      name: 'handoff_left',
-      cycleId: CYCLE_ID,
-      handoffId: CYCLE_ID,
-      durationMs: 30 * 60_000,
-    });
+    expect(recorded).toEqual([
+      {
+        name: 'handoff_left',
+        cycleId: CYCLE_ID,
+        handoffId: CYCLE_ID,
+        durationMs: 30 * 60_000,
+      },
+    ]);
   });
 
   it('com o Chatwoot fora, o cliente sai mesmo assim e a falha vai para o log', async () => {
-    const { service, client, states, threads, logger } = await queuedSetup();
+    const { service, client, states, threads, warnings } = await queuedSetup();
     client.failNext();
 
     expect(await service.leaveQueue(PHONE)).toBe('left');
 
     expect(states.size).toBe(0);
     expect(threads.size).toBe(0);
-    expect(logger.warn).toHaveBeenCalledWith(
-      expect.objectContaining({ component: 'handoff' }),
-      'Falha ao resolver o ticket de quem saiu da fila',
-    );
+    expect(warnings).toContainEqual({
+      fields: expect.objectContaining({ component: 'handoff' }),
+      message: 'Falha ao resolver o ticket de quem saiu da fila',
+    });
   });
 
   it('atendente já assumiu: não sai e não mexe no ticket', async () => {
-    const { service, client, states, events, id } = await queuedSetup('agent', 'active');
+    const { service, client, states, recorded, id } = await queuedSetup('agent', 'active');
 
     expect(await service.leaveQueue(PHONE)).toBe('not_queued');
 
     expect(states.get(PHONE)?.status).toBe('active');
     expect(client.conversations.get(id)?.status).toBe('open');
-    expect(events.record).not.toHaveBeenCalled();
+    expect(recorded).toEqual([]);
   });
 
   it('sem estado não faz nada', async () => {
-    const { service, events } = setup();
+    const { service, recorded } = setup();
     expect(await service.leaveQueue(PHONE)).toBe('not_queued');
-    expect(events.record).not.toHaveBeenCalled();
+    expect(recorded).toEqual([]);
   });
 
   it.each([
@@ -1135,14 +1141,14 @@ describe('HandoffService fila: sair e voltar ao bot', () => {
     'sale_rejected',
     'identity_failure',
   ] as const)('motivo %s segue na fila para um atendente ver', async reason => {
-    const { service, client, states, events, id } = await queuedSetup(reason);
+    const { service, client, states, recorded, id } = await queuedSetup(reason);
 
     expect(await service.leaveQueue(PHONE)).toBe('kept');
     expect(await service.canLeaveQueue(PHONE)).toBe(false);
 
     expect(states.get(PHONE)?.status).toBe('queued');
     expect(client.conversations.get(id)?.status).toBe('open');
-    expect(events.record).not.toHaveBeenCalled();
+    expect(recorded).toEqual([]);
   });
 
   it.each(['customer_request', 'quantity_limit', 'sale_failed'] as const)(
@@ -1172,12 +1178,12 @@ describe('HandoffService fila: sair e voltar ao bot', () => {
   });
 
   it('falha ao limpar o estado não conta saída da fila', async () => {
-    const { service, repo, events } = await queuedSetup();
+    const { service, repo, recorded } = await queuedSetup();
     vi.spyOn(repo, 'clearState').mockRejectedValueOnce(new Error('redis fora'));
 
     await expect(service.leaveQueue(PHONE)).rejects.toThrow('redis fora');
 
-    expect(events.record).not.toHaveBeenCalled();
+    expect(recorded).toEqual([]);
   });
 
   it('handoff expirado não conta como fila', async () => {

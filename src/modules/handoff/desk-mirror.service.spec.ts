@@ -20,7 +20,7 @@ describe('DeskMirrorService', () => {
   });
 
   it('retryIfGone limpa o cache e repete uma vez quando a conversa sumiu', async () => {
-    const { mirror, threads, logger } = setup();
+    const { mirror, threads, warnings } = setup();
     threads.set(PHONE, { conversationId: 99 });
     const run = vi
       .fn<() => Promise<string>>()
@@ -29,7 +29,7 @@ describe('DeskMirrorService', () => {
     await expect(mirror.retryIfGone(PHONE, run)).resolves.toBe('ok');
     expect(run).toHaveBeenCalledTimes(2);
     expect(threads.has(PHONE)).toBe(false);
-    expect(JSON.stringify(logger.warn.mock.calls)).not.toContain(PHONE);
+    expect(JSON.stringify(warnings)).not.toContain(PHONE);
   });
 
   it('retryIfGone repassa erros que não são conversa apagada', async () => {
@@ -112,10 +112,10 @@ describe('DeskMirrorService', () => {
     });
 
     it('falha do Chatwoot não lança', async () => {
-      const { mirror, client, logger } = setup();
+      const { mirror, client, warnings } = setup();
       client.failNext();
       await expect(mirror.recordTurn(turn())).resolves.toBeUndefined();
-      expect(logger.warn).toHaveBeenCalled();
+      expect(warnings).not.toEqual([]);
     });
 
     it('desligado não faz nada', async () => {
@@ -216,7 +216,7 @@ describe('DeskMirrorService', () => {
 
   describe('conversa apagada no Chatwoot', () => {
     it('recordTurn abre outra conversa e espelha nela', async () => {
-      const { mirror, client, threads, logger } = setup();
+      const { mirror, client, threads, warnings } = setup();
       await mirror.recordTurn(turn());
       const old = threads.get(PHONE)?.conversationId as number;
       client.conversations.delete(old);
@@ -230,10 +230,10 @@ describe('DeskMirrorService', () => {
         'de novo',
         'Olá!',
       ]);
-      expect(logger.warn).toHaveBeenCalledWith(
-        expect.objectContaining({ error: 'not_found' }),
-        'Conversa não existe mais no Chatwoot; abrindo outra',
-      );
+      expect(warnings).toContainEqual({
+        fields: expect.objectContaining({ error: 'not_found' }),
+        message: 'Conversa não existe mais no Chatwoot; abrindo outra',
+      });
     });
 
     it('recordTurn descarta a fila que apontava para a conversa apagada', async () => {
