@@ -6,6 +6,7 @@ import {
   type RevgasClient,
 } from 'src/integrations/revgas/revgas.client';
 import { PAGE_SIZE } from 'src/integrations/revgas/shared/pagination';
+import { DAY_MS } from 'src/utils/duration';
 import { parseBrasiliaTimestamp } from 'src/utils/parse-brasilia-timestamp';
 import { type OrderStatus, type SaleOrder, SaleRejectedError } from './contracts/order.types';
 
@@ -14,6 +15,7 @@ const ORIGIN = 'INTEGRATION';
 const OPTION = 'NORMAL';
 const MAX_RECENT_SALE_PAGES = 5;
 const TOLERANCE_MS = 60_000;
+const RECENT_ORDER_WINDOW_MS = 7 * DAY_MS;
 const SAO_PAULO_DATE = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'America/Sao_Paulo',
   year: 'numeric',
@@ -62,7 +64,7 @@ export class OrderRepository {
   }
 
   async latestOrderStatus(customerId: number, now: Date): Promise<OrderStatus | null> {
-    const since = new Date(now.getTime() - 7 * 24 * 60 * 60_000);
+    const since = new Date(now.getTime() - RECENT_ORDER_WINDOW_MS);
     const result = await this.revgas.sales.list({
       customer_id: customerId,
       channel: CHANNEL,

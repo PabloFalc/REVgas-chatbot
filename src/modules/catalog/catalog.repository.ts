@@ -6,6 +6,7 @@ import type { RevgasDeal } from 'src/integrations/revgas/deals/deals.schemas';
 import type { RevgasEstablishment } from 'src/integrations/revgas/establishments/establishments.schemas';
 import type { RevgasProduct } from 'src/integrations/revgas/products/products.schemas';
 import { REVGAS_CLIENT, type RevgasClient } from 'src/integrations/revgas/revgas.client';
+import { DAY_SECONDS } from 'src/utils/duration';
 import { errorName } from 'src/utils/error-name';
 import type {
   BasePrice,
@@ -19,7 +20,7 @@ import { OFFERED_PAYMENT_TYPES, paymentLabel } from './payment-labels';
 import { pickDeal } from './price';
 
 const CACHE_PREFIX = 'catalog';
-export const CACHE_TTL_SECONDS = 24 * 60 * 60;
+export const CACHE_TTL_SECONDS = DAY_SECONDS;
 const PRODUCTS_PAGE_SIZE = 100;
 
 interface CatalogData {
