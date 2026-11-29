@@ -3,7 +3,7 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { ChatwootError } from 'src/core/erros/chatwoot/chatwoot.errors';
 import { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
-import { hideCpfs } from 'src/utils/cpf';
+import { HIDDEN_CPF, hideCpfs } from 'src/utils/cpf';
 import { maskPhone } from 'src/utils/mask';
 import { isOpenAt, nextOpening, type ServiceWindow } from 'src/utils/service-hours';
 import type {
@@ -46,7 +46,6 @@ export interface TurnRecord {
 const HOUR_MS = 3_600_000;
 const ACTIVE_EXPIRY_MS = 24 * HOUR_MS;
 const QUEUED_EXPIRY_MS = 72 * HOUR_MS;
-const HIDDEN_CPF = '[CPF ocultado]';
 
 const UNSUPPORTED_LABELS: Record<string, string> = {
   audio: 'áudio',
