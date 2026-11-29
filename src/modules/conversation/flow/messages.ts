@@ -245,6 +245,8 @@ export const msg = {
     'Estou com instabilidade para registrar pedidos agora. Seu pedido não foi enviado. Tente confirmar de novo em alguns minutos.',
   saleUncertain:
     'Não consegui confirmar se seu pedido foi registrado. Para não duplicar, não vou enviar de novo. Chamei um atendente para conferir com a revenda.',
+  saleUncertainNoAgent:
+    'Não consegui confirmar se seu pedido foi registrado. Para não duplicar, não refaça o pedido por aqui.',
   priceChanged: 'O preço mudou desde o resumo. Confira os valores atualizados antes de confirmar.',
   retry: 'Tentar de novo',
   saleInProgress: 'Estou registrando seu pedido, só um instante.',

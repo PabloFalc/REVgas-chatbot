@@ -274,6 +274,56 @@ describe('askAddressField', () => {
     ]);
   });
 
+  it('número com pergunta: tocar em "É uma dúvida" responde e segue para a confirmação sem pedir o número', async () => {
+    const tools = createFakeTools({
+      answerQuestion: async question => {
+        tools.calls.push({ name: 'answerQuestion', args: [question] });
+        return { kind: 'answered', text: 'Entregamos todos os dias.' } as KnowledgeAnswer;
+      },
+    });
+    const asked = await handlers.askAddressField?.(base, say('10, quando vocês entregam?'), tools);
+    const result = await handlers.askAddressField?.(
+      asked?.state as OrderState,
+      pick('ambiguous:question'),
+      tools,
+    );
+    expect(tools.calls).toContainEqual({
+      name: 'answerQuestion',
+      args: ['quero saber quando vocês entregam?'.replace('quero saber ', '')],
+    });
+    expect(result?.replies[0]).toMatchObject({
+      type: 'buttons',
+      body: 'Entregamos todos os dias.',
+    });
+    expect(result?.state?.draftAddress?.number).toBe('10');
+    expect(result?.state?.ambiguousText).toBeUndefined();
+    const resumed = await asks.askAddressField?.(
+      { ...(result?.state as OrderState), questionModeSince: undefined },
+      tools,
+    );
+    expect(resumed?.state?.step).toBe('confirmAddress');
+  });
+
+  it('número com complemento ambíguo: tocar em "É o endereço" grava o complemento', async () => {
+    const asked = await handlers.askAddressField?.(
+      base,
+      say('10 ao lado da farmácia?'),
+      createFakeTools(),
+    );
+    expect(asked?.state?.ambiguousText).toBe('ao lado da farmácia?');
+    const result = await handlers.askAddressField?.(
+      asked?.state as OrderState,
+      pick('ambiguous:address'),
+      createFakeTools(),
+    );
+    expect(result?.state?.step).toBe('confirmAddress');
+    expect(result?.state?.draftAddress).toMatchObject({
+      number: '10',
+      complement: 'ao lado da farmácia?',
+    });
+    expect(result?.state?.ambiguousText).toBeUndefined();
+  });
+
   it('número com pergunta fixa responde direto sem gravar a pergunta', async () => {
     const result = await handlers.askAddressField?.(
       base,

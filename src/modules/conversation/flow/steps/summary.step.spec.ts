@@ -895,21 +895,26 @@ describe('creatingSale', () => {
   });
 
   it('incerto sem atendente disponível ou fora do horário avisa como falar com a revenda', async () => {
-    const outcomes = [
-      [
-        { status: 'unavailable', open: true, nextOpening: null },
-        text(msg.talkToStore('86999990000')),
-      ],
-      [{ status: 'queued', open: false, nextOpening: null }, text(msg.handoffClosed(null))],
-    ] as const;
-    for (const [outcome, extra] of outcomes) {
-      const tools = createFakeTools({
-        saleAttemptStatus: async () => 'uncertain',
-        requestHandoff: async () => outcome,
-      });
-      const result = await handlers.creatingSale?.(state, pick('x:y'), tools);
-      expect(result).toEqual({ state, replies: [text(msg.saleUncertain), extra] });
-    }
+    const unavailable = createFakeTools({
+      saleAttemptStatus: async () => 'uncertain',
+      requestHandoff: async () => ({ status: 'unavailable', open: true, nextOpening: null }),
+    });
+    const noAgent = await handlers.creatingSale?.(state, pick('x:y'), unavailable);
+    expect(noAgent).toEqual({
+      state,
+      replies: [text(msg.saleUncertainNoAgent), text(msg.talkToStore('86999990000'))],
+    });
+    expect(msg.saleUncertainNoAgent).not.toContain('atendente');
+
+    const closed = createFakeTools({
+      saleAttemptStatus: async () => 'uncertain',
+      requestHandoff: async () => ({ status: 'queued', open: false, nextOpening: null }),
+    });
+    const result = await handlers.creatingSale?.(state, pick('x:y'), closed);
+    expect(result).toEqual({
+      state,
+      replies: [text(msg.saleUncertain), text(msg.handoffClosed(null))],
+    });
   });
 
   it('leitura do estado com falha bloqueia a venda e chama atendente', async () => {

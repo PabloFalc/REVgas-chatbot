@@ -123,8 +123,13 @@ async function saleUncertain(state: OrderState, tools: FlowTools): Promise<StepR
     reason: 'sale_uncertain',
     summary: uncertainSummary(creating),
   });
+  if (outcome.status === 'unavailable') {
+    return {
+      state: creating,
+      replies: [text(msg.saleUncertainNoAgent), text(msg.talkToStore(tools.storePhone))],
+    };
+  }
   const replies = [text(msg.saleUncertain)];
-  if (outcome.status === 'unavailable') replies.push(text(msg.talkToStore(tools.storePhone)));
   if (outcome.status === 'queued' && !outcome.open) {
     replies.push(text(msg.handoffClosed(outcome.nextOpening)));
   }
