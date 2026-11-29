@@ -309,8 +309,16 @@ const handleAskAddressField: HandleFn = async (state, input, tools) => {
   const draft = state.draftAddress ?? {};
   const field = state.missingField ?? missingFieldOf(draft);
   const current = withoutQuestionMode(state);
-  if (!field) return confirmAddress(current, tools);
   const choice = choiceOf(input, 'ambiguous');
+  if (!field) {
+    if (choice === 'question')
+      return answerStoredQuestion(state, tools, next => confirmAddress(next, tools));
+    if (choice === 'address' && state.ambiguousText) {
+      const complement = [draft.complement, state.ambiguousText].filter(Boolean).join(', ');
+      return confirmAddress({ ...current, draftAddress: { ...draft, complement } }, tools);
+    }
+    return confirmAddress(current, tools);
+  }
   if (choice === 'question')
     return answerStoredQuestion(state, tools, next => askField(next, field));
   const raw = choice === 'address' ? (state.ambiguousText ?? null) : textOf(input);
