@@ -389,7 +389,8 @@ function wantsToFixData(state: OrderState, input: FlowInput, raw: string | null)
 const handleConfirmAddress: HandleFn = async (state, input, tools) => {
   const raw = textOf(input);
   if (wantsToFixData(state, input, raw)) {
-    return { state: { ...state, step: 'askName', customer: {} }, replies: [text(msg.askName)] };
+    const { registerPending: _pending, ...rest } = state;
+    return { state: { ...rest, step: 'askName', customer: {} }, replies: [text(msg.askName)] };
   }
   const choice = choiceOf(input, 'address');
   if (choice === 'retype') return askNewAddress(withoutDraft(state), tools);
