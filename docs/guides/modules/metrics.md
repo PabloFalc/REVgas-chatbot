@@ -33,7 +33,7 @@ A tabela não recebe telefone, nome, CPF, endereço, mensagens, identificadores 
 | `identity_check` | `verified`, `failed` ou `owner_changed` na confirmação do CPF completo; sem id de cliente nem CPF |
 | `conversation_resolved` | Desfecho único do ciclo, em `outcome`: `registered` (venda criada, direta ou recuperada), `cancelled` (pedido cancelado), `human_resolved` (atendente resolveu a conversa no Chatwoot) ou `handoff_expired` (handoff expirou sem resolução). Só sai quando o estado tem `cycle_id`. Abandono não gera evento: é derivado por query |
 | `handoff_queue_snapshot` | Fotografia periódica da fila: `amount` com a quantidade de handoffs em `queued` (inclusive 0) e `duration_ms` com a idade do mais antigo, ausente com fila vazia |
-| `sale_outcome_unknown` | Venda de resultado incerto: `timeout`, `server_error`, `invalid_response` ou `other`. Também sai com `other` para cada tentativa `pending` que a varredura marca como `uncertain` 60 s depois do boot |
+| `sale_outcome_unknown` | Venda de resultado incerto: `timeout`, `server_error`, `invalid_response` ou `other`. Também sai com `other` para cada tentativa `pending` com 60 s ou mais marcada como `uncertain`: pela varredura 60 s depois do boot (`error_kind='restart'`), pela varredura a cada 5 min (`stale`) ou pela próxima mensagem do cliente no ciclo (`stale`) |
 
 `SaleRejectedError` não carrega `kind`: recebe razão `unexpected` e outcome `rejected`. Um `blocked_hit` usa o limiar de três tentativas, pois o estado de bloqueio guarda apenas sua existência. `ai_call` mede unidades do limite local, sem tokens ou custo financeiro.
 

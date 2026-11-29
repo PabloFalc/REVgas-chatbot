@@ -158,6 +158,7 @@ export interface FlowTools {
   latestOrderStatus(customerId: number, now: Date): Promise<OrderStatus | null>;
   createSale(order: SaleOrder, attempt: { segment: CustomerSegment }): Promise<number>;
   saleAttemptStatus(): Promise<SaleAttemptStatus | null>;
+  markAttemptStale(): Promise<void>;
   findRecentSale(order: SaleOrder, since: Date): Promise<number | null>;
   checkpoint(state: OrderState): Promise<void>;
   requestHandoff(request: HandoffRequest): Promise<HandoffOutcome>;
