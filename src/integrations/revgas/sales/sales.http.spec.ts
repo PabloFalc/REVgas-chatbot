@@ -50,6 +50,14 @@ describe('SalesHttp', () => {
     expect(url.searchParams.get('customer_id')).toBe('5');
   });
 
+  it('list devolve lista vazia quando a API omite data', async () => {
+    const { http } = setupHttp([
+      { body: { pagination: pagination({ count: 0, total_count: 0 }) } },
+    ]);
+    const page = await new SalesHttp(http, 7).list({ customer_id: 5 });
+    expect(page.data).toEqual([]);
+  });
+
   it('list traduz status WARNING para WARN na query', async () => {
     const { http, call } = setupHttp([{ body: { data: [], pagination: pagination() } }]);
     await new SalesHttp(http, 7).list({ status: 'WARNING' });
