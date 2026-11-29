@@ -127,6 +127,14 @@ retry. Quem chama deve:
 2. Conferir com `sales.list` (filtrando por `customer_id`, `from`/`to`) se a venda foi criada.
 3. Só então reenviar (se não existir) ou seguir com a venda encontrada.
 
+O schema `Sale` do contrato não tem `created_at` nem `date`; a data documentada é `competence`
+(só o dia). A consulta de pedido (`latestOrderStatus`) e a reconciliação (`findRecentSale`) usam
+`created_at ?? date` quando vier e, sem eles, a `competence`: a venda entra se o dia estiver entre
+o `from` e o `to` da consulta, e a mais recente é desempatada por `id` decrescente. Na
+reconciliação sem horário, uma venda idêntica (total, produto e quantidade) feita mais cedo no
+mesmo dia é tomada como a da tentativa; o efeito é não duplicar a venda. O simulador reproduz essa
+resposta com `new SalesFake(customers, now, { omitTimestamps: true })`.
+
 ## Catálogo e formas de pagamento
 
 - Só entram produtos de gás: a descrição, normalizada, começa com `GLP` (`isGasProduct`). Água, vasilhame e acessórios ficam de fora.
