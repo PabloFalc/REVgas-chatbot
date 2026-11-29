@@ -202,7 +202,10 @@ export class ConversationService {
           confirmation.push(text(msg.leftQueue));
         }
         if (before === null && (await this.isAckAfterSale(turn, log))) {
-          await this.sendAll(event.from, [text(msg.saleAck)], log);
+          const replies = [text(msg.saleAck)];
+          await this.sendAll(event.from, replies, log);
+          this.track({ name: 'turn', durationMs: Date.now() - startedAt });
+          await this.mirror(incoming, inbound, replies, before, { state: null, replies }, log);
           return;
         }
         const advanced = await this.advance(turn, before, log);

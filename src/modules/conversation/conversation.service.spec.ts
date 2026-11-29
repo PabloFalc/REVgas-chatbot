@@ -1589,7 +1589,7 @@ describe('ConversationService aceno depois da venda', () => {
   it.each(['ok', 'blz', 'beleza', 'certo', 'show', 'perfeito', 'top', 'fechou', '👍', '🙏'])(
     '"%s" dentro da janela responde o encerramento e não abre pedido',
     async word => {
-      const { service, repository, whatsapp, handoff } = setup();
+      const { service, repository, whatsapp, handoff, events } = setup();
       repository.hasRecentSale.mockResolvedValueOnce(true);
 
       await service.handle(parseWebhook(textWebhook(word, 'wamid.R4')));
@@ -1597,7 +1597,20 @@ describe('ConversationService aceno depois da venda', () => {
       expect(runFlowMock).not.toHaveBeenCalled();
       expect(repository.saveOrder).not.toHaveBeenCalled();
       expect(repository.scheduleReminder).not.toHaveBeenCalled();
-      expect(handoff.recordTurn).not.toHaveBeenCalled();
+      expect(handoff.recordTurn).toHaveBeenCalledExactlyOnceWith({
+        phone: '5586999991234',
+        name: expect.anything(),
+        inbound: { type: 'text', text: word },
+        sensitive: false,
+        botMessages: [msg.saleAck],
+        newCycle: true,
+        ended: true,
+        saleId: undefined,
+      });
+      expect(events.record).toHaveBeenCalledExactlyOnceWith({
+        name: 'turn',
+        durationMs: expect.any(Number),
+      });
       expect(whatsapp.sent).toHaveLength(1);
       expect(whatsapp.sent[0]).toMatchObject({ type: 'text' });
       expect(JSON.stringify(whatsapp.sent[0].body)).toContain(msg.saleAck);
