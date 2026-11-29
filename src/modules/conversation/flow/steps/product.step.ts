@@ -8,6 +8,7 @@ import { matchOption } from 'src/utils/option-match';
 import { normalizeText } from 'src/utils/text';
 import type { AskFn, FlowTools, HandleFn, OrderState, Step, StepResult } from '../flow.types';
 import { freeText, freeTextOr, reaskAmbiguous } from '../free-text';
+import { offer } from '../handoff';
 import { choiceOf, textOf } from '../input';
 import { msg } from '../messages';
 import { nextStep } from '../next-step';
@@ -71,7 +72,7 @@ async function showProducts(
 
 const chooseProduct: AskFn = async (state, tools) => {
   const products = ordered(await tools.listProducts(priceCustomer(state)), state.boughtProductIds);
-  if (products.length === 0) return { state, replies: [text(msg.unavailable)] };
+  if (products.length === 0) return { state, replies: [offer(msg.noProductsAvailable)] };
   return showProducts(
     { ...state, productOptions: products },
     'chooseProduct',

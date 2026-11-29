@@ -130,6 +130,43 @@ describe('askNewAddress', () => {
     expect(result?.replies).toEqual([text(msg.askNeighborhood)]);
   });
 
+  it('CEP com ViaCEP fora pede o endereço por extenso', async () => {
+    const tools = createFakeTools({
+      addressFromCep: async () => {
+        throw new ToolError(new Error('viacep fora'));
+      },
+    });
+    const result = await handlers.askNewAddress?.(state, say('64000-123'), tools);
+    expect(result).toEqual({ state, replies: [text(msg.cepLookupUnavailable)] });
+    expect(msg.cepLookupUnavailable).toMatch(/rua.*número.*bairro/i);
+  });
+
+  it('depois do aviso, endereço por texto segue sem CEP', async () => {
+    const tools = createFakeTools({
+      addressFromCep: async () => {
+        throw new ToolError(new Error('viacep fora'));
+      },
+    });
+    const warned = await handlers.askNewAddress?.(state, say('64000123'), tools);
+    const after = warned?.state as OrderState;
+    const result = await handlers.askNewAddress?.(after, say('Rua das Flores 120 Centro'), tools);
+    expect(result?.state?.step).toBe('confirmAddress');
+    expect(result?.state?.draftAddress).toEqual(a1);
+    expect(tools.calls.at(-1)).toEqual({
+      name: 'addressFromText',
+      args: ['Rua das Flores 120 Centro'],
+    });
+  });
+
+  it('erro que não é de ferramenta no CEP é relançado', async () => {
+    const tools = createFakeTools({
+      addressFromCep: async () => {
+        throw new Error('bug');
+      },
+    });
+    await expect(handlers.askNewAddress?.(state, say('64000123'), tools)).rejects.toThrow('bug');
+  });
+
   it('IA devolvendo null pede o CEP', async () => {
     const tools = createFakeTools({ addressFromText: async () => null });
     const result = await handlers.askNewAddress?.(state, say('sei lá'), tools);
