@@ -4,13 +4,15 @@ import type {
   Product,
 } from 'src/modules/catalog/contracts/catalog.types';
 import { formatMoney } from 'src/utils/money';
+import { matchOption } from 'src/utils/option-match';
 import { normalizeText } from 'src/utils/text';
 import type { AskFn, FlowTools, HandleFn, OrderState, Step, StepResult } from '../flow.types';
-import { freeText, freeTextOr } from '../free-text';
+import { freeText, freeTextOr, reaskAmbiguous } from '../free-text';
 import { choiceOf, textOf } from '../input';
 import { msg } from '../messages';
 import { nextStep } from '../next-step';
 import { buttons, list, text } from '../replies';
+import { parseQuantity } from '../typed-answers';
 
 const LIST_LIMIT = 10;
 const LIST_PRODUCT_LIMIT = 9;
@@ -94,13 +96,41 @@ function findChosen(state: OrderState, choice: string | null): Product | undefin
   return state.productOptions?.find(product => product.id === Number(choice));
 }
 
+const SEARCH_LABELS = ['buscar por nome', 'buscar', 'procurar', 'pesquisar', 'outro produto'];
+
+async function readTypedProduct(
+  state: OrderState,
+  raw: string,
+  tools: FlowTools,
+): Promise<StepResult> {
+  const options = state.productOptions ?? [];
+  const listed = options.length > LIST_LIMIT ? LIST_PRODUCT_LIMIT : options.length;
+  const found = matchOption(raw, [
+    ...options.map((product, index) => ({
+      id: String(product.id),
+      labels: [product.name],
+      ordinal: index < listed,
+    })),
+    ...(options.length > LIST_LIMIT
+      ? [{ id: 'search', labels: SEARCH_LABELS, ordinal: false }]
+      : []),
+  ]);
+  if (found.kind === 'ambiguous') return reaskAmbiguous(state, tools);
+  if (found.kind === 'match') {
+    if (found.id === 'search') return searchProduct(state, tools);
+    const product = options.find(item => String(item.id) === found.id);
+    if (product) return selectProduct(state, product, tools);
+  }
+  return freeText(state, raw, tools);
+}
+
 const handleChooseProduct: HandleFn = async (state, input, tools) => {
   const choice = choiceOf(input, 'product');
   if (choice === 'search') return searchProduct(state, tools);
   const product = findChosen(state, choice);
   if (product) return selectProduct(state, product, tools);
   const raw = textOf(input);
-  if (raw !== null) return freeText(state, raw, tools);
+  if (raw !== null) return readTypedProduct(state, raw, tools);
   return chooseProduct(state, tools);
 };
 
@@ -138,8 +168,18 @@ const handlePickProduct: HandleFn = async (state, input, tools) => {
       : undefined;
   if (!product) {
     const raw = textOf(input);
-    if (raw !== null) return freeText(state, raw, tools);
-    return pickProduct(state, tools);
+    if (raw === null) return pickProduct(state, tools);
+    const candidates = state.productCandidates ?? [];
+    const found = matchOption(
+      raw,
+      candidates.map(item => ({ id: String(item.id), labels: [item.name] })),
+    );
+    if (found.kind === 'ambiguous') return reaskAmbiguous(state, tools);
+    const typed =
+      found.kind === 'match' ? candidates.find(item => String(item.id) === found.id) : null;
+    if (!typed) return freeText(state, raw, tools);
+    const { productCandidates: _typed, quote: _quoted, ...kept } = state;
+    return nextStep({ ...kept, product: typed }, tools);
   }
   const { productCandidates: _candidates, quote: _quote, ...rest } = state;
   return nextStep({ ...rest, product }, tools);
@@ -166,24 +206,30 @@ function setQuantity(state: OrderState, quantity: number, tools: FlowTools): Pro
   return nextStep({ ...rest, quantity }, tools);
 }
 
+function typedQuantity(raw: string): number | null {
+  if (/^\d+$/.test(raw.trim())) return Number(raw) >= 1 ? Number(raw) : null;
+  return parseQuantity(raw);
+}
+
 const handleChooseQuantity: HandleFn = async (state, input, tools) => {
   const choice = choiceOf(input, 'qty');
   if (choice === 'other') return askQuantity(state, tools);
   if (choice === '1' || choice === '2') return setQuantity(state, Number(choice), tools);
   const raw = textOf(input);
-  if (raw !== null && /^\d+$/.test(raw.trim()) && Number(raw) >= 1) {
-    return setQuantity(state, Number(raw), tools);
-  }
-  if (raw !== null) return freeText(state, raw, tools);
-  return chooseQuantity(state, tools);
+  if (raw === null) return chooseQuantity(state, tools);
+  const quantity = typedQuantity(raw);
+  if (quantity !== null) return setQuantity(state, quantity, tools);
+  if (/\b(?:outra|outro|mais)\b/.test(normalizeText(raw))) return askQuantity(state, tools);
+  return freeText(state, raw, tools);
 };
 
 const handleAskQuantity: HandleFn = async (state, input, tools) => {
   const raw = textOf(input);
-  if (raw === null || !/^\d+$/.test(raw.trim()) || Number(raw) < 1) {
+  const quantity = raw === null ? null : typedQuantity(raw);
+  if (raw === null || quantity === null) {
     return freeTextOr(state, raw, tools, msg.invalidQuantity);
   }
-  return setQuantity(state, Number(raw), tools);
+  return setQuantity(state, quantity, tools);
 };
 
 export const asks: Partial<Record<Step, AskFn>> = {

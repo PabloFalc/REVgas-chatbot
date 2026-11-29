@@ -109,8 +109,6 @@ const QUANTITY_FRAME = new Set([
   'de',
   'do',
   'da',
-  'uns',
-  'umas',
   'botijao',
   'botijoes',
   'unidade',
@@ -182,6 +180,7 @@ export function isSkip(raw: string): boolean {
 }
 
 export function parseQuantity(raw: string): number | null {
+  if (/[-+]\s*\d/.test(raw)) return null;
   const words = wordsOf(raw);
   const numbers = words.filter(word => /^\d+$/.test(word) || NUMBER_WORDS.has(word));
   if (numbers.length !== 1) return null;
