@@ -9,6 +9,7 @@ import type {
   WebhookEvent,
 } from 'src/integrations/whatsapp/webhook/webhook.schemas';
 import type { DeskInbound } from 'src/modules/handoff/contracts/handoff.types';
+import { DeskMirrorService } from 'src/modules/handoff/desk-mirror.service';
 import { HandoffService } from 'src/modules/handoff/handoff.service';
 import { maskPhone } from 'src/utils/mask';
 import { BotEventsRepository } from '../metrics/bot-events.repository';
@@ -111,6 +112,7 @@ export class ConversationService {
     private readonly messaging: MessagingGateway,
     private readonly flowTools: FlowToolsService,
     private readonly handoff: HandoffService,
+    private readonly deskMirror: DeskMirrorService,
     private readonly logger: PinoLogger,
     private readonly events: BotEventsRepository,
   ) {
@@ -321,7 +323,7 @@ export class ConversationService {
     await this.sendAll(phone, replies, log);
     if (emergency) await this.flagEmergency(phone, log);
     try {
-      await this.handoff.recordTurn({
+      await this.deskMirror.recordTurn({
         phone,
         name: incoming.name,
         inbound,
@@ -356,7 +358,7 @@ export class ConversationService {
 
   private async forward(phone: string, inbound: DeskInbound, log: object): Promise<void> {
     try {
-      await this.handoff.forwardToAgent(phone, inbound);
+      await this.deskMirror.forwardToAgent(phone, inbound);
       this.logger.info(log, 'Mensagem repassada ao atendente');
     } catch (error) {
       this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao repassar ao atendente');
@@ -365,7 +367,7 @@ export class ConversationService {
 
   private async mirrorBotReplies(phone: string, replies: Reply[], log: object): Promise<void> {
     try {
-      await this.handoff.mirrorOutgoing(phone, replies.map(replyText));
+      await this.deskMirror.mirrorOutgoing(phone, replies.map(replyText));
     } catch (error) {
       this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao espelhar a resposta do bot');
     }
@@ -389,7 +391,7 @@ export class ConversationService {
     log: object,
   ): Promise<void> {
     try {
-      await this.handoff.recordTurn({
+      await this.deskMirror.recordTurn({
         phone: incoming.from,
         name: incoming.name,
         inbound,
@@ -508,7 +510,7 @@ export class ConversationService {
 
   private async mirrorSaleNotice(phone: string, notice: SaleNotice, log: object): Promise<void> {
     try {
-      await this.handoff.mirrorOutgoing(phone, notice.replies.map(replyText));
+      await this.deskMirror.mirrorOutgoing(phone, notice.replies.map(replyText));
     } catch (error) {
       this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao espelhar o aviso da venda');
     }

@@ -4,8 +4,10 @@ import { FakeWhatsappClient } from 'src/integrations/whatsapp/fake-whatsapp.clie
 import type { DeskEvent, HandoffState } from 'src/modules/handoff/contracts/handoff.types';
 import { DeskGateway } from 'src/modules/handoff/desk.gateway';
 import { DeskMirrorService } from 'src/modules/handoff/desk-mirror.service';
+import { DeskNoticesService } from 'src/modules/handoff/desk-notices.service';
 import type { HandoffRepository } from 'src/modules/handoff/handoff.repository';
 import { HandoffService } from 'src/modules/handoff/handoff.service';
+import { HandoffActiveStateService } from 'src/modules/handoff/handoff-active-state.service';
 import type { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
 import { describe, expect, it, vi } from 'vitest';
 import type { ConversationRepository, LockOutcome } from './conversation.repository';
@@ -286,12 +288,34 @@ describe('DeskEventsService.handle', () => {
     const events = { record: vi.fn() };
     const realDesk = new DeskGateway(null, { mode: 'off', baseUrl: '', timeoutMs: 1, inboxId: 1 });
     const realLogger = { setContext: vi.fn(), warn: vi.fn() } as unknown as PinoLogger;
+    const realClock = { now: () => new Date('2026-11-09T10:10:00.000Z') };
+    const realActive = new HandoffActiveStateService(
+      repo as unknown as HandoffRepository,
+      realDesk,
+      realLogger,
+      realClock,
+      events as unknown as BotEventsRepository,
+    );
+    const realMirror = new DeskMirrorService(
+      repo as unknown as HandoffRepository,
+      realDesk,
+      realActive,
+      realLogger,
+    );
     const realHandoff = new HandoffService(
       repo as unknown as HandoffRepository,
       realDesk,
-      new DeskMirrorService(repo as unknown as HandoffRepository, realDesk, realLogger),
+      realMirror,
+      realActive,
+      new DeskNoticesService(
+        repo as unknown as HandoffRepository,
+        realDesk,
+        realMirror,
+        realActive,
+        realLogger,
+      ),
       realLogger,
-      { now: () => new Date('2026-11-09T10:10:00.000Z') },
+      realClock,
       [],
       events as unknown as BotEventsRepository,
     );

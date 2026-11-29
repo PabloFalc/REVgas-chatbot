@@ -4,6 +4,7 @@ import { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
 import { WhatsappError } from 'src/core/erros/whatsapp/whatsapp.errors';
 import { maskPhone } from 'src/utils/mask';
+import { DeskMirrorService } from '../handoff/desk-mirror.service';
 import { HandoffService } from '../handoff/handoff.service';
 import { BotEventsRepository } from '../metrics/bot-events.repository';
 import { ConversationRepository } from './conversation.repository';
@@ -33,6 +34,7 @@ export class ReminderScheduler implements OnModuleInit, OnModuleDestroy {
     private readonly messaging: MessagingGateway,
     private readonly flowTools: FlowToolsService,
     private readonly handoff: HandoffService,
+    private readonly deskMirror: DeskMirrorService,
     private readonly logger: PinoLogger,
     private readonly events: BotEventsRepository,
   ) {
@@ -112,7 +114,7 @@ export class ReminderScheduler implements OnModuleInit, OnModuleDestroy {
       const lastInbound = new Date(state.lastInboundAt).getTime();
       await this.conversations.scheduleReminder(phone, new Date(lastInbound + REMINDER_AFTER_MS));
     }
-    await this.handoff.mirrorOutgoing(phone, result.replies.map(replyText));
+    await this.deskMirror.mirrorOutgoing(phone, result.replies.map(replyText));
     this.logger.info(
       { component: 'reminder', from: maskPhone(phone), step: state.step },
       'Lembrete enviado',
