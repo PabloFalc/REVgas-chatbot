@@ -101,6 +101,7 @@ export class FlowToolsService {
     };
     return {
       phone,
+      cycleId,
       track,
       findCustomers: phone => this.customers.findAllByPhone(phone),
       createCustomer: async input => {

@@ -57,22 +57,30 @@ function saleCreated(id: number, total: number, tools: FlowTools) {
   return text(`${created}\n${closing}`);
 }
 
-const CONFIRM_REVISION = /^confirm:([1-9]\d*)$/;
+const CONFIRM_REVISION = /^confirm:([1-9]\d*)(?::([^:]+))?$/;
 
-function confirmedRevision(choice: string): number | null {
+function cycleTag(state: OrderState, tools: FlowTools): string | undefined {
+  return (state.cycleId ?? tools.cycleId)?.slice(0, 8);
+}
+
+function confirmId(revision: number, tag: string | undefined): string {
+  return tag ? `summary:confirm:${revision}:${tag}` : `summary:confirm:${revision}`;
+}
+
+function confirmedRevision(choice: string, tag: string | undefined): number | null {
   const match = CONFIRM_REVISION.exec(choice);
-  if (!match) return null;
+  if (!match || match[2] !== tag) return null;
   const revision = Number(match[1]);
   return Number.isSafeInteger(revision) ? revision : null;
 }
 
-const summary: AskFn = async state => {
+const summary: AskFn = async (state, tools) => {
   const revision = state.revision ?? 1;
   return {
     state: { ...state, step: 'summary', revision },
     replies: [
       buttons(msg.summary(state), [
-        { id: `summary:confirm:${revision}`, title: msg.confirm },
+        { id: confirmId(revision, cycleTag(state, tools)), title: msg.confirm },
         { id: 'summary:fix', title: msg.fix },
         { id: 'summary:cancel', title: msg.cancelOrder },
       ]),
@@ -235,7 +243,8 @@ function typedSummaryAnswer(raw: string): 'confirm' | 'fix' | null {
 const handleSummary: HandleFn = async (state, input, tools) => {
   const choice = choiceOf(input, 'summary');
   if (choice?.startsWith('confirm')) {
-    if (state.revision !== undefined && confirmedRevision(choice) === state.revision) {
+    const confirmed = confirmedRevision(choice, cycleTag(state, tools));
+    if (state.revision !== undefined && confirmed === state.revision) {
       return confirmWithFreshQuote(state, tools);
     }
     tools.track({ name: 'summary_confirmation_rejected', reason: 'stale_revision' });
@@ -322,7 +331,7 @@ const handleSaleFailed: HandleFn = async (state, input, tools) => {
       replies: [saleCreated(existing, order.total, tools)],
       saleId: existing,
     };
-  return submitSale(state, tools);
+  return confirmWithFreshQuote(state, tools);
 };
 
 export const asks: Partial<Record<Step, AskFn>> = {
