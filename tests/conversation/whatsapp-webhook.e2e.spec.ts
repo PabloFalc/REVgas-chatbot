@@ -11,8 +11,10 @@ import {
   LOCK_PREFIX,
   ORDER_PREFIX,
 } from 'src/modules/conversation/conversation.repository';
+import { ConversationService } from 'src/modules/conversation/conversation.service';
 import { msg } from 'src/modules/conversation/flow/messages';
 import supertest from 'supertest';
+import { trackHandling } from '../handling';
 import { createApp } from '../setup-e2e';
 
 const SECRET = 'e2e-whatsapp-app-secret-0123456789';
@@ -21,6 +23,7 @@ const PATH = '/webhooks/whatsapp';
 
 describe('Webhook do WhatsApp (e2e)', () => {
   let app: NestFastifyApplication;
+  let settle: () => Promise<void>;
   let request: ReturnType<typeof supertest>;
   let whatsapp: FakeWhatsappClient;
   let redis: Redis;
@@ -49,6 +52,7 @@ describe('Webhook do WhatsApp (e2e)', () => {
 
   beforeAll(async () => {
     app = await createApp();
+    settle = trackHandling([app.get(ConversationService)]).settle;
     request = supertest(app.getHttpServer());
     whatsapp = app.get(WHATSAPP_CLIENT);
     redis = app.get(REDIS);
@@ -147,7 +151,7 @@ describe('Webhook do WhatsApp (e2e)', () => {
       await post(payload).expect(200);
 
       await vi.waitFor(() => expect(whatsapp.sent).toHaveLength(1));
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await settle();
       expect(whatsapp.sent).toHaveLength(1);
     });
 

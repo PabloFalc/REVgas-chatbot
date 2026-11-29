@@ -95,6 +95,28 @@ Pontos que mudam o erro:
 
 O OpenAPI fica em `docs/project/private/revgas-openapi.yaml`, que não vai para o repositório. Sem o arquivo, a segunda parte é pulada (`describe.skipIf`), então ela roda só localmente e o CI não a executa.
 
+## Tempo e expiração
+
+Os TTLs do Redis sustentam o fluxo (pedido 900 s, lock 120 s, dedup 24 h, janela e bloqueio de CPF 3600 s, identidade 7 dias). Para testar o que acontece quando cada um vence, use o fake de cache com relógio, sem `setTimeout` real:
+
+```ts
+import { createFakeCache } from 'src/infra/cache/testing/fake-cache';
+
+vi.useFakeTimers();
+const cache = createFakeCache();
+const repository = new ConversationRepository(cache as unknown as RedisService, logger);
+
+await repository.saveOrder(phone, state);
+await cache.advance(900_000);
+await expect(repository.loadOrder(phone)).resolves.toBeNull();
+```
+
+- `createFakeCache()` implementa o que os repositórios usam do `RedisService` (`get`, `set` com TTL, `setIfAbsent`, `deleteIfEquals`, `setKeepTtl`, `increment`, `schedule*`, `clear`, `scanKeys`, `withPrefix`). `cache.ttl({ prefix, key })` devolve os segundos restantes (`-1` sem prazo, `-2` ausente), como o comando `TTL`.
+- Sem argumentos, o relógio é o `Date.now()`, então `cache.advance(ms)` avança junto os timers falsos do Vitest (`vi.useFakeTimers()` antes). Use isso quando o código testado também espera (`withPhoneLock`, `sleep`).
+- Com `createFakeCache({ clock: createManualClock() })` o tempo só anda por `cache.advance(ms)`, sem tocar nos timers.
+- O fake e o `RedisService` passam pela mesma lista de comportamentos (`src/infra/cache/testing/cache-behaviors.ts`): `fake-cache.spec.ts` roda no unitário e `tests/cache/redis-parity.e2e.spec.ts` roda contra o Redis real. Ao mudar uma primitiva do `RedisService`, acrescente o caso nessa lista.
+- Para provar que algo **não** aconteceu (nenhuma resposta, nenhum envio) num e2e, não espere um tempo fixo: use `trackHandling` (`tests/handling.ts`) e aguarde `settle()`, que resolve quando o `handle` do webhook terminou.
+
 ## Testes e2e
 
 > **Pré-requisitos do e2e:** Postgres e Redis no ar. O e2e usa um banco separado, derivado da
