@@ -2,11 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
 import { resolveRevgasConfig } from 'src/integrations/revgas/shared/revgas.config';
+import { errorName } from 'src/utils/error-name';
 import { maskPhone } from 'src/utils/mask';
 import { AddressService } from '../address/address.service';
 import { AiUsageRepository } from '../assistant/ai-usage.repository';
 import { AssistantService } from '../assistant/assistant.service';
 import { CatalogRepository } from '../catalog/catalog.repository';
+import type { BasePrice, PriceCustomer } from '../catalog/contracts/catalog.types';
 import { CpfTakenError, CustomerRejectedError } from '../customer/contracts/customer.types';
 import { CustomerRepository } from '../customer/customer.repository';
 import { registrationFailureReason } from '../customer/registration-failure';
@@ -125,7 +127,7 @@ export class FlowToolsService {
         return answer;
       },
       knowledgeTopics: () => this.knowledge.topics(),
-      basePrices: customer => this.catalog.basePrices(customer),
+      basePrices: customer => this.basePrices(customer),
       listProducts: customer => this.catalog.listProducts(customer),
       listPaymentOptions: () => this.catalog.listPaymentOptions(),
       quote: (customer, productId, paymentType, quantity) =>
@@ -152,6 +154,18 @@ export class FlowToolsService {
       mvpNotice: env.MVP_NOTICE,
       now: () => new Date(),
     };
+  }
+
+  private async basePrices(customer?: PriceCustomer): Promise<BasePrice[]> {
+    try {
+      return await this.catalog.basePrices(customer);
+    } catch (error) {
+      this.logger.warn(
+        { component: 'catalog', error: errorName(error) },
+        'Falha ao consultar preços',
+      );
+      throw error;
+    }
   }
 
   private trackCustomerFailure(error: unknown, track: (event: MetricEvent) => void): void {

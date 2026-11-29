@@ -1,3 +1,4 @@
+import type { PinoLogger } from 'nestjs-pino';
 import type { RedisService } from 'src/infra/cache/redis.service';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -15,7 +16,12 @@ function setup(setIfAbsent: () => Promise<boolean> = async () => true) {
     delete: vi.fn(async () => undefined),
     setIfAbsent: vi.fn(setIfAbsent),
   };
-  return { repository: new HandoffRepository(cache as unknown as RedisService), cache };
+  const logger = { setContext: vi.fn(), error: vi.fn() };
+  const repository = new HandoffRepository(
+    cache as unknown as RedisService,
+    logger as unknown as PinoLogger,
+  );
+  return { repository, cache, logger };
 }
 
 describe('HandoffRepository', () => {
@@ -77,7 +83,10 @@ describe('HandoffRepository', () => {
         return true;
       }),
     };
-    const repository = new HandoffRepository(cache as unknown as RedisService);
+    const repository = new HandoffRepository(
+      cache as unknown as RedisService,
+      { setContext: vi.fn(), error: vi.fn() } as unknown as PinoLogger,
+    );
     await expect(repository.claimDeskMessage(42)).resolves.toBe(true);
     await expect(repository.claimDeskMessage(42)).resolves.toBe(false);
     expect(cache.setIfAbsent).toHaveBeenCalledWith({
@@ -88,11 +97,15 @@ describe('HandoffRepository', () => {
     });
   });
 
-  it('claimDeskMessage: erro do Redis devolve true', async () => {
-    const { repository } = setup(async () => {
-      throw new Error('redis fora');
+  it('claimDeskMessage com erro do Redis loga e processa mesmo assim', async () => {
+    const { repository, logger } = setup(async () => {
+      throw new TypeError('redis fora 5585999991234');
     });
     await expect(repository.claimDeskMessage(1)).resolves.toBe(true);
+    expect(logger.error).toHaveBeenCalledExactlyOnceWith(
+      { component: 'handoff', error: 'TypeError', messageId: 1 },
+      'Falha ao registrar evento do Chatwoot; processando sem deduplicação',
+    );
   });
 
   it('releaseDeskMessage apaga a marca da mensagem', async () => {

@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
+import { PinoLogger } from 'nestjs-pino';
 import { RedisService } from 'src/infra/cache/redis.service';
+import { errorName } from 'src/utils/error-name';
 import type { DeskContact, DeskThread, HandoffState } from './contracts/handoff.types';
 
 export const HANDOFF_PREFIX = 'handoff:state';
@@ -15,7 +17,12 @@ const DESK_EVENT_TTL_SECONDS = 86_400;
 
 @Injectable()
 export class HandoffRepository {
-  constructor(private readonly cache: RedisService) {}
+  constructor(
+    private readonly cache: RedisService,
+    private readonly logger: PinoLogger,
+  ) {
+    this.logger.setContext(HandoffRepository.name);
+  }
 
   getState(phone: string): Promise<HandoffState | null> {
     return this.cache.get<HandoffState>({ prefix: HANDOFF_PREFIX, key: phone });
@@ -96,7 +103,11 @@ export class HandoffRepository {
         value: 1,
         ttl: DESK_EVENT_TTL_SECONDS,
       });
-    } catch {
+    } catch (error) {
+      this.logger.error(
+        { component: 'handoff', error: errorName(error), messageId },
+        'Falha ao registrar evento do Chatwoot; processando sem deduplicação',
+      );
       return true;
     }
   }

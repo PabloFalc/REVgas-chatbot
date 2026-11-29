@@ -1,10 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
 import { RedisService } from 'src/infra/cache/redis.service';
 import type { RevgasDeal } from 'src/integrations/revgas/deals/deals.schemas';
 import type { RevgasEstablishment } from 'src/integrations/revgas/establishments/establishments.schemas';
 import type { RevgasProduct } from 'src/integrations/revgas/products/products.schemas';
 import { REVGAS_CLIENT, type RevgasClient } from 'src/integrations/revgas/revgas.client';
+import { errorName } from 'src/utils/error-name';
 import type {
   BasePrice,
   PaymentOption,
@@ -33,7 +35,10 @@ export class CatalogRepository {
   constructor(
     @Inject(REVGAS_CLIENT) private readonly revgas: RevgasClient,
     private readonly cache: RedisService,
-  ) {}
+    private readonly logger: PinoLogger,
+  ) {
+    this.logger.setContext(CatalogRepository.name);
+  }
 
   async listProducts(customer: PriceCustomer): Promise<Product[]> {
     const [products, deals, establishment] = await Promise.all([
@@ -148,7 +153,10 @@ export class CatalogRepository {
   private async cached<K extends CatalogKey>(key: K): Promise<CatalogData[K]> {
     const hit = await this.cache
       .get<CatalogData[K]>({ prefix: CACHE_PREFIX, key })
-      .catch(() => null);
+      .catch((error: unknown) => {
+        this.warnCache('Falha ao ler o catálogo do cache; consultando a API', key, error);
+        return null;
+      });
     if (hit !== null) return hit;
     const value = await this.loaders[key]();
     await this.store(key, value);
@@ -159,6 +167,12 @@ export class CatalogRepository {
     if (Array.isArray(value) && value.length === 0) return;
     await this.cache
       .set({ prefix: CACHE_PREFIX, key, value, ttl: CACHE_TTL_SECONDS })
-      .catch(() => undefined);
+      .catch((error: unknown) =>
+        this.warnCache('Falha ao gravar o catálogo no cache; seguindo sem cache', key, error),
+      );
+  }
+
+  private warnCache(message: string, key: CatalogKey, error: unknown): void {
+    this.logger.warn({ component: 'catalog', key, error: errorName(error) }, message);
   }
 }

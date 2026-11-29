@@ -84,6 +84,7 @@ describe('QueueSnapshotScheduler', () => {
     await expect(scheduler.tick()).resolves.toBeUndefined();
     expect(events.record).not.toHaveBeenCalled();
     expect(logger.warn).toHaveBeenCalledExactlyOnceWith(
+      { error: 'Error' },
       'Falha ao registrar a fotografia da fila de handoff',
     );
   });

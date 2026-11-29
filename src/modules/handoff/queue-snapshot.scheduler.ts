@@ -2,6 +2,7 @@ import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/com
 import { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
 import { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
+import { errorName } from 'src/utils/error-name';
 import { HandoffRepository } from './handoff.repository';
 import { HandoffService } from './handoff.service';
 
@@ -43,8 +44,11 @@ export class QueueSnapshotScheduler implements OnModuleInit, OnModuleDestroy {
         amount: size,
         durationMs: oldestAgeMs ?? undefined,
       });
-    } catch {
-      this.logger.warn('Falha ao registrar a fotografia da fila de handoff');
+    } catch (error) {
+      this.logger.warn(
+        { error: errorName(error) },
+        'Falha ao registrar a fotografia da fila de handoff',
+      );
     } finally {
       this.running = false;
     }
