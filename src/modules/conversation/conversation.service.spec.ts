@@ -57,6 +57,7 @@ function setup(whatsapp = new FakeWhatsappClient()) {
     forwardToAgent: vi.fn(async () => undefined),
     flagEmergency: vi.fn(async () => undefined),
     recordTurn: vi.fn(async () => undefined),
+    registerQueueReply: vi.fn(async () => 1),
     noteWindowClosedFor: vi.fn(async () => undefined),
   };
   const events = { record: vi.fn() };
@@ -654,6 +655,29 @@ describe('ConversationService fila de atendimento', () => {
       newCycle: false,
       ended: false,
     });
+  });
+
+  it('a segunda mensagem na fila recebe um texto curto e diferente da primeira', async () => {
+    const { service, whatsapp, handoff } = setup();
+    handoff.routeFor.mockResolvedValue('queued');
+    handoff.registerQueueReply.mockResolvedValueOnce(1).mockResolvedValueOnce(2);
+
+    await service.handle(parseWebhook(textWebhook('oi tem alguém aí', 'wamid.Q6a')));
+    await service.handle(parseWebhook(textWebhook('alô', 'wamid.Q6b')));
+
+    expect(JSON.stringify(whatsapp.sent[0].body)).toContain(msg.handoffQueued);
+    expect(JSON.stringify(whatsapp.sent[1].body)).toContain(msg.handoffQueuedAgain);
+    expect(msg.handoffQueuedAgain).not.toBe(msg.handoffQueued);
+  });
+
+  it('falha ao contar respostas da fila cai no aviso completo', async () => {
+    const { service, whatsapp, handoff } = setup();
+    handoff.routeFor.mockResolvedValueOnce('queued');
+    handoff.registerQueueReply.mockRejectedValueOnce(new Error('redis fora'));
+
+    await service.handle(parseWebhook(textWebhook('oi', 'wamid.Q7')));
+
+    expect(JSON.stringify(whatsapp.sent[0].body)).toContain(msg.handoffQueued);
   });
 
   it('pedir atendente de novo na fila responde que já está na fila', async () => {

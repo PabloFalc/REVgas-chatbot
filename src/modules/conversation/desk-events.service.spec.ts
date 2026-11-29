@@ -53,7 +53,7 @@ function setup(whatsapp = new FakeWhatsappClient()) {
       claimed.delete(id);
     }),
     markAgentMessage: vi.fn(async () => ({ accepted: true, becameActive: true })),
-    endFromDesk: vi.fn(async () => undefined),
+    endFromDesk: vi.fn(async (): Promise<boolean> => false),
     noteWindowClosed: vi.fn(async () => undefined),
   };
   const logger = {
@@ -205,6 +205,30 @@ describe('DeskEventsService.handle', () => {
 
     expect(conversations.withPhoneLock).toHaveBeenCalledWith(PHONE, expect.any(Function));
     expect(handoff.endFromDesk).toHaveBeenCalledWith(PHONE, 10);
+  });
+
+  it('conversa resolvida limpa o pedido pendente e o lembrete dentro do lock', async () => {
+    const { service, handoff, conversations, order } = setup();
+    handoff.endFromDesk.mockResolvedValueOnce(true);
+
+    await service.handle([
+      { kind: 'conversationResolved', conversationId: 10, inboxId: 1, phone: PHONE },
+    ]);
+
+    expect(conversations.clearOrder).toHaveBeenCalledExactlyOnceWith(PHONE);
+    expect(conversations.cancelReminder).toHaveBeenCalledWith(PHONE);
+    expect(order).toEqual(['lock', 'clearOrder']);
+  });
+
+  it('resolução de outra conversa não apaga o pedido pendente', async () => {
+    const { service, handoff, conversations } = setup();
+    handoff.endFromDesk.mockResolvedValueOnce(false);
+
+    await service.handle([
+      { kind: 'conversationResolved', conversationId: 99, inboxId: 1, phone: PHONE },
+    ]);
+
+    expect(conversations.clearOrder).not.toHaveBeenCalled();
   });
 
   it('lock ocupado não repassa a mensagem e avisa no log sem o telefone cru', async () => {

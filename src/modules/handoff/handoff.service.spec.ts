@@ -691,7 +691,7 @@ describe('HandoffService', () => {
       expect(states.get(PHONE)).toEqual(active);
       expect(threads.get(PHONE)).toEqual({ conversationId: queued.conversationId });
 
-      await service.endFromDesk(PHONE, queued.conversationId);
+      await expect(service.endFromDesk(PHONE, queued.conversationId)).resolves.toBe(true);
       expect(states.has(PHONE)).toBe(false);
       expect(threads.has(PHONE)).toBe(false);
       expect(await service.routeFor(PHONE)).toBe('bot');
@@ -854,6 +854,27 @@ describe('HandoffService', () => {
     });
   });
 
+  describe('registerQueueReply', () => {
+    it('conta as respostas dadas na fila e zera junto com o handoff', async () => {
+      const { service, states } = setup();
+      await service.requestHandoff({
+        phone: PHONE,
+        reason: 'customer_request',
+        summary: null,
+        cycleId: CYCLE_ID,
+      });
+      await expect(service.registerQueueReply(PHONE)).resolves.toBe(1);
+      await expect(service.registerQueueReply(PHONE)).resolves.toBe(2);
+      expect((states.get(PHONE) as HandoffState).queueReplies).toBe(2);
+    });
+
+    it('sem handoff na fila devolve 1 e não cria estado', async () => {
+      const { service, states } = setup();
+      await expect(service.registerQueueReply(PHONE)).resolves.toBe(1);
+      expect(states.has(PHONE)).toBe(false);
+    });
+  });
+
   describe('endFromDesk', () => {
     it('calcula duração do atendimento ao resolver', async () => {
       const { service, states, events, advance } = setup();
@@ -872,7 +893,7 @@ describe('HandoffService', () => {
         stateAtEmit = states.get(PHONE);
       });
 
-      await service.endFromDesk(PHONE, queued.conversationId + 1);
+      await expect(service.endFromDesk(PHONE, queued.conversationId + 1)).resolves.toBe(false);
       expect(events.record).toHaveBeenCalledOnce();
       expect(states.has(PHONE)).toBe(true);
 
