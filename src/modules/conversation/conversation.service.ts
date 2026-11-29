@@ -159,8 +159,14 @@ export class ConversationService {
         }
         await this.settleSaleNotice(event.from, context.route, log);
         if (context.route === 'agent') {
+          const emergency = inbound.type === 'text' && detectEmergency(inbound.text);
+          const claimed = emergency && (await this.conversations.claimEmergencyNotice(event.from));
+          const instructed =
+            claimed && (await this.sendAll(event.from, [text(msg.emergency)], log));
+          if (claimed && !instructed) await this.conversations.releaseEmergencyNotice(event.from);
           await this.forward(event.from, inbound, log);
-          if (inbound.type === 'text' && detectEmergency(inbound.text)) {
+          if (instructed) await this.mirrorBotReplies(event.from, [text(msg.emergency)], log);
+          if (emergency) {
             this.track({ name: 'emergency', reason: 'agent_route' });
             await this.flagEmergency(event.from, log);
           }
@@ -257,6 +263,14 @@ export class ConversationService {
       this.logger.info(log, 'Mensagem repassada ao atendente');
     } catch (error) {
       this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao repassar ao atendente');
+    }
+  }
+
+  private async mirrorBotReplies(phone: string, replies: Reply[], log: object): Promise<void> {
+    try {
+      await this.handoff.mirrorOutgoing(phone, replies.map(replyText));
+    } catch (error) {
+      this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao espelhar a resposta do bot');
     }
   }
 

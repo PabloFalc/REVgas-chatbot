@@ -1099,6 +1099,46 @@ describe('HandoffService', () => {
       });
     });
 
+    it('flagEmergency aplica prioridade urgente e tolera falha da API', async () => {
+      const { service, client, states, logger } = setup();
+      const { id } = await client.createConversation({
+        contactId: 1,
+        sourceId: 's',
+        status: 'open',
+      });
+      states.set(PHONE, {
+        status: 'active',
+        conversationId: id,
+        reason: 'customer_request',
+        since: minutesAgo(10),
+        lastAgentAt: minutesAgo(5),
+      });
+      await service.flagEmergency(PHONE);
+      expect(client.conversations.get(id)?.priority).toBe('urgent');
+
+      const failing = setup();
+      const created = await failing.client.createConversation({
+        contactId: 1,
+        sourceId: 's',
+        status: 'open',
+      });
+      failing.states.set(PHONE, {
+        status: 'active',
+        conversationId: created.id,
+        reason: 'customer_request',
+        since: minutesAgo(10),
+        lastAgentAt: minutesAgo(5),
+      });
+      vi.spyOn(failing.client, 'setPriority').mockRejectedValueOnce(
+        new ChatwootError('rejected', 'Prioridade recusada', 422),
+      );
+      await expect(failing.service.flagEmergency(PHONE)).resolves.toBeUndefined();
+      expect(failing.client.conversations.get(created.id)?.messages).toHaveLength(1);
+      expect(failing.logger.warn).toHaveBeenCalledOnce();
+      expect(JSON.stringify(failing.logger.warn.mock.calls)).not.toContain(PHONE);
+      expect(logger.warn).not.toHaveBeenCalled();
+    });
+
     it('sem handoff ou com o desk desativado não faz nada', async () => {
       const { service, client } = setup();
       const spy = vi.spyOn(client, 'createMessage');
@@ -1116,9 +1156,14 @@ describe('HandoffService', () => {
 
     it('falha do Chatwoot avisa sem o telefone e não lança', async () => {
       const { service, client, states, logger } = setup();
+      const { id } = await client.createConversation({
+        contactId: 1,
+        sourceId: 's',
+        status: 'open',
+      });
       states.set(PHONE, {
         status: 'active',
-        conversationId: 1,
+        conversationId: id,
         reason: 'agent',
         since: minutesAgo(5),
         lastAgentAt: minutesAgo(1),

@@ -14,6 +14,7 @@ export const CPF_ATTEMPTS_PREFIX = 'conversation:cpf-attempts';
 export const BLOCKED_PREFIX = 'conversation:cpf-blocked';
 export const MISUNDERSTOOD_PREFIX = 'conversation:misunderstood';
 export const OFFENSE_PREFIX = 'conversation:offense';
+export const EMERGENCY_PREFIX = 'conversation:emergency';
 export const SALE_NOTICE_PREFIX = 'conversation:sale-notice';
 export const REMINDER_SET = 'conversation:reminders';
 export { MAX_CPF_ATTEMPTS };
@@ -26,6 +27,7 @@ const OFFENSE_TTL_SECONDS = 3_600;
 const INBOUND_TTL_SECONDS = 24 * 60 * 60;
 const ORDER_TTL_SECONDS = 900;
 const SALE_NOTICE_TTL_SECONDS = 24 * 60 * 60;
+const EMERGENCY_TTL_SECONDS = 600;
 const LOCK_TTL_SECONDS = 120;
 const LOCK_RETRY_MS = 250;
 const LOCK_MAX_WAIT_MS = 120_000;
@@ -67,6 +69,34 @@ export class ConversationRepository {
       this.logger.error(
         { component: 'conversation', err: error },
         'Falha ao liberar a mensagem recebida; a reentrega pode ser ignorada',
+      );
+    }
+  }
+
+  async claimEmergencyNotice(phone: string): Promise<boolean> {
+    try {
+      return await this.cache.setIfAbsent({
+        prefix: EMERGENCY_PREFIX,
+        key: phone,
+        value: 1,
+        ttl: EMERGENCY_TTL_SECONDS,
+      });
+    } catch (error) {
+      this.logger.error(
+        { component: 'conversation', from: maskPhone(phone), err: error },
+        'Falha ao registrar a instrução de emergência; enviando mesmo assim',
+      );
+      return true;
+    }
+  }
+
+  async releaseEmergencyNotice(phone: string): Promise<void> {
+    try {
+      await this.cache.delete({ prefix: EMERGENCY_PREFIX, key: phone });
+    } catch (error) {
+      this.logger.error(
+        { component: 'conversation', from: maskPhone(phone), err: error },
+        'Falha ao liberar a instrução de emergência; o reenvio pode esperar a janela',
       );
     }
   }

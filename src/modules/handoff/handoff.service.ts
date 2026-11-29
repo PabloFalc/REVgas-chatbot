@@ -203,6 +203,7 @@ export class HandoffService {
       const state = await this.activeState(phone);
       if (!state) return;
       await this.postEmergencyNote(phone, state.conversationId);
+      await this.markUrgent(phone, state.conversationId);
     } catch (error) {
       await this.forgetIfGone(phone, error);
       this.warn(phone, error, 'Falha ao avisar a emergência ao atendente');
@@ -413,6 +414,15 @@ export class HandoffService {
       await this.desk.postNote(conversationId, EMERGENCY_NOTE);
     } catch (error) {
       this.warn(phone, error, 'Falha ao avisar a emergência ao atendente');
+    }
+  }
+
+  private async markUrgent(phone: string, conversationId: number): Promise<void> {
+    try {
+      await this.desk.setPriority(conversationId, 'urgent');
+    } catch (error) {
+      if (isGone(error)) throw error;
+      this.warn(phone, error, 'Falha ao marcar o ticket como urgente');
     }
   }
 

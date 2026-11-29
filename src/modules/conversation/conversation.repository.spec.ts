@@ -5,6 +5,7 @@ import {
   BLOCKED_PREFIX,
   ConversationRepository,
   CPF_ATTEMPTS_PREFIX,
+  EMERGENCY_PREFIX,
   IDENTITY_PREFIX,
   INBOUND_PREFIX,
   LOCK_PREFIX,
@@ -50,6 +51,58 @@ describe('ConversationRepository.claimMessage', () => {
 
     await expect(repository.claimMessage('wamid.1')).resolves.toBe(true);
     expect(logger.error).toHaveBeenCalledOnce();
+  });
+});
+
+describe('ConversationRepository.claimEmergencyNotice', () => {
+  it('grava a chave do telefone com TTL de 10 min', async () => {
+    const { repository, cache } = setup(async () => true);
+
+    await expect(repository.claimEmergencyNotice('5586999991234')).resolves.toBe(true);
+    expect(cache.setIfAbsent).toHaveBeenCalledWith({
+      prefix: EMERGENCY_PREFIX,
+      key: '5586999991234',
+      value: 1,
+      ttl: 600,
+    });
+  });
+
+  it('devolve false dentro da janela', async () => {
+    const { repository } = setup(async () => false);
+    await expect(repository.claimEmergencyNotice('5586999991234')).resolves.toBe(false);
+  });
+
+  it('com o Redis fora, loga sem o telefone e manda a instrução mesmo assim', async () => {
+    const { repository, logger } = setup(async () => {
+      throw new Error('ECONNREFUSED');
+    });
+
+    await expect(repository.claimEmergencyNotice('5586999991234')).resolves.toBe(true);
+    expect(logger.error).toHaveBeenCalledOnce();
+    expect(JSON.stringify(logger.error.mock.calls)).not.toContain('5586999991234');
+  });
+});
+
+describe('ConversationRepository.releaseEmergencyNotice', () => {
+  it('apaga a chave de emergência do telefone', async () => {
+    const { repository, cache } = setup(async () => true);
+
+    await repository.releaseEmergencyNotice('5586999991234');
+
+    expect(cache.delete).toHaveBeenCalledWith({ prefix: EMERGENCY_PREFIX, key: '5586999991234' });
+  });
+
+  it('com o Redis fora, loga sem o telefone e não propaga o erro', async () => {
+    const { repository, logger } = setup(
+      async () => true,
+      async () => {
+        throw new Error('ECONNREFUSED');
+      },
+    );
+
+    await expect(repository.releaseEmergencyNotice('5586999991234')).resolves.toBeUndefined();
+    expect(logger.error).toHaveBeenCalledOnce();
+    expect(JSON.stringify(logger.error.mock.calls)).not.toContain('5586999991234');
   });
 });
 

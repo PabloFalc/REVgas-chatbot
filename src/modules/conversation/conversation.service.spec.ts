@@ -58,6 +58,8 @@ function setup(whatsapp = new FakeWhatsappClient()) {
     clearSaleNotice: vi.fn(async (phone: string) => {
       notices.delete(phone);
     }),
+    claimEmergencyNotice: vi.fn(async (_phone: string) => true),
+    releaseEmergencyNotice: vi.fn(async (_phone: string) => undefined),
     withPhoneLock: vi.fn(
       async (_phone: string, work: () => Promise<unknown>): Promise<LockOutcome<unknown>> => ({
         ran: true,
@@ -820,20 +822,102 @@ describe('ConversationService atendente', () => {
     expect(JSON.stringify(logger.info.mock.calls)).not.toContain('preciso de ajuda');
   });
 
-  it('rota agent com vazamento: repassa, deixa a nota de emergência e não responde', async () => {
-    const { service, whatsapp, handoff, logger } = setup();
+  it('rota agent com vazamento envia a instrução de segurança e marca urgente', async () => {
+    const { service, whatsapp, handoff, repository, logger } = setup();
     handoff.routeFor.mockResolvedValueOnce('agent');
 
     await service.handle(parseWebhook(textWebhook('tem cheiro de gás aqui', 'wamid.E1')));
 
+    expect(repository.claimEmergencyNotice).toHaveBeenCalledWith('5586999991234');
+    expect(whatsapp.sent).toHaveLength(1);
+    expect(whatsapp.sent[0]).toMatchObject({ type: 'text', to: '5586999991234' });
+    expect(JSON.stringify(whatsapp.sent[0].body)).toContain(msg.emergency);
+    expect(handoff.mirrorOutgoing).toHaveBeenCalledWith('5586999991234', [msg.emergency]);
     expect(handoff.forwardToAgent).toHaveBeenCalledWith('5586999991234', {
       type: 'text',
       text: 'tem cheiro de gás aqui',
     });
     expect(handoff.flagEmergency).toHaveBeenCalledWith('5586999991234');
+    expect(handoff.recordTurn).not.toHaveBeenCalled();
     expect(runFlowMock).not.toHaveBeenCalled();
-    expect(whatsapp.sent).toEqual([]);
     expect(JSON.stringify(logger.info.mock.calls)).not.toContain('cheiro');
+  });
+
+  it('rota agent com vazamento repetido em 10 min não repete a instrução', async () => {
+    const { service, whatsapp, handoff, repository } = setup();
+    handoff.routeFor.mockResolvedValue('agent');
+    repository.claimEmergencyNotice.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+
+    await service.handle(parseWebhook(textWebhook('tem cheiro de gás aqui', 'wamid.E3')));
+    await service.handle(parseWebhook(textWebhook('socorro, vazando gás', 'wamid.E4')));
+
+    expect(whatsapp.sent).toHaveLength(1);
+    expect(handoff.mirrorOutgoing).toHaveBeenCalledOnce();
+    expect(handoff.forwardToAgent).toHaveBeenCalledTimes(2);
+    expect(handoff.flagEmergency).toHaveBeenCalledTimes(2);
+  });
+
+  it('rota agent: falha do WhatsApp na instrução não impede repasse, nota e prioridade', async () => {
+    const whatsapp = new FakeWhatsappClient();
+    vi.spyOn(whatsapp, 'sendText').mockRejectedValue(new WhatsappRejectedError('recusado'));
+    const { service, handoff } = setup(whatsapp);
+    handoff.routeFor.mockResolvedValueOnce('agent');
+
+    await service.handle(parseWebhook(textWebhook('tem cheiro de gás aqui', 'wamid.E5')));
+
+    expect(handoff.forwardToAgent).toHaveBeenCalledOnce();
+    expect(handoff.flagEmergency).toHaveBeenCalledOnce();
+  });
+
+  it('rota agent: envio da instrução falhando libera a chave, não espelha e segue o repasse', async () => {
+    const whatsapp = new FakeWhatsappClient();
+    vi.spyOn(whatsapp, 'sendText').mockRejectedValue(new WhatsappRejectedError('recusado'));
+    const { service, handoff, repository } = setup(whatsapp);
+    handoff.routeFor.mockResolvedValueOnce('agent');
+
+    await service.handle(parseWebhook(textWebhook('tem cheiro de gás aqui', 'wamid.E8')));
+
+    expect(repository.releaseEmergencyNotice).toHaveBeenCalledWith('5586999991234');
+    expect(handoff.mirrorOutgoing).not.toHaveBeenCalled();
+    expect(handoff.forwardToAgent).toHaveBeenCalledOnce();
+    expect(handoff.flagEmergency).toHaveBeenCalledOnce();
+  });
+
+  it('rota agent: emergência seguinte após falha no envio tenta a instrução de novo', async () => {
+    const whatsapp = new FakeWhatsappClient();
+    const sendText = vi
+      .spyOn(whatsapp, 'sendText')
+      .mockRejectedValueOnce(new WhatsappRejectedError('recusado'));
+    const { service, handoff, repository } = setup(whatsapp);
+    const held = new Set<string>();
+    repository.claimEmergencyNotice.mockImplementation(async (phone: string) => {
+      if (held.has(phone)) return false;
+      held.add(phone);
+      return true;
+    });
+    repository.releaseEmergencyNotice.mockImplementation(async (phone: string) => {
+      held.delete(phone);
+    });
+    handoff.routeFor.mockResolvedValue('agent');
+
+    await service.handle(parseWebhook(textWebhook('tem cheiro de gás aqui', 'wamid.E9')));
+    await service.handle(parseWebhook(textWebhook('socorro, vazando gás', 'wamid.E10')));
+
+    expect(sendText).toHaveBeenCalledTimes(2);
+    expect(whatsapp.sent).toHaveLength(1);
+    expect(handoff.mirrorOutgoing).toHaveBeenCalledOnce();
+  });
+
+  it('rota agent: falha ao espelhar a instrução no ticket é logada e não impede o resto', async () => {
+    const { service, handoff, logger } = setup();
+    handoff.routeFor.mockResolvedValueOnce('agent');
+    handoff.mirrorOutgoing.mockRejectedValueOnce(new Error('chatwoot fora'));
+
+    await service.handle(parseWebhook(textWebhook('tem cheiro de gás aqui', 'wamid.E6')));
+
+    expect(logger.warn).toHaveBeenCalled();
+    expect(handoff.forwardToAgent).toHaveBeenCalledOnce();
+    expect(handoff.flagEmergency).toHaveBeenCalledOnce();
   });
 
   it('rota agent com texto comum não deixa nota de emergência', async () => {
@@ -846,6 +930,17 @@ describe('ConversationService atendente', () => {
     expect(handoff.flagEmergency).not.toHaveBeenCalled();
   });
 
+  it('rota agent sem emergência continua sem resposta do bot', async () => {
+    const { service, whatsapp, handoff, repository } = setup();
+    handoff.routeFor.mockResolvedValueOnce('agent');
+
+    await service.handle(parseWebhook(textWebhook('pode ser amanhã?', 'wamid.E7')));
+
+    expect(whatsapp.sent).toEqual([]);
+    expect(repository.claimEmergencyNotice).not.toHaveBeenCalled();
+    expect(handoff.mirrorOutgoing).not.toHaveBeenCalled();
+  });
+
   it('flagEmergency rejeitando é logado e não lança', async () => {
     const { service, whatsapp, handoff, logger } = setup();
     handoff.routeFor.mockResolvedValueOnce('agent');
@@ -856,7 +951,7 @@ describe('ConversationService atendente', () => {
     ).resolves.toBeUndefined();
 
     expect(handoff.forwardToAgent).toHaveBeenCalledOnce();
-    expect(whatsapp.sent).toEqual([]);
+    expect(whatsapp.sent).toHaveLength(1);
     expect(logger.warn).toHaveBeenCalled();
     expect(logger.error).not.toHaveBeenCalled();
   });
