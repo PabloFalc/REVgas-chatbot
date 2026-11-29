@@ -21,6 +21,8 @@ export class SaleRejectedError extends Error {
 
 export type CustomerSegment = 'new' | 'recurring' | 'unknown';
 
+export const STALE_ATTEMPT_SECONDS = 60;
+
 export type SaleAttemptStatus = 'pending' | 'registered' | 'rejected' | 'uncertain' | 'failed';
 
 export type SaleAttemptErrorKind =

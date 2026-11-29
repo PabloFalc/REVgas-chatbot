@@ -524,6 +524,84 @@ describe('caminho live com fetch mockado', () => {
     });
   });
 
+  describe('lista vazia sem o campo data', () => {
+    const known = (sales: Route) =>
+      setup({
+        ...baseRoutes(),
+        'GET /customers': { body: page([CUSTOMER]) },
+        'GET /customers/77': { body: CUSTOMER },
+        'GET /sales': sales,
+      });
+
+    it('telefone sem cadastro com resposta sem data leva ao pedido de nome', async () => {
+      const chat = setup(baseRoutes());
+
+      const greeting = await chat.say('oi');
+
+      expect(chat.state?.step).toBe('askName');
+      expect(repliesText(greeting)).toContain(msg.welcomeNew.split('\n')[0]);
+      expect(repliesText(greeting)).not.toContain(msg.unavailable);
+    });
+
+    it('cliente cadastrado sem venda com resposta sem data é saudado normalmente', async () => {
+      const chat = known({ body: page(undefined) });
+
+      await chat.say('oi');
+      const welcome = await chat.say('123.456.789-09');
+
+      expect(repliesText(welcome)).toContain('Olá, Felipe!');
+      expect(repliesText(welcome)).not.toContain(msg.unavailable);
+      expect(chat.requestsTo('GET', '/sales')).toHaveLength(1);
+    });
+
+    it('pergunta pelo pedido sem venda recente com resposta sem data responde que não há pedido', async () => {
+      const chat = known({ body: page(undefined) });
+      await chat.say('oi');
+      await chat.say('123.456.789-09');
+
+      const answer = await chat.say('cadê meu pedido?');
+
+      expect(repliesText(answer)).toContain(msg.noRecentOrderForPhone);
+      expect(repliesText(answer)).not.toContain(msg.unavailable);
+    });
+
+    const failedSale = async () => {
+      const chat = setup({
+        ...baseRoutes(),
+        'POST /customers': { status: 201, body: { id: 901 } },
+        'POST /sales': { status: 403, body: { message: 'sem permissão' } },
+        'GET /sales': { body: page(undefined) },
+      });
+      await reachSummary(chat);
+      await chat.pick('summary:confirm:1');
+      expect(chat.state?.step).toBe('saleFailed');
+      return chat;
+    };
+
+    it('tentar de novo depois de falha com resposta sem data reenvia pela tentativa durável', async () => {
+      const chat = await failedSale();
+
+      const retry = await chat.pick('retry:sale');
+
+      expect(repliesText(retry)).not.toContain(msg.unavailable);
+      expect(retry.saleId).toBeUndefined();
+      expect(chat.requestsTo('GET', '/sales')).toHaveLength(1);
+      expect(chat.requestsTo('POST', '/sales')).toHaveLength(2);
+      expect(chat.attempts.begin).toHaveBeenCalledTimes(2);
+    });
+
+    it('cancelar depois de falha com resposta sem data cancela sem venda', async () => {
+      const chat = await failedSale();
+
+      const cancel = await chat.say('cancelar');
+
+      expect(repliesText(cancel)).toContain(msg.cancelled);
+      expect(cancel.saleId).toBeUndefined();
+      expect(chat.requestsTo('GET', '/sales')).toHaveLength(1);
+      expect(chat.requestsTo('POST', '/sales')).toHaveLength(1);
+    });
+  });
+
   describe('modo live não usa simulação', () => {
     it('o cliente RevGás é HTTP e nenhuma resposta fala em demonstração', async () => {
       const chat = setup({

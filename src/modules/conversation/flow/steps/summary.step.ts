@@ -6,6 +6,7 @@ import {
   type SaleOrder,
   SaleRejectedError,
   SaleUncertainError,
+  STALE_ATTEMPT_SECONDS,
 } from 'src/modules/order/contracts/order.types';
 import { formatMoney } from 'src/utils/money';
 import { matchOption } from 'src/utils/option-match';
@@ -28,7 +29,7 @@ import { nextStep } from '../next-step';
 import { buttons, text } from '../replies';
 import { yesNo } from '../typed-answers';
 
-const STALE_ATTEMPT_MS = 60_000;
+const STALE_ATTEMPT_MS = STALE_ATTEMPT_SECONDS * 1000;
 
 function buildOrder(state: OrderState): SaleOrder | null {
   const { customer, address, product, quantity, payment, quote } = state;
@@ -162,6 +163,7 @@ async function fromAttempt(
   if (status === 'pending' && !isStale(state, tools)) {
     return { state: { ...state, step: 'creatingSale' }, replies: [text(msg.saleInProgress)] };
   }
+  if (status === 'pending') await tools.markAttemptStale();
   if (status === 'registered') return submitSale(state, tools);
   if (status === 'rejected') return saleRejected(state, tools);
   if (status === 'failed' || status === null) return saleFailed(state, tools);

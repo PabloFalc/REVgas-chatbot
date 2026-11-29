@@ -863,6 +863,23 @@ describe('creatingSale', () => {
     expect(callNames(tools.calls)).not.toContain('findRecentSale');
   });
 
+  it('pending com 60 s ou mais grava uncertain stale antes de abrir o handoff', async () => {
+    const stale = { ...state, saleAttemptAt: new Date(FAKE_NOW.getTime() - 61_000).toISOString() };
+    const tools = createFakeTools({ saleAttemptStatus: pending });
+    const result = await handlers.creatingSale?.(stale, pick('x:y'), tools);
+    expect(result).toEqual({ state: stale, replies: [text(msg.saleUncertain)] });
+    expect(callNames(tools.calls)).toEqual(['markAttemptStale', 'requestHandoff']);
+    expectUncertainHandoff(tools.calls);
+  });
+
+  it('pending recente continua respondendo saleInProgress sem gravar', async () => {
+    const fresh = { ...state, saleAttemptAt: new Date(FAKE_NOW.getTime() - 59_000).toISOString() };
+    const tools = createFakeTools({ saleAttemptStatus: pending });
+    const result = await handlers.creatingSale?.(fresh, pick('x:y'), tools);
+    expect(result).toEqual({ state: fresh, replies: [text(msg.saleInProgress)] });
+    expect(tools.calls).toEqual([]);
+  });
+
   it('tentativa incerta repete o aviso sem criar venda', async () => {
     const tools = createFakeTools({
       saleAttemptStatus: async () => 'uncertain',

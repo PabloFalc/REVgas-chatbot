@@ -2,13 +2,17 @@ import type { PinoLogger } from 'nestjs-pino';
 import type { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SaleAttemptsRepository } from './sale-attempts.repository';
-import { SaleAttemptsSweeper, SWEEP_DELAY_MS } from './sale-attempts.sweeper';
+import { SaleAttemptsSweeper, SWEEP_DELAY_MS, SWEEP_INTERVAL_MS } from './sale-attempts.sweeper';
 
 const envMock = vi.hoisted(() => ({ NODE_ENV: 'development' }));
 vi.mock('src/config/env', () => ({ env: envMock }));
 
 const build = () => {
-  const sweepStale = vi.fn(async (): Promise<{ cycleId: string; isSimulated: boolean }[]> => []);
+  const sweepStale = vi.fn(
+    async (
+      _errorKind: 'restart' | 'stale',
+    ): Promise<{ cycleId: string; isSimulated: boolean }[]> => [],
+  );
   const record = vi.fn();
   const logger = {
     setContext: vi.fn(),
@@ -34,7 +38,7 @@ describe('SaleAttemptsSweeper', () => {
     vi.useRealTimers();
   });
 
-  it('varre uma única vez 60 s depois do boot', async () => {
+  it('varre 60 s depois do boot como restart', async () => {
     const { sweeper, sweepStale } = build();
 
     sweeper.onApplicationBootstrap();
@@ -42,11 +46,25 @@ describe('SaleAttemptsSweeper', () => {
     expect(sweepStale).not.toHaveBeenCalled();
 
     await vi.advanceTimersByTimeAsync(1);
-    expect(sweepStale).toHaveBeenCalledTimes(1);
+    expect(sweepStale.mock.calls).toEqual([['restart']]);
     expect(SWEEP_DELAY_MS).toBe(60_000);
+    sweeper.onModuleDestroy();
+  });
 
-    await vi.advanceTimersByTimeAsync(SWEEP_DELAY_MS * 10);
-    expect(sweepStale).toHaveBeenCalledTimes(1);
+  it('varre de novo a cada intervalo e para no destroy', async () => {
+    const { sweeper, sweepStale, record } = build();
+    sweepStale.mockResolvedValue([{ cycleId: 'ciclo-1', isSimulated: false }]);
+
+    sweeper.onApplicationBootstrap();
+    await vi.advanceTimersByTimeAsync(SWEEP_INTERVAL_MS * 2);
+
+    expect(SWEEP_INTERVAL_MS).toBe(300_000);
+    expect(sweepStale.mock.calls).toEqual([['restart'], ['stale'], ['stale']]);
+    expect(record).toHaveBeenCalledTimes(3);
+
+    sweeper.onModuleDestroy();
+    await vi.advanceTimersByTimeAsync(SWEEP_INTERVAL_MS * 3);
+    expect(sweepStale).toHaveBeenCalledTimes(3);
   });
 
   it('não varre quando o módulo é destruído antes do prazo', async () => {
@@ -54,7 +72,7 @@ describe('SaleAttemptsSweeper', () => {
 
     sweeper.onApplicationBootstrap();
     sweeper.onModuleDestroy();
-    await vi.advanceTimersByTimeAsync(SWEEP_DELAY_MS);
+    await vi.advanceTimersByTimeAsync(SWEEP_INTERVAL_MS);
 
     expect(sweepStale).not.toHaveBeenCalled();
   });
@@ -64,7 +82,7 @@ describe('SaleAttemptsSweeper', () => {
     const { sweeper, sweepStale } = build();
 
     sweeper.onApplicationBootstrap();
-    await vi.advanceTimersByTimeAsync(SWEEP_DELAY_MS);
+    await vi.advanceTimersByTimeAsync(SWEEP_INTERVAL_MS);
 
     expect(sweepStale).not.toHaveBeenCalled();
   });
