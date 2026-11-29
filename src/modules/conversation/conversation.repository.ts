@@ -16,6 +16,7 @@ export const MISUNDERSTOOD_PREFIX = 'conversation:misunderstood';
 export const OFFENSE_PREFIX = 'conversation:offense';
 export const EMERGENCY_PREFIX = 'conversation:emergency';
 export const SALE_NOTICE_PREFIX = 'conversation:sale-notice';
+export const RECENT_SALE_PREFIX = 'conversation:recent-sale';
 export const REMINDER_SET = 'conversation:reminders';
 export { MAX_CPF_ATTEMPTS };
 
@@ -28,6 +29,7 @@ const INBOUND_TTL_SECONDS = 24 * 60 * 60;
 const ORDER_TTL_SECONDS = 900;
 const SALE_NOTICE_TTL_SECONDS = 24 * 60 * 60;
 const EMERGENCY_TTL_SECONDS = 600;
+const RECENT_SALE_TTL_SECONDS = 600;
 const LOCK_TTL_SECONDS = 120;
 const LOCK_RETRY_MS = 250;
 const LOCK_MAX_WAIT_MS = 120_000;
@@ -133,6 +135,19 @@ export class ConversationRepository {
 
   async clearSaleNotice(phone: string): Promise<void> {
     await this.cache.delete({ prefix: SALE_NOTICE_PREFIX, key: phone });
+  }
+
+  async markRecentSale(phone: string): Promise<void> {
+    await this.cache.set({
+      prefix: RECENT_SALE_PREFIX,
+      key: phone,
+      value: 1,
+      ttl: RECENT_SALE_TTL_SECONDS,
+    });
+  }
+
+  hasRecentSale(phone: string): Promise<boolean> {
+    return this.cache.exists({ prefix: RECENT_SALE_PREFIX, key: phone });
   }
 
   async saveOrderKeepingTtl(phone: string, state: OrderState): Promise<void> {

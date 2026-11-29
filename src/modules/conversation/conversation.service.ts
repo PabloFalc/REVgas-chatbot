@@ -20,6 +20,7 @@ import type {
 } from './contracts/conversation.types';
 import { ConversationRepository, type LockOutcome } from './conversation.repository';
 import { WINDOW_CLOSED_CODE } from './desk-events.service';
+import { isAcknowledgement } from './flow/closing';
 import { detectEmergency } from './flow/emergency';
 import { runFlow } from './flow/flow';
 import { CPF_STEPS, type OrderState, type StepResult, type ToolError } from './flow/flow.types';
@@ -200,6 +201,10 @@ export class ConversationService {
           turn = { ...incoming, content: { type: 'choice', id: ORDER_START_CHOICE } };
           confirmation.push(text(msg.leftQueue));
         }
+        if (before === null && (await this.isAckAfterSale(turn, log))) {
+          await this.sendAll(event.from, [text(msg.saleAck)], log);
+          return;
+        }
         const advanced = await this.advance(turn, before, log);
         const { result, cycleId } = advanced;
         const replies = [...confirmation, ...advanced.replies];
@@ -238,6 +243,26 @@ export class ConversationService {
     } catch (error) {
       this.logger.error({ ...log, error: errorInfo(error) }, 'Falha ao ler o estado da conversa');
       return null;
+    }
+  }
+
+  private async isAckAfterSale(incoming: IncomingMessage, log: object): Promise<boolean> {
+    if (!isAcknowledgement(incoming.content)) return false;
+    try {
+      const recent = await this.conversations.hasRecentSale(incoming.from);
+      if (recent) this.logger.info(log, 'Aceno logo depois da venda; pedido não aberto');
+      return recent;
+    } catch (error) {
+      this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao ler a venda recente');
+      return false;
+    }
+  }
+
+  private async markRecentSale(phone: string, log: object): Promise<void> {
+    try {
+      await this.conversations.markRecentSale(phone);
+    } catch (error) {
+      this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao marcar a venda recente');
     }
   }
 
@@ -506,6 +531,7 @@ export class ConversationService {
         },
         'Venda criada',
       );
+      await this.markRecentSale(phone, log);
     }
 
     if (result.state) result.state = { ...result.state, cycleId };

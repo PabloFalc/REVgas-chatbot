@@ -319,6 +319,7 @@ export const msg = {
   addressLabel,
   addressFull,
   farewell: 'Por nada! Quando precisar de gás, é só chamar por aqui.',
+  saleAck: 'Combinado! Quando precisar de gás, é só chamar por aqui.',
   thanksResume: 'Por nada! Seu pedido continua aberto, vamos seguir de onde paramos.',
   giveUpIdle: 'Tudo bem. Quando quiser pedir, é só mandar mensagem.',
   handoffQueuedAgain:

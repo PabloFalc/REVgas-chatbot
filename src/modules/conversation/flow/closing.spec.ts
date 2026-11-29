@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cancelKind, isGiveUp, isThanks } from './closing';
+import { cancelKind, isAcknowledgement, isGiveUp, isThanks } from './closing';
 
 describe('isThanks', () => {
   it.each([
@@ -83,4 +83,66 @@ describe('cancelKind', () => {
       expect(cancelKind(raw)).toBeNull();
     },
   );
+});
+
+describe('isAcknowledgement', () => {
+  const said = (text: string) => isAcknowledgement({ type: 'text', text });
+  const other = (originalType: string) => isAcknowledgement({ type: 'unsupported', originalType });
+
+  it.each([
+    'ok',
+    'OK!',
+    'blz',
+    'beleza',
+    'certo',
+    'show',
+    'perfeito',
+    'top',
+    'fechou',
+    'ok blz',
+    'tá ok',
+    '👍',
+    '👍🏽',
+    '🙏',
+    '🙏🙏',
+    '👍 🙏',
+    '✅',
+    '❤️',
+  ])('%s é só um aceno', raw => {
+    expect(said(raw)).toBe(true);
+  });
+
+  it.each([
+    'ok quero mais um',
+    'ok, e o preço?',
+    'oi',
+    'quero gás',
+    'beleza, pode mandar mais um',
+    'ok blz show top fechou',
+    '😡',
+    '👍 quero mais um',
+    '',
+    '   ',
+    '1',
+  ])('%s não é aceno', raw => {
+    expect(said(raw)).toBe(false);
+  });
+
+  it('figurinha e reação são aceno; áudio, imagem e localização não', () => {
+    expect(other('sticker')).toBe(true);
+    expect(other('reaction')).toBe(true);
+    expect(other('audio')).toBe(false);
+    expect(other('image')).toBe(false);
+    expect(other('location')).toBe(false);
+    expect(isAcknowledgement({ type: 'unsupported' })).toBe(false);
+  });
+
+  it('botão não é aceno', () => {
+    expect(isAcknowledgement({ type: 'choice', id: 'order:start' })).toBe(false);
+  });
+
+  it('isThanks continua exigindo palavra de agradecimento: ok sozinho não vira despedida', () => {
+    expect(isThanks('ok')).toBe(false);
+    expect(isThanks('blz')).toBe(false);
+  });
 });

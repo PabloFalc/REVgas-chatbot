@@ -60,6 +60,8 @@ function setup(whatsapp = new FakeWhatsappClient()) {
     clearSaleNotice: vi.fn(async (phone: string) => {
       notices.delete(phone);
     }),
+    markRecentSale: vi.fn(async (_phone: string) => undefined),
+    hasRecentSale: vi.fn(async (_phone: string) => false),
     claimEmergencyNotice: vi.fn(async (_phone: string) => true),
     releaseEmergencyNotice: vi.fn(async (_phone: string) => undefined),
     withPhoneLock: vi.fn(
@@ -1544,5 +1546,142 @@ describe('ConversationService sair da fila', () => {
     expect(handoff.leaveQueue).not.toHaveBeenCalled();
     expect(JSON.stringify(whatsapp.sent[0].body)).toContain(msg.emergency);
     expect(handoff.flagEmergency).toHaveBeenCalledOnce();
+  });
+});
+
+describe('ConversationService aceno depois da venda', () => {
+  const mediaWebhook = (id: string, type: string, extra: object = {}) =>
+    webhookPayload({
+      messages: [{ from: '5586999991234', id, timestamp: '1760000000', type, ...extra }],
+    });
+
+  it('marca a venda recém-criada para a janela de aceno', async () => {
+    const { service, repository } = setup();
+    runFlowMock.mockResolvedValueOnce({ state: null, replies: [text('feito')], saleId: 9 });
+
+    await service.handle(parseWebhook(textWebhook('confirmar', 'wamid.R1')));
+
+    expect(repository.markRecentSale).toHaveBeenCalledExactlyOnceWith('5586999991234');
+  });
+
+  it('sem venda no turno não marca a janela', async () => {
+    const { service, repository } = setup();
+
+    await service.handle(parseWebhook(textWebhook('oi', 'wamid.R2')));
+
+    expect(repository.markRecentSale).not.toHaveBeenCalled();
+  });
+
+  it('falha ao marcar a janela não derruba a resposta da venda e vai para o log', async () => {
+    const { service, repository, whatsapp, logger } = setup();
+    repository.markRecentSale.mockRejectedValueOnce(new Error('redis fora'));
+    runFlowMock.mockResolvedValueOnce({ state: null, replies: [text('feito')], saleId: 9 });
+
+    await service.handle(parseWebhook(textWebhook('confirmar', 'wamid.R3')));
+
+    expect(whatsapp.sent).toHaveLength(1);
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ error: expect.anything() }),
+      'Falha ao marcar a venda recente',
+    );
+  });
+
+  it.each(['ok', 'blz', 'beleza', 'certo', 'show', 'perfeito', 'top', 'fechou', '👍', '🙏'])(
+    '"%s" dentro da janela responde o encerramento e não abre pedido',
+    async word => {
+      const { service, repository, whatsapp, handoff } = setup();
+      repository.hasRecentSale.mockResolvedValueOnce(true);
+
+      await service.handle(parseWebhook(textWebhook(word, 'wamid.R4')));
+
+      expect(runFlowMock).not.toHaveBeenCalled();
+      expect(repository.saveOrder).not.toHaveBeenCalled();
+      expect(repository.scheduleReminder).not.toHaveBeenCalled();
+      expect(handoff.recordTurn).not.toHaveBeenCalled();
+      expect(whatsapp.sent).toHaveLength(1);
+      expect(whatsapp.sent[0]).toMatchObject({ type: 'text' });
+      expect(JSON.stringify(whatsapp.sent[0].body)).toContain(msg.saleAck);
+    },
+  );
+
+  it.each([
+    ['figurinha', 'sticker', { sticker: { id: 'm-1' } }],
+    ['reação', 'reaction', { reaction: { message_id: 'wamid.X', emoji: '👍' } }],
+  ])(
+    '%s dentro da janela responde o encerramento e não abre pedido',
+    async (_name, type, extra) => {
+      const { service, repository, whatsapp } = setup();
+      repository.hasRecentSale.mockResolvedValueOnce(true);
+
+      await service.handle(parseWebhook(mediaWebhook('wamid.R5', type, extra)));
+
+      expect(runFlowMock).not.toHaveBeenCalled();
+      expect(JSON.stringify(whatsapp.sent[0].body)).toContain(msg.saleAck);
+    },
+  );
+
+  it('fora da janela "ok" segue o fluxo de hoje', async () => {
+    const { service, repository } = setup();
+
+    await service.handle(parseWebhook(textWebhook('ok', 'wamid.R6')));
+
+    expect(repository.hasRecentSale).toHaveBeenCalledOnce();
+    expect(runFlowMock).toHaveBeenCalledOnce();
+  });
+
+  it.each(['quero mais um', 'oi quero gás', 'e o preço do gás?', 'ok quero mais um'])(
+    '"%s" dentro da janela segue o fluxo normal',
+    async word => {
+      const { service, repository } = setup();
+      repository.hasRecentSale.mockResolvedValue(true);
+
+      await service.handle(parseWebhook(textWebhook(word, 'wamid.R7')));
+
+      expect(runFlowMock).toHaveBeenCalledOnce();
+    },
+  );
+
+  it('áudio e imagem dentro da janela seguem o fluxo de hoje', async () => {
+    const { service, repository } = setup();
+    repository.hasRecentSale.mockResolvedValue(true);
+
+    await service.handle(parseWebhook(mediaWebhook('wamid.R8', 'audio', { audio: { id: 'a' } })));
+
+    expect(runFlowMock).toHaveBeenCalledOnce();
+  });
+
+  it('no meio de um pedido em andamento "ok" continua indo para o fluxo', async () => {
+    const { service, repository } = setup();
+    repository.hasRecentSale.mockResolvedValue(true);
+    repository.loadOrder.mockResolvedValueOnce({ step: 'askCpf', customer: {} });
+
+    await service.handle(parseWebhook(textWebhook('ok', 'wamid.R9')));
+
+    expect(runFlowMock).toHaveBeenCalledOnce();
+    expect(repository.hasRecentSale).not.toHaveBeenCalled();
+  });
+
+  it('falha ao ler o marcador cai no fluxo de hoje e vai para o log', async () => {
+    const { service, repository, logger } = setup();
+    repository.hasRecentSale.mockRejectedValueOnce(new Error('redis fora'));
+
+    await service.handle(parseWebhook(textWebhook('ok', 'wamid.R10')));
+
+    expect(runFlowMock).toHaveBeenCalledOnce();
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ error: expect.anything() }),
+      'Falha ao ler a venda recente',
+    );
+  });
+
+  it('na fila ou com atendente o aceno não é interceptado', async () => {
+    const { service, repository, handoff } = setup();
+    repository.hasRecentSale.mockResolvedValue(true);
+    handoff.routeFor.mockResolvedValueOnce('agent');
+
+    await service.handle(parseWebhook(textWebhook('ok', 'wamid.R11')));
+
+    expect(handoff.forwardToAgent).toHaveBeenCalledOnce();
+    expect(repository.hasRecentSale).not.toHaveBeenCalled();
   });
 });
