@@ -159,6 +159,14 @@ describe('OrderRepository', () => {
       });
     });
 
+    it('vendas sem timestamp com a mesma competence desempatam pelo maior id', async () => {
+      const { repository } = build([
+        recent(10, { created_at: undefined, competence: '2026-10-21' }),
+        recent(11, { created_at: undefined, competence: '2026-10-21' }),
+      ]);
+      await expect(repository.latestOrderStatus(7, now)).resolves.toMatchObject({ saleId: 11 });
+    });
+
     it('venda sem timestamp no primeiro dia da janela entra pela competence', async () => {
       const { repository } = build([
         recent(1, { created_at: undefined, competence: '2026-10-14' }),
