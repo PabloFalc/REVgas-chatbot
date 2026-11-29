@@ -1,6 +1,7 @@
 import type { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
 import { RevgasUnknownOutcomeError } from 'src/core/erros/revgas/revgas.errors';
+import { mockOf } from 'src/testing/mock-of';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AddressService } from '../address/address.service';
 import type { AiUsageRepository } from '../assistant/ai-usage.repository';
@@ -21,31 +22,34 @@ const PHONE = '5586999991234';
 const CYCLE = '6f1c2b8e-4a1d-4c8e-9f3a-2b7d5e0c1a90';
 
 function setup() {
-  const customers = {
+  const customers = mockOf<CustomerRepository>()({
     findAllByPhone: vi.fn(async () => []),
     create: vi.fn(),
     history: vi.fn(),
-  };
-  const catalog = {
+  });
+  const catalog = mockOf<CatalogRepository>()({
     listProducts: vi.fn(async () => []),
     listPaymentOptions: vi.fn(),
     quote: vi.fn(),
     basePrices: vi.fn(async () => [
       { product: { id: 1, name: 'P13' }, minPrice: 105, varies: true },
     ]),
-  };
-  const orders = {
+  });
+  const orders = mockOf<OrderService>()({
     createSale: vi.fn(async () => 7),
     findRecentSale: vi.fn(async () => null),
     attemptStatus: vi.fn(async () => null),
     markAttemptStale: vi.fn(async () => undefined),
-  };
-  const addresses = { fromCep: vi.fn(async () => null), fromText: vi.fn(async () => null) };
-  const assistant = {
+  });
+  const addresses = mockOf<AddressService>()({
+    fromCep: vi.fn(async () => null),
+    fromText: vi.fn(async () => null),
+  });
+  const assistant = mockOf<AssistantService>()({
     interpret: vi.fn(async () => null),
     readName: vi.fn(async () => ({ name: 'Ana Souza', isPersonName: true })),
-  };
-  const conversations = {
+  });
+  const conversations = mockOf<ConversationRepository>()({
     verifiedCustomer: vi.fn(async () => 1),
     markVerified: vi.fn(async () => undefined),
     registerCpfMismatch: vi.fn(async () => 2),
@@ -53,30 +57,34 @@ function setup() {
     registerMisunderstood: vi.fn(async () => 2),
     resetMisunderstood: vi.fn(async () => undefined),
     registerOffense: vi.fn(async () => 3),
-  };
-  const knowledge = {
-    answerQuestion: vi.fn(async () => ({ kind: 'answered', text: 'ok', sources: ['a'] })),
+  });
+  const knowledge = mockOf<KnowledgeService>()({
+    answerQuestion: vi.fn(async () => ({ kind: 'answered' as const, text: 'ok', sources: ['a'] })),
     topics: vi.fn(async () => ['Troco']),
-  };
-  const aiUsage = { consume: vi.fn(async () => true) };
-  const events = { record: vi.fn() };
-  const logger = { setContext: vi.fn(), warn: vi.fn(), error: vi.fn() };
-  const handoff = {
-    requestHandoff: vi.fn(async () => ({ status: 'queued', open: true, nextOpening: null })),
+  });
+  const aiUsage = mockOf<AiUsageRepository>()({ consume: vi.fn(async () => true) });
+  const events = mockOf<BotEventsRepository>()({ record: vi.fn() });
+  const logger = mockOf<PinoLogger>()({ setContext: vi.fn(), warn: vi.fn(), error: vi.fn() });
+  const handoff = mockOf<HandoffService>()({
+    requestHandoff: vi.fn(async () => ({
+      status: 'queued' as const,
+      open: true,
+      nextOpening: null,
+    })),
     serviceHours: vi.fn(() => ({ open: true, nextOpening: null, windows: [] })),
-  };
+  });
   const service = new FlowToolsService(
-    customers as unknown as CustomerRepository,
-    catalog as unknown as CatalogRepository,
-    orders as unknown as OrderService,
-    addresses as unknown as AddressService,
-    assistant as unknown as AssistantService,
-    conversations as unknown as ConversationRepository,
-    handoff as unknown as HandoffService,
-    knowledge as unknown as KnowledgeService,
-    aiUsage as unknown as AiUsageRepository,
-    logger as unknown as PinoLogger,
-    events as unknown as BotEventsRepository,
+    customers,
+    catalog,
+    orders,
+    addresses,
+    assistant,
+    conversations,
+    handoff,
+    knowledge,
+    aiUsage,
+    logger,
+    events,
   );
   return {
     service,

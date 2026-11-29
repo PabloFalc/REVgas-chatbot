@@ -59,6 +59,13 @@ describe('HealthService', () => {
 
 O arquivo fica ao lado da unidade testada (`*.spec.ts` dentro de `src/`).
 
+### Asserção pelo resultado, mocks tipados e nome do spec
+
+- Afirme o que saiu: mensagens no `FakeWhatsappClient`, estado salvo (um `Map` em memória no lugar de `vi.fn()` que só registra chamada) e eventos. Use `toHaveBeenCalled*` só quando a chamada é o efeito (por exemplo, "não chamou `createSale`") ou quando a unidade só delega a outra.
+- Não afirme a lista inteira de chamadas de um fake quando só uma ordem importa: afirme o efeito (com `checkpoint` falhando, nenhum `createSale`).
+- Monte dependências com `mockOf<T>()({ ... })` (`src/testing/mock-of.ts`) em vez de `as unknown as T`: cada método informado precisa ter a assinatura real.
+- O spec leva o nome do arquivo que testa (`messages.spec.ts` testa `messages.ts`; um spec por arquivo em `utils/`). Teste de integração com `fetch` simulado ou vários módulos leva o sufixo `.integration.spec.ts`; teste de um comportamento que cruza vários arquivos do mesmo diretório leva o sufixo do comportamento (`free-text.fallback.spec.ts`).
+
 ### Testes de fluxo partem do cenário da spec
 
 - Cite o `CEN-*` no `it(...)` ou no `describe` e tire a asserção do "Então" do cenário, não do que o código devolve.
