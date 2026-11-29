@@ -12,6 +12,7 @@ Comandos:
 | Tarefa | Comando |
 | --- | --- |
 | Unit | `pnpm test` (não precisa de `.env` nem de infra) |
+| Unit com cobertura | `pnpm test:cov` (falha abaixo dos limites, veja [Cobertura](#cobertura)) |
 | E2e | `pnpm test:e2e` (precisa de infra: `pnpm docker:init` + `pnpm db:migrate`) |
 | Infra local | `pnpm docker:init` / `pnpm docker:stop` |
 
@@ -116,6 +117,25 @@ await expect(repository.loadOrder(phone)).resolves.toBeNull();
 - Com `createFakeCache({ clock: createManualClock() })` o tempo só anda por `cache.advance(ms)`, sem tocar nos timers.
 - O fake e o `RedisService` passam pela mesma lista de comportamentos (`src/infra/cache/testing/cache-behaviors.ts`): `fake-cache.spec.ts` roda no unitário e `tests/cache/redis-parity.e2e.spec.ts` roda contra o Redis real. Ao mudar uma primitiva do `RedisService`, acrescente o caso nessa lista.
 - Para provar que algo **não** aconteceu (nenhuma resposta, nenhum envio) num e2e, não espere um tempo fixo: use `trackHandling` (`tests/handling.ts`) e aguarde `settle()`, que resolve quando o `handle` do webhook terminou.
+
+## Cobertura
+
+`pnpm test:cov` roda a suíte unitária com o provider v8 e mede todo `src/**` (exceto `*.spec.ts`, pastas `testing/` e `*.d.ts`), inclusive arquivos que nenhum unitário importa. O relatório sai no terminal e em `coverage/`. O job `unit-tests` do CI roda esse comando e **falha** se algum limite de `vitest.config.ts` não for atingido:
+
+| Escopo | Linhas | Branches |
+| --- | --- | --- |
+| Global | 92% | 89% |
+| `src/modules/conversation/flow/**` | 95% | |
+| `src/modules/order/**` | 85% | |
+| `src/infra/cache/**` | 85% | |
+
+Os limites ficam um ponto abaixo da cobertura medida na criação (93,4% de linhas, 91,0% de branches). Suba os números quando a cobertura subir; não os abaixe para fazer um PR passar, escreva o teste que falta.
+
+O job `e2e-tests` roda `pnpm test:e2e --coverage` e publica a pasta `coverage/` como artefato `cobertura-e2e` (relatório HTML), sem limite. As coberturas de unitário e e2e não são somadas: os repositórios que só o e2e exercita (`knowledge.repository`, parte do `handoff.repository`) aparecem baixos no relatório unitário e altos no do e2e.
+
+### Testes que dependem do sistema operacional
+
+`scripts/deploy/deploy.spec.ts` confere a permissão `600` do arquivo gerado, que o NTFS não aplica. Esse teste usa `it.skipIf(process.platform === 'win32')` e continua valendo no CI (Linux); no Windows ele aparece como pulado e o restante da suíte passa.
 
 ## Testes e2e
 
