@@ -48,7 +48,9 @@ function buildOrder(state: OrderState): SaleOrder | null {
 }
 
 function saleCreated(id: number, total: number, tools: FlowTools) {
-  return text(tools.demo ? msg.demoSaleCreated(id, total) : msg.saleCreated(id, total));
+  const created = tools.demo ? msg.demoSaleCreated(id, total) : msg.saleCreated(id, total);
+  const closing = tools.mvpNotice || tools.demo ? msg.mvpNotice(tools.demo) : msg.saleClosing;
+  return text(`${created}\n${closing}`);
 }
 
 const CONFIRM_REVISION = /^confirm:([1-9]\d*)$/;

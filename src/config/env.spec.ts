@@ -23,6 +23,12 @@ describe('envConfigSchema', () => {
     expect(env.REVGAS_API_URL).toBe('https://api.revgas.com/v1');
   });
 
+  it('MVP_NOTICE liga por padrão e aceita desligar', () => {
+    expect(envConfigSchema.parse(base).MVP_NOTICE).toBe(true);
+    expect(envConfigSchema.parse({ ...base, MVP_NOTICE: 'false' }).MVP_NOTICE).toBe(false);
+    expect(envConfigSchema.safeParse({ ...base, MVP_NOTICE: 'talvez' }).success).toBe(false);
+  });
+
   it('LOG_FILE é opcional e vazio fica não definido', () => {
     expect(envConfigSchema.parse({ ...base, LOG_FILE: '' }).LOG_FILE).toBeUndefined();
     expect(envConfigSchema.parse({ ...base, LOG_FILE: 'logs/chat.log' }).LOG_FILE).toBe(

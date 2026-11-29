@@ -623,6 +623,30 @@ describe('FlowToolsService tentativa de venda', () => {
     }
   });
 
+  it('mvpNotice vem de MVP_NOTICE e demo continua sendo venda simulada', () => {
+    const original = env.MVP_NOTICE;
+    try {
+      for (const [mode, notice] of [
+        ['live', true],
+        ['live', false],
+        ['hybrid', true],
+        ['hybrid', false],
+      ] as const) {
+        Object.assign(env, {
+          REVGAS_MODE: mode,
+          REVGAS_API_KEY: 'chave-de-teste',
+          REVGAS_ESTABLISHMENT_ID: 1,
+          MVP_NOTICE: notice,
+        });
+        const { tools } = createSale();
+        expect(tools.mvpNotice).toBe(notice);
+        expect(tools.demo).toBe(mode !== 'live');
+      }
+    } finally {
+      Object.assign(env, { MVP_NOTICE: original });
+    }
+  });
+
   it('cliente sem histórico carregado conta como novo', async () => {
     const { attempts, tools } = createSale();
     const segment = customerSegmentOf({ step: 'summary', customer: {} });

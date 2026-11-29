@@ -287,7 +287,7 @@ describe('conversas completas', () => {
     const done = await chat.send(pick('summary:confirm:1'));
     expect(done).toEqual({
       state: null,
-      replies: [text(msg.saleCreated(4521, 220))],
+      replies: [text(`${msg.saleCreated(4521, 220)}\n${msg.saleClosing}`)],
       saleId: 4521,
     });
     const createSale = tools.calls.find(call => call.name === 'createSale');
@@ -316,7 +316,7 @@ describe('conversas completas', () => {
     expect(chat.step).toBe('summary');
     const done = await chat.send(pick('summary:confirm:1'));
     expect(done.state).toBeNull();
-    expect(done.replies).toEqual([text(msg.saleCreated(4521, 110))]);
+    expect(done.replies).toEqual([text(`${msg.saleCreated(4521, 110)}\n${msg.saleClosing}`)]);
     const createSale = tools.calls.find(call => call.name === 'createSale');
     expect(createSale?.args[0]).toMatchObject({ productId: 2, paymentType: 'PIX', total: 110 });
     expect(createSale?.args[0]).not.toHaveProperty('observation');
@@ -340,7 +340,7 @@ describe('conversas completas', () => {
     expect(tools.calls.some(call => call.name === 'createSale')).toBe(false);
     const done = await chat.send(pick('summary:confirm:1'));
     expect(done).toMatchObject({ state: null, saleId: 4521 });
-    expect(done.replies).toEqual([text(msg.saleCreated(4521, 110))]);
+    expect(done.replies).toEqual([text(`${msg.saleCreated(4521, 110)}\n${msg.saleClosing}`)]);
     const quotes = tools.calls.filter(call => call.name === 'quote');
     expect(quotes.length).toBeGreaterThan(0);
     for (const spy of Object.values(llm)) expect(spy).not.toHaveBeenCalled();
@@ -392,7 +392,7 @@ describe('conversas completas', () => {
     const retried = await chat.send(pick('retry:sale'));
     expect(retried).toEqual({
       state: null,
-      replies: [text(msg.saleCreated(9001, 110))],
+      replies: [text(`${msg.saleCreated(9001, 110)}\n${msg.saleClosing}`)],
       saleId: 9001,
     });
     expect(createAttempts).toBe(1);

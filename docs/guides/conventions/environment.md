@@ -184,6 +184,7 @@ Usadas pelo módulo `address` quando o cliente digita o endereço sem cidade ou 
 |---|---|---|---|
 | `STORE_CITY` | Não | `Teresina` | Cidade assumida quando o endereço não traz cidade. |
 | `STORE_STATE` | Não | `PI` | UF (2 letras) assumida quando o endereço não traz UF. |
+| `MVP_NOTICE` | Não | `true` | Liga o aviso de MVP na saudação e na confirmação do pedido, em qualquer `REVGAS_MODE`. Com venda simulada (`hybrid`/`fake`) o aviso diz que é demonstração e que nada é registrado, entregue ou cobrado. Em `live` diz que é ambiente de testes: o pedido fica registrado na RevGás para validação, sem entrega e sem cobrança. `false` desliga o aviso; a confirmação de venda simulada continua dizendo que é demonstração. |
 | `STORE_PHONE` | Não | vazio | Telefone da revenda em texto livre (ex.: `(86) 3222-0000`), mostrado quando o CPF já está em outro cadastro e, com o Chatwoot desligado ou fora do ar, quando o cliente pede atendente. Sem ela, a mensagem diz só "fale direto com a revenda". |
 
 ## Documentação (Swagger/Scalar)

@@ -232,6 +232,7 @@ export class FlowToolsService {
       serviceHours: async () => this.handoff.serviceHours(),
       storePhone: env.STORE_PHONE,
       demo: this.isSimulated,
+      mvpNotice: env.MVP_NOTICE,
       now: () => new Date(),
     };
   }
