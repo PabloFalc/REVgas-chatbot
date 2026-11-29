@@ -65,10 +65,10 @@ export class SaleAttemptsRepository {
     return row ? (row.status as SaleAttemptStatus) : null;
   }
 
-  sweepStale(): Promise<{ cycleId: string; isSimulated: boolean }[]> {
+  sweepStale(errorKind: 'restart' | 'stale'): Promise<{ cycleId: string; isSimulated: boolean }[]> {
     return this.db
       .update(saleAttempts)
-      .set({ status: 'uncertain', errorKind: 'restart', updatedAt: sql`now()` })
+      .set({ status: 'uncertain', errorKind, updatedAt: sql`now()` })
       .where(isStalePending())
       .returning({ cycleId: saleAttempts.cycleId, isSimulated: saleAttempts.isSimulated });
   }

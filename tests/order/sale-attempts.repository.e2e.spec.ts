@@ -198,7 +198,7 @@ describe('SaleAttemptsRepository (e2e)', () => {
     const [recentBefore] = await rowsOf(recent);
     const [registeredBefore] = await rowsOf(registered);
 
-    const swept = await repository.sweepStale();
+    const swept = await repository.sweepStale('restart');
 
     expect(swept).toContainEqual({ cycleId: orphan, isSimulated: true });
     expect(swept.map(row => row.cycleId)).not.toContain(recent);
@@ -212,12 +212,28 @@ describe('SaleAttemptsRepository (e2e)', () => {
     expect(await rowsOf(recent)).toEqual([recentBefore]);
     expect(await rowsOf(registered)).toEqual([registeredBefore]);
 
-    const again = await repository.sweepStale();
+    const again = await repository.sweepStale('restart');
 
     expect(again.map(row => row.cycleId)).not.toContain(orphan);
     expect(await rowsOf(orphan)).toEqual([orphanAfter]);
     expect(await rowsOf(recent)).toEqual([recentBefore]);
     expect(await rowsOf(registered)).toEqual([registeredBefore]);
+  });
+
+  it('varredura periódica marca a pendente antiga como stale', async () => {
+    const orphan = newCycle();
+    await db.insert(saleAttempts).values({
+      ...attempt(orphan),
+      customerId: newCustomer(),
+      status: 'pending',
+      updatedAt: sql`now() - interval '2 minutes'`,
+    });
+
+    const swept = await repository.sweepStale('stale');
+
+    expect(swept).toContainEqual({ cycleId: orphan, isSimulated: true });
+    const [row] = await rowsOf(orphan);
+    expect(row).toMatchObject({ status: 'uncertain', errorKind: 'stale', erpSaleId: null });
   });
 
   it('markStale só altera pending com mais de 60 s', async () => {
