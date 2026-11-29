@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import { RevgasCustomerSchema } from './customers/customers.schemas';
 import { RevgasDealSchema } from './deals/deals.schemas';
@@ -82,7 +82,10 @@ describe('fakes contra os schemas Zod do cliente real', () => {
 });
 
 describe.skipIf(!existsSync(OPENAPI_PATH))('schemas Zod contra o OpenAPI', () => {
-  const openapi = new OpenApiSchemas(OPENAPI_PATH);
+  let openapi: OpenApiSchemas;
+  beforeAll(() => {
+    openapi = new OpenApiSchemas(OPENAPI_PATH);
+  });
 
   const requiredKeys = (schema: z.ZodObject): string[] =>
     Object.entries(schema.shape)
