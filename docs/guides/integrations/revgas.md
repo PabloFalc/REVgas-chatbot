@@ -41,6 +41,8 @@ revgas.customers.findByPhone(phone) / get(id) / create(input) / update(id, input
 revgas.sales.create(input) / get(id) / list(query?) / cancel(id, motiveCancelSaleId?)
 ```
 
+Quando uma busca paginada não tem resultado, a API responde 200 só com `pagination`, sem o campo `data`; o `pageSchema` trata isso como lista vazia.
+
 ## Modos (`REVGAS_MODE`)
 
 | Modo | O que faz |

@@ -11,7 +11,7 @@ export const RevgasPaginationSchema = z.object({
 export type RevgasPagination = z.infer<typeof RevgasPaginationSchema>;
 
 export const pageSchema = <T extends z.ZodType>(item: T) =>
-  z.object({ data: z.array(item), pagination: RevgasPaginationSchema });
+  z.object({ data: z.array(item).default([]), pagination: RevgasPaginationSchema });
 
 export type Page<T> = { data: T[]; pagination: RevgasPagination };
 export type PageQuery = { page?: number; page_size?: number };

@@ -13,6 +13,14 @@ describe('CustomersHttp', () => {
     expect(url.searchParams.get('page_size')).toBe('100');
   });
 
+  it('findByPhone devolve lista vazia quando a API omite data', async () => {
+    const { http } = setupHttp([
+      { body: { pagination: pagination({ count: 0, total_count: 0 }) } },
+    ]);
+    const customers = await new CustomersHttp(http).findByPhone('+55 (86) 99999-8888');
+    expect(customers).toEqual([]);
+  });
+
   it('findByPhone com telefone curto ou vazio não chama a API', async () => {
     const { http, fetchMock } = setupHttp([]);
     const customers = new CustomersHttp(http);
