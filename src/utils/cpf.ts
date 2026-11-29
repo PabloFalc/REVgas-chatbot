@@ -38,6 +38,8 @@ export function removeCpfMentions(text: string, marker = ''): string {
   return text.replace(CPF_MENTION_PATTERN, `$1${marker}`);
 }
 
+export const HIDDEN_CPF = '[CPF ocultado]';
+
 export function hideCpfs(text: string): string {
-  return text.replace(CPF_PATTERN, '[CPF ocultado]');
+  return text.replace(CPF_PATTERN, HIDDEN_CPF);
 }

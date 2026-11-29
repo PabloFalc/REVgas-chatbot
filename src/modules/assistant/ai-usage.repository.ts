@@ -2,9 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
 import { RedisService } from 'src/infra/cache/redis.service';
+import { HOUR_SECONDS } from 'src/utils/duration';
 
 export const AI_USAGE_PREFIX = 'assistant:ai-usage';
-const AI_USAGE_TTL_SECONDS = 3_600;
+const AI_USAGE_TTL_SECONDS = HOUR_SECONDS;
 
 @Injectable()
 export class AiUsageRepository {

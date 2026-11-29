@@ -138,7 +138,7 @@ describe('runFlow', () => {
       tools,
     );
     expect(result.state).toEqual(state);
-    expect(result.replies).toEqual([text(msg.talkToStore(tools.storePhone))]);
+    expect(result.replies).toEqual([text('Fale com a revenda: 86999990000.')]);
     const sent = JSON.stringify(result.replies);
     expect(sent).not.toContain(msg.handoffQueued);
     expect(sent).not.toContain(msg.handoffAlreadyQueued);
@@ -200,30 +200,33 @@ describe('runFlow', () => {
   });
 });
 
-const ALL_STEPS: Step[] = [
-  'askName',
-  'askCpf',
-  'askCpfPrefix',
-  'confirmCpf',
-  'chooseAddress',
-  'askNewAddress',
-  'askAddressField',
-  'confirmAddress',
-  'chooseProduct',
-  'searchProduct',
-  'chooseQuantity',
-  'askQuantity',
-  'choosePayment',
-  'askNeedsChange',
-  'askChangeAmount',
-  'summary',
-  'chooseCorrection',
-  'creatingSale',
-  'saleFailed',
-];
+const STEPS: Record<Step, true> = {
+  askName: true,
+  askCpf: true,
+  askCpfPrefix: true,
+  confirmCpf: true,
+  offerRepeat: true,
+  chooseAddress: true,
+  askNewAddress: true,
+  askAddressField: true,
+  confirmAddress: true,
+  chooseProduct: true,
+  searchProduct: true,
+  pickProduct: true,
+  chooseQuantity: true,
+  askQuantity: true,
+  choosePayment: true,
+  askNeedsChange: true,
+  askChangeAmount: true,
+  summary: true,
+  chooseCorrection: true,
+  creatingSale: true,
+  saleFailed: true,
+};
+const ALL_STEPS = Object.keys(STEPS) as Step[];
 
 describe('registro de etapas', () => {
-  it.each(ALL_STEPS)('%s tem handler e ask registrados', step => {
+  it.each(ALL_STEPS)('todo Step tem handler e ask registrados: %s', step => {
     expect(handlers[step]).toBeTypeOf('function');
     expect(asks[step]).toBeTypeOf('function');
   });

@@ -158,31 +158,40 @@ describe('render-prod-env', () => {
     const dir = mkdtempSync(join(tmpdir(), 'render-'));
     afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-    it('grava com permissão 600, não imprime valores e mantém as senhas na segunda execução', () => {
-      const source = join(dir, 'fonte.txt');
-      const out = join(dir, 'saida.env');
+    const source = join(dir, 'fonte.txt');
+    const out = join(dir, 'saida.env');
+    const run = () =>
+      execFileSync(
+        'node',
+        [
+          join(root, 'scripts/deploy/render-prod-env.mjs'),
+          source,
+          '--out',
+          out,
+          '--template',
+          join(dir, 'modelo.env'),
+        ],
+        { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+      );
+    const prepare = () => {
       writeFileSync(source, SOURCE);
-      const run = () =>
-        execFileSync(
-          'node',
-          [
-            join(root, 'scripts/deploy/render-prod-env.mjs'),
-            source,
-            '--out',
-            out,
-            '--template',
-            join(dir, 'modelo.env'),
-          ],
-          { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
-        );
       writeFileSync(join(dir, 'modelo.env'), TEMPLATE);
+    };
+
+    it('não imprime valores e mantém as senhas na segunda execução', () => {
+      prepare();
       const stdout = run();
       expect(stdout).not.toContain('abc123');
       expect(stdout).toContain('API_KEY: preenchida');
-      expect(statSync(out).mode & 0o777).toBe(0o600);
       const first = readFileSync(out, 'utf8');
       run();
       expect(readFileSync(out, 'utf8')).toBe(first);
+    });
+
+    it.skipIf(process.platform === 'win32')('grava o arquivo com permissão 600', () => {
+      prepare();
+      run();
+      expect(statSync(out).mode & 0o777).toBe(0o600);
     });
   });
 });

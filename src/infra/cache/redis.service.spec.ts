@@ -179,3 +179,185 @@ describe('RedisService primitivas novas', () => {
     await expect(service.scheduleClaim({ set: 's', member: 'm', at: 1000 })).resolves.toBe(false);
   });
 });
+
+describe('RedisService leitura e gravação', () => {
+  function buildWith(redis: Record<string, unknown>) {
+    const logger = { setContext: vi.fn(), error: vi.fn(), info: vi.fn() };
+    const service = new RedisService(redis as unknown as Redis, logger as unknown as PinoLogger);
+    return { service, logger };
+  }
+
+  it('get devolve null quando a chave não existe e o JSON gravado quando existe', async () => {
+    const get = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce('{"a":[1,2]}');
+    const { service } = buildWith({ get });
+
+    await expect(service.get({ prefix: 'p', key: 'k' })).resolves.toBeNull();
+    await expect(service.get({ prefix: 'p', key: 'k' })).resolves.toEqual({ a: [1, 2] });
+    expect(get).toHaveBeenCalledWith('p:k');
+  });
+
+  it('get sem prefixo usa a chave pura', async () => {
+    const get = vi.fn().mockResolvedValue('1');
+    const { service } = buildWith({ get });
+
+    await service.get({ prefix: '', key: 'k' });
+
+    expect(get).toHaveBeenCalledWith('k');
+  });
+
+  it('set com ttl usa setex e sem ttl usa set simples', async () => {
+    const set = vi.fn().mockResolvedValue('OK');
+    const setex = vi.fn().mockResolvedValue('OK');
+    const { service } = buildWith({ set, setex });
+
+    await service.set({ prefix: 'p', key: 'k', value: { n: 1 }, ttl: 60 });
+    await service.set({ prefix: 'p', key: 'k', value: { n: 2 } });
+
+    expect(setex).toHaveBeenCalledExactlyOnceWith('p:k', 60, '{"n":1}');
+    expect(set).toHaveBeenCalledExactlyOnceWith('p:k', '{"n":2}');
+  });
+
+  it('setIfAbsent devolve true só quando o Redis responde OK, com ou sem ttl', async () => {
+    const set = vi
+      .fn()
+      .mockResolvedValueOnce('OK')
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce('OK')
+      .mockResolvedValueOnce(null);
+    const { service } = buildWith({ set });
+
+    await expect(service.setIfAbsent({ prefix: 'p', key: 'k', value: 1, ttl: 30 })).resolves.toBe(
+      true,
+    );
+    await expect(service.setIfAbsent({ prefix: 'p', key: 'k', value: 1, ttl: 30 })).resolves.toBe(
+      false,
+    );
+    await expect(service.setIfAbsent({ prefix: 'p', key: 'k', value: 1 })).resolves.toBe(true);
+    await expect(service.setIfAbsent({ prefix: 'p', key: 'k', value: 1 })).resolves.toBe(false);
+
+    expect(set).toHaveBeenNthCalledWith(1, 'p:k', '1', 'EX', 30, 'NX');
+    expect(set).toHaveBeenNthCalledWith(3, 'p:k', '1', 'NX');
+  });
+
+  it('exists devolve true só quando o Redis conta uma chave', async () => {
+    const exists = vi.fn().mockResolvedValueOnce(1).mockResolvedValueOnce(0);
+    const { service } = buildWith({ exists });
+
+    await expect(service.exists({ prefix: 'p', key: 'k' })).resolves.toBe(true);
+    await expect(service.exists({ prefix: 'p', key: 'k' })).resolves.toBe(false);
+  });
+
+  it('setKeepTtl propaga o erro do Redis', async () => {
+    const { service } = buildWith({ set: vi.fn().mockRejectedValue(new Error('boom')) });
+
+    await expect(service.setKeepTtl({ prefix: 'p', key: 'k', value: 1 })).rejects.toThrow('boom');
+  });
+
+  it('scheduleDue devolve lista vazia quando nada venceu', async () => {
+    const { service } = buildWith({ zrangebyscore: vi.fn().mockResolvedValue([]) });
+
+    await expect(service.scheduleDue({ set: 's', upTo: 10, limit: 5 })).resolves.toEqual([]);
+  });
+});
+
+describe('RedisService.clear e scanKeys', () => {
+  function buildScan(scan: ReturnType<typeof vi.fn>, unlink = vi.fn().mockResolvedValue(1)) {
+    const logger = { setContext: vi.fn(), error: vi.fn(), info: vi.fn() };
+    const service = new RedisService(
+      { scan, unlink } as unknown as Redis,
+      logger as unknown as PinoLogger,
+    );
+    return { service, logger, unlink };
+  }
+
+  it('clear percorre as páginas do scan e apaga só as chaves achadas', async () => {
+    const scan = vi
+      .fn()
+      .mockResolvedValueOnce(['7', ['p:a', 'p:b']])
+      .mockResolvedValueOnce(['0', []]);
+    const { service, unlink } = buildScan(scan);
+
+    await service.clear('p');
+
+    expect(scan).toHaveBeenNthCalledWith(1, '0', 'MATCH', 'p:*', 'COUNT', 100);
+    expect(scan).toHaveBeenNthCalledWith(2, '7', 'MATCH', 'p:*', 'COUNT', 100);
+    expect(unlink).toHaveBeenCalledExactlyOnceWith('p:a', 'p:b');
+  });
+
+  it('clear loga o erro do Redis em vez de propagar', async () => {
+    const { service, logger } = buildScan(vi.fn().mockRejectedValue(new Error('boom')));
+
+    await expect(service.clear('p')).resolves.toBeUndefined();
+
+    expect(logger.error).toHaveBeenCalledWith(
+      { component: 'cache', error: { name: 'Error', message: 'boom' } },
+      'Cache clear error',
+    );
+  });
+
+  it('scanKeys junta as páginas e remove chaves repetidas', async () => {
+    const scan = vi
+      .fn()
+      .mockResolvedValueOnce(['3', ['p:a', 'p:b']])
+      .mockResolvedValueOnce(['0', ['p:b', 'p:c']]);
+    const { service } = buildScan(scan);
+
+    await expect(service.scanKeys('p')).resolves.toEqual(['p:a', 'p:b', 'p:c']);
+  });
+});
+
+describe('RedisService.withPrefix', () => {
+  it('delega todas as operações com o prefixo e limpa pelo prefixo', async () => {
+    const redis = {
+      get: vi.fn().mockResolvedValue('1'),
+      set: vi.fn().mockResolvedValue('OK'),
+      setex: vi.fn().mockResolvedValue('OK'),
+      exists: vi.fn().mockResolvedValue(1),
+      del: vi.fn().mockResolvedValue(1),
+      eval: vi.fn().mockResolvedValue(1),
+      scan: vi.fn().mockResolvedValue(['0', []]),
+    };
+    const logger = { setContext: vi.fn(), error: vi.fn() };
+    const scoped = new RedisService(
+      redis as unknown as Redis,
+      logger as unknown as PinoLogger,
+    ).withPrefix('p');
+
+    await scoped.get({ prefix: 'x', key: 'k' });
+    await scoped.set({ prefix: 'x', key: 'k', value: 1, ttl: 5 });
+    await scoped.setIfAbsent({ prefix: 'x', key: 'k', value: 1 });
+    await expect(scoped.exists({ prefix: 'x', key: 'k' })).resolves.toBe(true);
+    await expect(scoped.deleteIfEquals({ prefix: 'x', key: 'k', value: 1 })).resolves.toBe(true);
+    await scoped.clear('qualquer');
+
+    expect(redis.get).toHaveBeenCalledWith('p:k');
+    expect(redis.setex).toHaveBeenCalledWith('p:k', 5, '1');
+    expect(redis.set).toHaveBeenCalledWith('p:k', '1', 'NX');
+    expect(redis.exists).toHaveBeenCalledWith('p:k');
+    expect(redis.eval).toHaveBeenCalledWith(expect.any(String), 1, 'p:k', '1');
+    expect(redis.scan).toHaveBeenCalledWith('0', 'MATCH', 'p:*', 'COUNT', 100);
+  });
+});
+
+describe('RedisService.onApplicationShutdown', () => {
+  it('fecha a conexão e registra o sinal', async () => {
+    const quit = vi.fn().mockResolvedValue('OK');
+    const logger = { setContext: vi.fn(), error: vi.fn(), info: vi.fn() };
+    const service = new RedisService({ quit } as unknown as Redis, logger as unknown as PinoLogger);
+
+    await service.onApplicationShutdown('SIGTERM');
+    await service.onApplicationShutdown();
+
+    expect(quit).toHaveBeenCalledTimes(2);
+    expect(logger.info).toHaveBeenNthCalledWith(
+      1,
+      { component: 'cache' },
+      'Encerrando conexão Redis (SIGTERM)',
+    );
+    expect(logger.info).toHaveBeenNthCalledWith(
+      2,
+      { component: 'cache' },
+      'Encerrando conexão Redis (shutdown)',
+    );
+  });
+});

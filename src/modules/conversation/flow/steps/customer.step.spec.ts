@@ -100,7 +100,9 @@ describe('start', () => {
     const result = await start(say('oi'), tools);
     expect(result).toEqual({
       state: null,
-      replies: [text(msg.identityContactStore('86999990000'))],
+      replies: [
+        text('Não consegui confirmar seus dados por aqui. Fale com a revenda: 86999990000.'),
+      ],
     });
   });
 

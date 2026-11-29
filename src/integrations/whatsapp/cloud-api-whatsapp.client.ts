@@ -4,9 +4,8 @@ import {
   WhatsappResponseError,
   WhatsappUnknownOutcomeError,
 } from '../../core/erros/whatsapp/whatsapp.errors';
-import { isTimeoutError } from '../../utils/guards';
 import { maskPhone } from '../../utils/mask';
-import { parseJsonOrText } from '../../utils/parse-json';
+import { sendWithTimeout } from '../shared/http-outcome';
 import {
   buttonsPayload,
   listPayload,
@@ -38,10 +37,6 @@ export type CloudApiOptions = {
   fetch?: typeof fetch;
   now?: () => number;
 };
-
-type Outcome =
-  | { kind: 'response'; ok: boolean; status: number; body: unknown }
-  | { kind: 'failure'; timedOut: boolean };
 
 export class CloudApiWhatsappClient implements WhatsappClient {
   private readonly url: string;
@@ -111,24 +106,19 @@ export class CloudApiWhatsappClient implements WhatsappClient {
   private async post(body: Record<string, unknown>, logBase: Record<string, unknown>) {
     const startedAt = this.now();
     const base = { component: 'whatsapp', ...logBase };
-    let outcome: Outcome;
-
-    try {
-      const response = await this.fetchFn(this.url, {
+    const outcome = await sendWithTimeout(
+      this.fetchFn,
+      this.url,
+      {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${this.accessToken}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(this.timeoutMs),
-      });
-      const parsed = parseJsonOrText(await response.text());
-      outcome = { kind: 'response', ok: response.ok, status: response.status, body: parsed };
-    } catch (error) {
-      const timedOut = isTimeoutError(error);
-      outcome = { kind: 'failure', timedOut };
-    }
+      },
+      this.timeoutMs,
+    );
 
     const durationMs = this.now() - startedAt;
     if (outcome.kind === 'failure') {

@@ -1,5 +1,4 @@
 import type { PinoLogger } from 'nestjs-pino';
-import { env } from 'src/config/env';
 import {
   mapRevgasError,
   RevgasError,
@@ -7,7 +6,7 @@ import {
   RevgasResponseError,
   RevgasUnknownOutcomeError,
 } from 'src/core/erros/revgas/revgas.errors';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { MetricEvent } from '../metrics/contracts/metrics.types';
 import {
   type SaleAttemptOutcome,
@@ -24,7 +23,11 @@ const PHONE = '5586999991234';
 const CYCLE = '6f1c2b8e-4a1d-4c8e-9f3a-2b7d5e0c1a90';
 
 function setup() {
-  const orders = { createSale: vi.fn(async () => 7), findRecentSale: vi.fn(async () => null) };
+  const orders = {
+    simulated: true,
+    createSale: vi.fn(async () => 7),
+    findRecentSale: vi.fn(async () => null),
+  };
   const attempts = {
     begin: vi.fn(async () => undefined),
     finish: vi.fn(async () => undefined),
@@ -120,17 +123,7 @@ describe('OrderService métricas', () => {
   });
 });
 
-const revgasEnv = {
-  REVGAS_MODE: env.REVGAS_MODE,
-  REVGAS_API_KEY: env.REVGAS_API_KEY,
-  REVGAS_ESTABLISHMENT_ID: env.REVGAS_ESTABLISHMENT_ID,
-};
-
 describe('OrderService tentativa de venda', () => {
-  afterEach(() => {
-    Object.assign(env, revgasEnv);
-  });
-
   const createSale = (error?: unknown) => {
     const ctx = setup();
     if (error !== undefined) ctx.orders.createSale.mockRejectedValueOnce(error);
@@ -327,16 +320,9 @@ describe('OrderService tentativa de venda', () => {
   });
 
   it('modo híbrido grava a tentativa como simulada', async () => {
-    for (const [mode, isSimulated] of [
-      ['hybrid', true],
-      ['live', false],
-    ] as const) {
-      Object.assign(env, {
-        REVGAS_MODE: mode,
-        REVGAS_API_KEY: 'chave-de-teste',
-        REVGAS_ESTABLISHMENT_ID: 1,
-      });
-      const { attempts, run } = createSale();
+    for (const isSimulated of [true, false]) {
+      const { attempts, orders, run } = createSale();
+      orders.simulated = isSimulated;
 
       await run();
 

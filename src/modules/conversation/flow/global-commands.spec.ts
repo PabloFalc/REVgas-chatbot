@@ -123,7 +123,7 @@ describe('globalCommand', () => {
       requestHandoff: async () => ({ status: 'unavailable', open: true, nextOpening: null }),
     });
     const fallback = await globalCommand(null, tap, offline);
-    expect(fallback).toEqual({ state: null, replies: [text(msg.talkToStore('86999990000'))] });
+    expect(fallback).toEqual({ state: null, replies: [text('Fale com a revenda: 86999990000.')] });
   });
 
   it('botão antigo de cancelar pedido sem estado oferece atendente em vez de saudação', async () => {
@@ -219,7 +219,7 @@ describe('globalCommand', () => {
       requestHandoff: async () => ({ status: 'unavailable', open: true, nextOpening: null }),
     });
     const result = await globalCommand(null, say('atendente'), tools);
-    expect(result).toEqual({ state: null, replies: [text(msg.talkToStore('86999990000'))] });
+    expect(result).toEqual({ state: null, replies: [text('Fale com a revenda: 86999990000.')] });
   });
 
   it.each(['desconto', 'tem promoção?', 'tem mais barato'])(

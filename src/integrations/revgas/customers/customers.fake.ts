@@ -4,6 +4,7 @@ import {
   RevgasValidationError,
 } from '../../../core/erros/revgas/revgas.errors';
 import { clone, FAKE_ID_START } from '../shared/fake';
+import { FailingFake } from '../testing/failure-queue';
 import type { CustomersApi } from './customers.api';
 import { FAKE_CUSTOMERS } from './customers.fixtures';
 import type { RevgasCustomer, RevgasCustomerInput } from './customers.schemas';
@@ -30,11 +31,12 @@ const samePhone = (a: string, b: string): boolean => {
   );
 };
 
-export class CustomersFake implements CustomersApi {
+export class CustomersFake extends FailingFake implements CustomersApi {
   private readonly customers = new Map<number, RevgasCustomer>();
   private nextId = FAKE_ID_START + 1000;
 
   constructor(seedCustomers: RevgasCustomer[] = []) {
+    super();
     for (const customer of [...FAKE_CUSTOMERS, ...seedCustomers]) {
       this.customers.set(customer.id, clone(customer));
       if (customer.id >= this.nextId) {
@@ -53,6 +55,7 @@ export class CustomersFake implements CustomersApi {
   }
 
   async findByPhone(phone: string): Promise<RevgasCustomer[]> {
+    if (this.failures.trip('read', 'list')) return [];
     const length = digits(phone).length;
     if (length < 10 || length > 13) {
       return [];
@@ -65,10 +68,12 @@ export class CustomersFake implements CustomersApi {
   }
 
   async get(id: number): Promise<RevgasCustomer> {
+    this.failures.trip('read');
     return clone(this.require(id));
   }
 
   async create(input: RevgasCustomerInput): Promise<RevgasCustomer> {
+    this.failures.trip('write');
     const phones = input.phones ?? [];
     if (phones.some(phone => ![12, 13].includes(digits(phone).length))) {
       throw new RevgasValidationError('invalid customer input', [
@@ -89,6 +94,7 @@ export class CustomersFake implements CustomersApi {
   }
 
   async update(id: number, input: RevgasCustomerInput): Promise<RevgasCustomer> {
+    this.failures.trip('write');
     const current = this.require(id);
     const updated: RevgasCustomer = { ...current, ...clone(input), id };
     this.customers.set(id, updated);

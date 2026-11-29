@@ -11,7 +11,9 @@ import {
   LOCK_PREFIX,
   ORDER_PREFIX,
 } from 'src/modules/conversation/conversation.repository';
+import { ConversationService } from 'src/modules/conversation/conversation.service';
 import supertest from 'supertest';
+import { trackHandling } from '../handling';
 import { createApp } from '../setup-e2e';
 
 const ALLOWED = vi.hoisted(() => {
@@ -26,6 +28,7 @@ const STRANGER = '5586988884444';
 
 describe('Allowlist do webhook do WhatsApp (e2e)', () => {
   let app: NestFastifyApplication;
+  let settle: () => Promise<void>;
   let request: ReturnType<typeof supertest>;
   let whatsapp: FakeWhatsappClient;
   let redis: Redis;
@@ -48,6 +51,7 @@ describe('Allowlist do webhook do WhatsApp (e2e)', () => {
 
   beforeAll(async () => {
     app = await createApp();
+    settle = trackHandling([app.get(ConversationService)]).settle;
     request = supertest(app.getHttpServer());
     whatsapp = app.get(WHATSAPP_CLIENT);
     redis = app.get(REDIS);
@@ -73,7 +77,7 @@ describe('Allowlist do webhook do WhatsApp (e2e)', () => {
     const id = newId();
     await post(textWebhook('oi', id, STRANGER)).expect(200);
 
-    await new Promise(resolve => setTimeout(resolve, 200));
+    await settle();
     expect(whatsapp.read).toEqual([]);
     expect(whatsapp.sent).toEqual([]);
     await expect(redis.exists(`${INBOUND_PREFIX}:${id}`)).resolves.toBe(0);

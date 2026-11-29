@@ -46,7 +46,7 @@ const build = (sales: RevgasSale[] = []) => {
     },
   }));
   const client = { sales: { create, list } } as unknown as RevgasClient;
-  return { repository: new OrderRepository(client), create, list };
+  return { repository: new OrderRepository(client, true), create, list };
 };
 
 const buildHttp = () => {
@@ -54,7 +54,7 @@ const buildHttp = () => {
     { body: { pagination: pagination({ count: 0, total_count: 0 }) } },
   ]);
   const client = { sales: new SalesHttp(http, 2580) } as unknown as RevgasClient;
-  return { repository: new OrderRepository(client), fetchMock };
+  return { repository: new OrderRepository(client, true), fetchMock };
 };
 
 describe('OrderRepository', () => {

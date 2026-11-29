@@ -1,4 +1,5 @@
 import type { PinoLogger } from 'nestjs-pino';
+import { RevgasError } from 'src/core/erros/revgas/revgas.errors';
 import {
   WhatsappRateLimitedError,
   WhatsappRejectedError,
@@ -9,6 +10,7 @@ import { FakeWhatsappClient } from 'src/integrations/whatsapp/fake-whatsapp.clie
 import { textWebhook, webhookPayload } from 'src/integrations/whatsapp/testing/webhook.testing';
 import { parseWebhook } from 'src/integrations/whatsapp/webhook/webhook.parser';
 import type { HandoffService } from 'src/modules/handoff/handoff.service';
+import { mockOf } from 'src/testing/mock-of';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BotEventsRepository } from '../metrics/bot-events.repository';
 import type { SaleNotice } from './contracts/conversation.types';
@@ -37,7 +39,9 @@ beforeEach(() => {
 function setup(whatsapp = new FakeWhatsappClient()) {
   const claimed = new Set<string>();
   const notices = new Map<string, SaleNotice>();
-  const repository = {
+  const orders = new Map<string, OrderState>();
+  const reminders = new Map<string, Date>();
+  const repository = mockOf<ConversationRepository>()({
     claimMessage: vi.fn(async (id: string) => {
       if (claimed.has(id)) return false;
       claimed.add(id);
@@ -47,10 +51,18 @@ function setup(whatsapp = new FakeWhatsappClient()) {
       claimed.delete(id);
     }),
     loadOrder: vi.fn(async () => null as OrderState | null),
-    saveOrder: vi.fn(async (_phone: string, _state: OrderState) => undefined),
-    clearOrder: vi.fn(async () => undefined),
-    scheduleReminder: vi.fn(async () => undefined),
-    cancelReminder: vi.fn(async () => undefined),
+    saveOrder: vi.fn(async (phone: string, state: OrderState) => {
+      orders.set(phone, state);
+    }),
+    clearOrder: vi.fn(async (phone: string) => {
+      orders.delete(phone);
+    }),
+    scheduleReminder: vi.fn(async (phone: string, at: Date) => {
+      reminders.set(phone, at);
+    }),
+    cancelReminder: vi.fn(async (phone: string) => {
+      reminders.delete(phone);
+    }),
     saveSaleNotice: vi.fn(async (phone: string, notice: SaleNotice) => {
       notices.set(phone, notice);
     }),
@@ -61,14 +73,14 @@ function setup(whatsapp = new FakeWhatsappClient()) {
     claimEmergencyNotice: vi.fn(async (_phone: string) => true),
     releaseEmergencyNotice: vi.fn(async (_phone: string) => undefined),
     withPhoneLock: vi.fn(
-      async (_phone: string, work: () => Promise<unknown>): Promise<LockOutcome<unknown>> => ({
+      async (_phone: string, work: () => Promise<unknown>): Promise<LockOutcome<never>> => ({
         ran: true,
-        value: await work(),
+        value: (await work()) as never,
       }),
     ),
-  };
-  const flowTools = { forPhone: vi.fn(() => createFakeTools()) };
-  const handoff = {
+  });
+  const flowTools = mockOf<FlowToolsService>()({ forPhone: vi.fn(() => createFakeTools()) });
+  const handoff = mockOf<HandoffService>()({
     routeFor: vi.fn(async () => 'bot' as 'bot' | 'queued' | 'agent'),
     forwardToAgent: vi.fn(async () => undefined),
     flagEmergency: vi.fn(async () => undefined),
@@ -77,24 +89,24 @@ function setup(whatsapp = new FakeWhatsappClient()) {
     noteWindowClosedFor: vi.fn(async () => undefined),
     notePendingSale: vi.fn(async () => true),
     mirrorOutgoing: vi.fn(async () => undefined),
-  };
-  const events = { record: vi.fn() };
-  const logger = {
+  });
+  const events = mockOf<BotEventsRepository>()({ record: vi.fn() });
+  const logger = mockOf<PinoLogger>()({
     setContext: vi.fn(),
     debug: vi.fn(),
     info: vi.fn(),
     warn: vi.fn(),
     error: vi.fn(),
-  };
+  });
   const service = new ConversationService(
-    repository as unknown as ConversationRepository,
+    repository,
     new MessagingGateway(whatsapp),
-    flowTools as unknown as FlowToolsService,
-    handoff as unknown as HandoffService,
-    logger as unknown as PinoLogger,
-    events as unknown as BotEventsRepository,
+    flowTools,
+    handoff,
+    logger,
+    events,
   );
-  return { events, service, repository, flowTools, whatsapp, logger, handoff };
+  return { events, service, repository, flowTools, whatsapp, logger, handoff, orders, reminders };
 }
 
 describe('ConversationService.handle', () => {
@@ -109,7 +121,7 @@ describe('ConversationService.handle', () => {
   });
 
   it('roda o fluxo com o estado carregado, grava o novo e responde na ordem', async () => {
-    const { service, repository, whatsapp } = setup();
+    const { service, repository, whatsapp, orders } = setup();
     const loaded: OrderState = { step: 'askCpf', customer: { name: 'Maria' } };
     const saved: OrderState = { step: 'chooseAddress', customer: { name: 'Maria' } };
     repository.loadOrder.mockResolvedValueOnce(loaded);
@@ -123,28 +135,24 @@ describe('ConversationService.handle', () => {
       expect.anything(),
       expect.any(Function),
     );
-    expect(repository.saveOrder).toHaveBeenCalledWith(
-      '5586999991234',
-      expect.objectContaining(saved),
-    );
-    expect(repository.clearOrder).not.toHaveBeenCalled();
+    expect(orders.get('5586999991234')).toMatchObject(saved);
     expect(whatsapp.sent).toHaveLength(2);
     expect(JSON.stringify(whatsapp.sent[0].body)).toContain('um');
     expect(JSON.stringify(whatsapp.sent[1].body)).toContain('dois');
   });
 
   it('estado nulo apaga o pedido em andamento', async () => {
-    const { service, repository } = setup();
+    const { service, orders } = setup();
+    orders.set('5586999991234', { step: 'askCpf', customer: {} });
     runFlowMock.mockResolvedValueOnce({ state: null, replies: [text('cancelado')] });
 
     await service.handle(parseWebhook(textWebhook('cancelar', 'wamid.N')));
 
-    expect(repository.clearOrder).toHaveBeenCalledWith('5586999991234');
-    expect(repository.saveOrder).not.toHaveBeenCalled();
+    expect(orders.has('5586999991234')).toBe(false);
   });
 
   it('processa sob o lock do telefone e o checkpoint grava o pedido', async () => {
-    const { service, repository, flowTools } = setup();
+    const { service, repository, flowTools, orders } = setup();
 
     await service.handle(parseWebhook(textWebhook('oi', 'wamid.LK')));
 
@@ -155,7 +163,7 @@ describe('ConversationService.handle', () => {
     ];
     expect(phone).toBe('5586999991234');
     await save({ step: 'askName', customer: {} });
-    expect(repository.saveOrder).toHaveBeenCalledWith('5586999991234', {
+    expect(orders.get('5586999991234')).toEqual({
       cycleId: expect.any(String),
       step: 'askName',
       customer: {},
@@ -163,14 +171,14 @@ describe('ConversationService.handle', () => {
   });
 
   it('lock ocupado não roda o fluxo e pede para reenviar a mensagem', async () => {
-    const { service, repository, whatsapp, logger, handoff } = setup();
+    const { service, repository, whatsapp, logger, handoff, orders } = setup();
     repository.withPhoneLock.mockResolvedValueOnce({ ran: false });
 
     await service.handle(parseWebhook(textWebhook('oi', 'wamid.BUSY')));
 
     expect(runFlowMock).not.toHaveBeenCalled();
     expect(handoff.routeFor).not.toHaveBeenCalled();
-    expect(repository.saveOrder).not.toHaveBeenCalled();
+    expect(orders.size).toBe(0);
     expect(whatsapp.sent).toHaveLength(1);
     expect(JSON.stringify(whatsapp.sent[0].body)).toContain(msg.busy);
     expect(logger.warn).toHaveBeenCalledWith(
@@ -247,14 +255,42 @@ describe('ConversationService.handle', () => {
     expect(JSON.stringify(logger.error.mock.calls)).not.toContain('5586999991234');
   });
 
+  it('erro inesperado é logado sem a mensagem', async () => {
+    const { service, repository, logger } = setup();
+    repository.withPhoneLock.mockRejectedValueOnce(new Error('cpf 11144477735 rejeitado'));
+
+    await service.handle(parseWebhook(textWebhook('oi', 'wamid.MSG')));
+
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({ error: { kind: 'unexpected', name: 'Error' } }),
+      'Falha ao obter o lock do telefone',
+    );
+    expect(JSON.stringify(logger.error.mock.calls)).not.toContain('11144477735');
+  });
+
+  it('erro do RevGás é logado só com kind e status', async () => {
+    const { service, repository, logger } = setup();
+    repository.withPhoneLock.mockRejectedValueOnce(
+      new RevgasError('response', 'cpf 11144477735 inválido', 422),
+    );
+
+    await service.handle(parseWebhook(textWebhook('oi', 'wamid.RV')));
+
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({ error: { kind: 'response', status: 422 } }),
+      'Falha ao obter o lock do telefone',
+    );
+    expect(JSON.stringify(logger.error.mock.calls)).not.toContain('11144477735');
+  });
+
   it('falha ao ler o pedido não trata a mensagem como conversa nova e avisa a instabilidade', async () => {
-    const { service, repository, whatsapp, logger, handoff } = setup();
+    const { service, repository, whatsapp, logger, handoff, orders } = setup();
     repository.loadOrder.mockRejectedValueOnce(new Error('ECONNREFUSED'));
 
     await service.handle(parseWebhook(textWebhook('oi', 'wamid.LO')));
 
     expect(runFlowMock).not.toHaveBeenCalled();
-    expect(repository.saveOrder).not.toHaveBeenCalled();
+    expect(orders.size).toBe(0);
     expect(handoff.recordTurn).not.toHaveBeenCalled();
     expect(whatsapp.sent).toHaveLength(1);
     expect(JSON.stringify(whatsapp.sent[0].body)).toContain(msg.unavailable);
@@ -609,26 +645,22 @@ describe('ConversationService lembrete', () => {
   });
 
   it('agenda o lembrete 10 min depois da mensagem', async () => {
-    const { service, repository } = setup();
+    const { service, orders, reminders } = setup();
     const saved: OrderState = { step: 'chooseAddress', customer: { name: 'Maria' } };
     runFlowMock.mockResolvedValueOnce({ state: saved, replies: [text('um')] });
 
     await service.handle(parseWebhook(textWebhook('oi', 'wamid.R1')));
 
-    expect(repository.saveOrder).toHaveBeenCalledWith('5586999991234', {
+    expect(orders.get('5586999991234')).toEqual({
       ...saved,
       cycleId: expect.any(String),
       lastInboundAt: now.toISOString(),
     });
-    expect(repository.scheduleReminder).toHaveBeenCalledWith(
-      '5586999991234',
-      new Date(now.getTime() + 600_000),
-    );
-    expect(repository.cancelReminder).not.toHaveBeenCalled();
+    expect(reminders.get('5586999991234')).toEqual(new Date(now.getTime() + 600_000));
   });
 
   it('modo dúvida agenda o aviso para 2 min 30 s', async () => {
-    const { service, repository } = setup();
+    const { service, reminders } = setup();
     const saved: OrderState = {
       step: 'askAddressField',
       customer: { name: 'Maria' },
@@ -638,27 +670,25 @@ describe('ConversationService lembrete', () => {
 
     await service.handle(parseWebhook(textWebhook('quero tirar dúvidas', 'wamid.R3')));
 
-    expect(repository.scheduleReminder).toHaveBeenCalledWith(
-      '5586999991234',
-      new Date(now.getTime() + 150_000),
-    );
+    expect(reminders.get('5586999991234')).toEqual(new Date(now.getTime() + 150_000));
   });
 
   it('pedido encerrado cancela o lembrete', async () => {
-    const { service, repository } = setup();
+    const { service, orders, reminders } = setup();
+    orders.set('5586999991234', { step: 'askCpf', customer: {} });
+    reminders.set('5586999991234', new Date(now.getTime() + 600_000));
     runFlowMock.mockResolvedValueOnce({ state: null, replies: [text('cancelado')] });
 
     await service.handle(parseWebhook(textWebhook('cancelar', 'wamid.R2')));
 
-    expect(repository.clearOrder).toHaveBeenCalledWith('5586999991234');
-    expect(repository.cancelReminder).toHaveBeenCalledWith('5586999991234');
-    expect(repository.scheduleReminder).not.toHaveBeenCalled();
+    expect(orders.has('5586999991234')).toBe(false);
+    expect(reminders.has('5586999991234')).toBe(false);
   });
 });
 
 describe('ConversationService fila de atendimento', () => {
   it('não roteia para o fluxo comercial enquanto o handoff está na fila', async () => {
-    const { service, repository, flowTools, handoff } = setup();
+    const { service, repository, flowTools, handoff, orders, reminders } = setup();
     handoff.routeFor.mockResolvedValueOnce('queued');
 
     await service.handle(parseWebhook(textWebhook('quero 2 botijões', 'wamid.Q1')));
@@ -666,9 +696,9 @@ describe('ConversationService fila de atendimento', () => {
     expect(runFlowMock).not.toHaveBeenCalled();
     expect(flowTools.forPhone).not.toHaveBeenCalled();
     expect(repository.loadOrder).not.toHaveBeenCalled();
-    expect(repository.saveOrder).not.toHaveBeenCalled();
+    expect(orders.size).toBe(0);
     expect(repository.clearOrder).not.toHaveBeenCalled();
-    expect(repository.scheduleReminder).not.toHaveBeenCalled();
+    expect(reminders.size).toBe(0);
     expect(repository.cancelReminder).not.toHaveBeenCalled();
     expect(handoff.forwardToAgent).not.toHaveBeenCalled();
   });
@@ -740,7 +770,7 @@ describe('ConversationService fila de atendimento', () => {
   });
 
   it('botão e mensagem não suportada na fila recebem só a espera', async () => {
-    const { service, whatsapp, handoff, repository, flowTools } = setup();
+    const { service, whatsapp, handoff, flowTools, orders, reminders } = setup();
     handoff.routeFor.mockResolvedValue('queued');
 
     await service.handle(
@@ -763,12 +793,12 @@ describe('ConversationService fila de atendimento', () => {
     expect(JSON.stringify(whatsapp.sent[0].body)).toContain(msg.handoffQueued);
     expect(runFlowMock).not.toHaveBeenCalled();
     expect(flowTools.forPhone).not.toHaveBeenCalled();
-    expect(repository.saveOrder).not.toHaveBeenCalled();
-    expect(repository.scheduleReminder).not.toHaveBeenCalled();
+    expect(orders.size).toBe(0);
+    expect(reminders.size).toBe(0);
   });
 
   it('botão de resposta na fila não chama fluxo, ferramentas nem pedido', async () => {
-    const { service, whatsapp, handoff, repository, flowTools } = setup();
+    const { service, whatsapp, handoff, repository, flowTools, orders, reminders } = setup();
     handoff.routeFor.mockResolvedValue('queued');
 
     await service.handle(
@@ -795,15 +825,15 @@ describe('ConversationService fila de atendimento', () => {
     expect(runFlowMock).not.toHaveBeenCalled();
     expect(flowTools.forPhone).not.toHaveBeenCalled();
     expect(repository.loadOrder).not.toHaveBeenCalled();
-    expect(repository.saveOrder).not.toHaveBeenCalled();
-    expect(repository.scheduleReminder).not.toHaveBeenCalled();
+    expect(orders.size).toBe(0);
+    expect(reminders.size).toBe(0);
     expect(handoff.forwardToAgent).not.toHaveBeenCalled();
   });
 });
 
 describe('ConversationService atendente', () => {
   it('rota agent: repassa ao atendente sem fluxo, pedido, lembrete nem resposta', async () => {
-    const { service, repository, whatsapp, handoff, logger } = setup();
+    const { service, repository, whatsapp, handoff, logger, orders, reminders } = setup();
     handoff.routeFor.mockResolvedValueOnce('agent');
 
     await service.handle(parseWebhook(textWebhook('preciso de ajuda', 'wamid.A1')));
@@ -815,9 +845,9 @@ describe('ConversationService atendente', () => {
     });
     expect(runFlowMock).not.toHaveBeenCalled();
     expect(whatsapp.sent).toEqual([]);
-    expect(repository.saveOrder).not.toHaveBeenCalled();
+    expect(orders.size).toBe(0);
     expect(repository.clearOrder).not.toHaveBeenCalled();
-    expect(repository.scheduleReminder).not.toHaveBeenCalled();
+    expect(reminders.size).toBe(0);
     expect(handoff.recordTurn).not.toHaveBeenCalled();
     expect(JSON.stringify(logger.info.mock.calls)).not.toContain('preciso de ajuda');
   });
@@ -1074,9 +1104,9 @@ describe('ConversationService atendente', () => {
 
 describe('ConversationService métricas', () => {
   it('registra turno e mantém o ciclo entre mensagens', async () => {
-    const { service, repository, events } = setup();
+    const { service, repository, events, orders } = setup();
     await service.handle(parseWebhook(textWebhook('oi', 'metric.1')));
-    const state = repository.saveOrder.mock.calls[0][1] as OrderState;
+    const state = orders.get('5586999991234') as OrderState;
     expect(state.cycleId).toMatch(/^[0-9a-f-]{36}$/);
     expect(events.record).toHaveBeenCalledWith({
       name: 'turn',
@@ -1158,12 +1188,12 @@ describe('ConversationService nova tentativa de envio', () => {
     const send = vi
       .spyOn(whatsapp, 'sendText')
       .mockRejectedValue(new WhatsappUnavailableError('instável', 503));
-    const { service, logger, events, repository } = setup(whatsapp);
+    const { service, logger, events, repository, orders } = setup(whatsapp);
 
     await handleWithTimers(service, 'wamid.R3');
 
     expect(send).toHaveBeenCalledTimes(2);
-    const cycleId = (repository.saveOrder.mock.calls[0][1] as OrderState).cycleId;
+    const cycleId = orders.get('5586999991234')?.cycleId;
     expect(replyFailed(events)).toEqual([
       { name: 'reply_failed', cycleId, reason: 'unavailable', amount: 2 },
     ]);
