@@ -4,6 +4,7 @@ import { CustomersHttp } from '../../integrations/revgas/customers/customers.htt
 import type { RevgasCustomer } from '../../integrations/revgas/customers/customers.schemas';
 import { FakeRevgasClient } from '../../integrations/revgas/fake-revgas.client';
 import type { RevgasClient } from '../../integrations/revgas/revgas.client';
+import { SalesHttp } from '../../integrations/revgas/sales/sales.http';
 import { pagination, setupHttp } from '../../integrations/revgas/testing/http.testing';
 import type { Address } from '../address/contracts/address.types';
 import { CpfTakenError, CustomerRejectedError } from './contracts/customer.types';
@@ -204,6 +205,41 @@ describe('CustomerRepository', () => {
       await repository.history(5001);
 
       expect(spy).toHaveBeenCalledWith({ customer_id: 5001, page_size: 20 });
+    });
+
+    it('cliente sem venda com resposta sem data usa só o endereço do cadastro', async () => {
+      const customersHttp = setupHttp([
+        {
+          body: seeded({
+            id: 5001,
+            location: 'Rua das Flores',
+            number: '10',
+            neighborhood: 'Centro',
+            city: 'Teresina',
+            state_federation: 'PI',
+          }),
+        },
+      ]);
+      const salesHttp = setupHttp([
+        { body: { pagination: pagination({ count: 0, total_count: 0 }) } },
+      ]);
+      const client = {
+        customers: new CustomersHttp(customersHttp.http),
+        sales: new SalesHttp(salesHttp.http, 7),
+      } as unknown as RevgasClient;
+
+      expect(await new CustomerRepository(client).history(5001)).toEqual({
+        addresses: [
+          {
+            street: 'Rua das Flores',
+            number: '10',
+            neighborhood: 'Centro',
+            city: 'Teresina',
+            state: 'PI',
+          },
+        ],
+        productIds: [],
+      });
     });
 
     it('drops addresses missing street, number or neighborhood', async () => {
