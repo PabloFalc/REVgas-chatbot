@@ -322,7 +322,9 @@ describe('status do pedido', () => {
     const result = await runFlow(state, input('status do pedido'), tools);
     expect(result).toEqual({
       state,
-      replies: [text(msg.identityContactStore(tools.storePhone))],
+      replies: [
+        text('Não consegui confirmar seus dados por aqui. Fale com a revenda: 86999990000.'),
+      ],
     });
   });
 });

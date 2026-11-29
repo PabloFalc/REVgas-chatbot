@@ -49,7 +49,20 @@ describe('handoff', () => {
       storePhone: '86999990000',
     });
     const result = await handoff(state, FAKE_PHONE, 'customer_request', tools);
-    expect(result).toEqual({ state, replies: [text(msg.talkToStore('86999990000'))] });
+    expect(result).toEqual({ state, replies: [text('Fale com a revenda: 86999990000.')] });
+  });
+
+  it('CEN-FLOW-02: sem telefone da loja e sem Chatwoot responde neutro sem prometer ticket', async () => {
+    const tools = createFakeTools({
+      requestHandoff: async () => ({ status: 'unavailable', open: true, nextOpening: null }),
+      storePhone: undefined,
+    });
+    const result = await handoff(state, FAKE_PHONE, 'customer_request', tools);
+    expect(result).toEqual({ state, replies: [text('Fale direto com a revenda.')] });
+    const said = JSON.stringify(result.replies);
+    expect(said).not.toMatch(/undefined|null|\d/);
+    expect(said).not.toContain(msg.handoffQueued);
+    expect(said).not.toContain(msg.handoffAlreadyQueued);
   });
 
   it('em modo sem Chatwoot não afirma que abriu atendimento', async () => {
@@ -62,7 +75,7 @@ describe('handoff', () => {
     for (const reason of ['sale_rejected', 'quantity_limit', 'sale_cancellation'] as const) {
       const tools = toolsReturning({ status: 'unavailable', open: true, nextOpening: null });
       const result = await handoff(draft, FAKE_PHONE, reason, tools);
-      expect(result).toEqual({ state: draft, replies: [text(msg.talkToStore(tools.storePhone))] });
+      expect(result).toEqual({ state: draft, replies: [text('Fale com a revenda: 86999990000.')] });
       const said = JSON.stringify(result.replies);
       expect(said).not.toContain(msg.handoffQueued);
       expect(said).not.toContain(msg.handoffAlreadyQueued);

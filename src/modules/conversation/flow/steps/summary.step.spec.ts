@@ -720,8 +720,28 @@ describe('summary', () => {
     const later = await handlers.creatingSale?.(creating, pick('x:y'), offline);
     expect(later).toEqual({
       state: null,
-      replies: [text(msg.saleRejected), text(msg.talkToStore(offline.storePhone))],
+      replies: [text(msg.saleRejected), text('Fale com a revenda: 86999990000.')],
     });
+    expect(callNames(offline.calls)).not.toContain('createSale');
+  });
+
+  it('CEN-FLOW-02: venda recusada sem telefone da loja nem atendente responde neutro', async () => {
+    const offline = createFakeTools({
+      saleAttemptStatus: async () => 'rejected',
+      requestHandoff: async () => ({ status: 'unavailable', open: true, nextOpening: null }),
+      storePhone: undefined,
+    });
+    const creating: OrderState = {
+      ...base,
+      step: 'creatingSale',
+      saleAttemptAt: FAKE_NOW.toISOString(),
+    };
+    const result = await handlers.creatingSale?.(creating, pick('x:y'), offline);
+    expect(result).toEqual({
+      state: null,
+      replies: [text(msg.saleRejected), text('Fale direto com a revenda.')],
+    });
+    expect(JSON.stringify(result?.replies)).not.toMatch(/undefined|null|\d|fila/);
     expect(callNames(offline.calls)).not.toContain('createSale');
   });
 
@@ -902,7 +922,7 @@ describe('creatingSale', () => {
     const noAgent = await handlers.creatingSale?.(state, pick('x:y'), unavailable);
     expect(noAgent).toEqual({
       state,
-      replies: [text(msg.saleUncertainNoAgent), text(msg.talkToStore('86999990000'))],
+      replies: [text(msg.saleUncertainNoAgent), text('Fale com a revenda: 86999990000.')],
     });
     expect(msg.saleUncertainNoAgent).not.toContain('atendente');
 

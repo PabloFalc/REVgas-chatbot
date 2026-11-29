@@ -60,6 +60,20 @@ describe('HealthService', () => {
 
 O arquivo fica ao lado da unidade testada (`*.spec.ts` dentro de `src/`).
 
+### Asserção pelo resultado, mocks tipados e nome do spec
+
+- Afirme o que saiu: mensagens no `FakeWhatsappClient`, estado salvo (um `Map` em memória no lugar de `vi.fn()` que só registra chamada) e eventos. Use `toHaveBeenCalled*` só quando a chamada é o efeito (por exemplo, "não chamou `createSale`") ou quando a unidade só delega a outra.
+- Não afirme a lista inteira de chamadas de um fake quando só uma ordem importa: afirme o efeito (com `checkpoint` falhando, nenhum `createSale`).
+- Monte dependências com `mockOf<T>()({ ... })` (`src/testing/mock-of.ts`) em vez de `as unknown as T`: cada método informado precisa ter a assinatura real.
+- O spec leva o nome do arquivo que testa (`messages.spec.ts` testa `messages.ts`; um spec por arquivo em `utils/`). Teste de integração com `fetch` simulado ou vários módulos leva o sufixo `.integration.spec.ts`; teste de um comportamento que cruza vários arquivos do mesmo diretório leva o sufixo do comportamento (`free-text.fallback.spec.ts`).
+
+### Testes de fluxo partem do cenário da spec
+
+- Cite o `CEN-*` no `it(...)` ou no `describe` e tire a asserção do "Então" do cenário, não do que o código devolve.
+- Compare com o texto literal esperado, não com a função que gera a mensagem (`msg.x(...)`): assim o teste falha se o texto mudar.
+- Cubra também a variante sem valor opcional (por exemplo, sem `storePhone`): `createFakeTools({ storePhone: undefined })`.
+- Listas de `Step` nos testes são derivadas do tipo (`Record<Step, true>`), para um step novo sem handler falhar o teste.
+
 ## Falha injetada nos fakes de integração
 
 Todo fake de integração (`FakeRevgasClient` e seus sub-fakes, `FakeViacepClient`, `FakeWhatsappClient`, `FakeChatwootClient`) tem `failNext(kind, times = 1)` e `clearFailures()`. A falha vale só para as próximas `times` chamadas, na ordem em que foram pedidas, e o fake volta ao normal depois. O erro lançado é o mesmo que o cliente HTTP real lançaria (`src/core/erros/*`), então o fluxo inteiro encontra o erro como ele chega da integração. Prefira isso a um mock que lança `Error` num `createSale` ou `createCustomer`.
