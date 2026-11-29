@@ -15,12 +15,14 @@ import {
   ORDER_START_CHOICE,
   offer,
   requestReasonFor,
+  resumeOrderButton,
 } from './handoff';
 import { textOf } from './input';
 import { routeIntent } from './intent';
 import { msg } from './messages';
 import { isOrderStatusQuestion, orderStatus } from './order-status';
-import { repeatQuestion } from './repeat-question';
+import { isPausePhrase } from './question-signal';
+import { repeatQuestion, withoutQuestionMode } from './repeat-question';
 import { buttons, text as textReply } from './replies';
 import { asks, start } from './steps';
 import { cancelAfterFailedSale, checkSaleAttempt, discardDraft } from './steps/summary.step';
@@ -60,9 +62,10 @@ export async function globalCommand(
 
   if (input.content.type === 'choice' && input.content.id === ORDER_START_CHOICE) {
     if (!state) return start(input, tools);
-    const ask = asks[state.step];
-    if (!ask) return { state, replies: [] };
-    return ask(state, tools);
+    const resumed = withoutQuestionMode(state);
+    const ask = asks[resumed.step];
+    if (!ask) return { state: resumed, replies: [] };
+    return ask(resumed, tools);
   }
 
   if (raw === null) return null;
@@ -86,6 +89,13 @@ export async function globalCommand(
   if (isThanks(raw)) {
     if (!state) return { state: null, replies: [textReply(msg.farewell)] };
     return repeatQuestion(state, tools, textReply(msg.thanksResume));
+  }
+
+  if (state && state.step !== 'creatingSale' && isPausePhrase(raw)) {
+    return {
+      state: { ...withoutQuestionMode(state), questionModeSince: tools.now().toISOString() },
+      replies: [buttons(msg.pauseOrder, [resumeOrderButton()])],
+    };
   }
 
   if (asksForAgent(raw)) {

@@ -742,6 +742,8 @@ describe('texto livre no meio do pedido', () => {
     [pix, money, credit].map(option => ({ id: `pay:${option.type}`, title: option.label })),
   );
   const names = (tools: FakeTools) => tools.calls.map(call => call.name);
+  const asking: OrderState = { ...paying, questionModeSince: FAKE_NOW.toISOString() };
+  const resumeBtn = { id: ORDER_START_CHOICE, title: msg.resumeOrder };
 
   it('"quanto tá o P13" responde o preço e não troca o produto', async () => {
     const tools = createFakeTools({
@@ -753,29 +755,33 @@ describe('texto livre no meio do pedido', () => {
       quote: async () => ({ unitPrice: 999, total: 999 }),
     });
     const result = await runFlow(paying, say('quanto tá o P13?'), tools);
-    expect(result.state).toEqual(paying);
+    expect(result.state).toEqual(asking);
     expect(result.replies).toEqual([
-      text('Preços de hoje:\n- Botijão P13: R$ 110,00\nO total aparece no resumo do pedido.'),
-      paymentButtons,
+      buttons('Preços de hoje:\n- Botijão P13: R$ 110,00\nO total aparece no resumo do pedido.', [
+        resumeBtn,
+      ]),
     ]);
   });
 
-  it('dúvida que a base não sabe: oferta antes da pergunta e estado igual', async () => {
+  it('dúvida que a base não sabe: oferta de atendente e Continuar pedido, pedido guardado', async () => {
     const tools = createFakeTools({
       interpret: async () => ({ intent: 'question', topic: 'general', confidence: 0.9 }),
     });
     const result = await runFlow(paying, say('vocês entregam domingo?'), tools);
-    expect(result).toEqual({ state: paying, replies: [offer(msg.notKnown), paymentButtons] });
+    expect(result).toEqual({
+      state: asking,
+      replies: [buttons(msg.notKnown, [handoffBtn, resumeBtn])],
+    });
   });
 
-  it('convite para perguntar: texto fixo, sem IA, sem base, e repete a pergunta', async () => {
+  it('convite para perguntar: texto fixo, sem IA, sem base, e não repete a pergunta', async () => {
     const tools = createFakeTools({
       interpret: async () => ({ intent: 'other', confidence: 0.9 }),
     });
     const result = await runFlow(paying, say('quero que você tire dúvidas comigo'), tools);
     expect(result).toEqual({
-      state: paying,
-      replies: [text(msg.questionInvite), paymentButtons],
+      state: asking,
+      replies: [buttons(msg.questionInvite, [resumeBtn])],
     });
     expect(names(tools)).not.toContain('interpret');
     expect(names(tools)).not.toContain('answerQuestion');
@@ -792,8 +798,8 @@ describe('texto livre no meio do pedido', () => {
       tools,
     );
     expect(result).toEqual({
-      state: paying,
-      replies: [text(msg.questionInvite), paymentButtons],
+      state: asking,
+      replies: [buttons(msg.questionInvite, [resumeBtn])],
     });
     expect(names(tools)).not.toContain('answerQuestion');
   });
@@ -810,12 +816,15 @@ describe('texto livre no meio do pedido', () => {
     expect(result.replies).toEqual([offer(msg.offerAgent), ...(asked?.replies ?? [])]);
   });
 
-  it('taxa de entrega no meio do pedido: texto fixo com oferta e estado igual', async () => {
+  it('taxa de entrega no meio do pedido: texto fixo com oferta e pedido guardado', async () => {
     const tools = createFakeTools({
       interpret: async () => ({ intent: 'price', topic: 'delivery_fee', confidence: 0.9 }),
     });
     const result = await runFlow(paying, say('qual o valor da entrega?'), tools);
-    expect(result).toEqual({ state: paying, replies: [offer(msg.deliveryFee), paymentButtons] });
+    expect(result).toEqual({
+      state: asking,
+      replies: [buttons(msg.deliveryFee, [handoffBtn, resumeBtn])],
+    });
   });
 
   it('mensagem entendida zera o contador de "não entendi"', async () => {
@@ -978,5 +987,43 @@ describe('entendimento determinístico no fluxo completo', () => {
     const tools = createFakeTools();
     await new Conversation(tools).send(say('quero falar com atendente'));
     expect(tools.calls.map(call => call.name)).toContain('requestHandoff');
+  });
+});
+
+describe('modo dúvida sem IA', () => {
+  it('com a IA fora do ar, dúvida no endereço é respondida e o pedido continua por botões', async () => {
+    const tools = createFakeTools({
+      interpret: async () => null,
+      answerQuestion: async () => ({ kind: 'unknown', reason: 'unavailable' }),
+    });
+    const chat = new Conversation(tools);
+    chat.state = {
+      step: 'askAddressField',
+      customer: { name: 'Joana Lima', cpf: '12345678909' },
+      missingField: 'street',
+      draftAddress: { city: 'Teresina', state: 'PI' },
+    };
+    const resumeBtn = { id: ORDER_START_CHOICE, title: msg.resumeOrder };
+
+    const invite = await chat.send(say('mano, tire minhas dúvidas'));
+    expect(invite.replies).toEqual([buttons(msg.questionInvite, [resumeBtn])]);
+    expect(chat.state?.draftAddress).toEqual({ city: 'Teresina', state: 'PI' });
+
+    const ambiguous = await chat.send(say('vocês entregam no domingo?'));
+    expect(ambiguous.replies[0]).toMatchObject({ type: 'buttons', body: msg.askIfQuestion });
+
+    const answered = await chat.send(pick('ambiguous:question'));
+    expect(answered.replies).toEqual([buttons(msg.notKnown, [handoffBtn, resumeBtn])]);
+    expect(chat.state?.ambiguousText).toBeUndefined();
+
+    const resumed = await chat.send(pick(ORDER_START_CHOICE));
+    expect(resumed.replies).toEqual([text(msg.askStreet)]);
+    expect(chat.state?.questionModeSince).toBeUndefined();
+
+    await chat.send(say('Rua das Flores'));
+    expect(chat.state?.draftAddress?.street).toBe('Rua das Flores');
+    expect(chat.state?.missingField).toBe('number');
+    expect(tools.calls.map(call => call.name)).not.toContain('interpret');
+    expect(tools.calls.map(call => call.name)).not.toContain('addressFromText');
   });
 });

@@ -2,6 +2,7 @@ import {
   type FlowInput,
   type FlowTools,
   type OrderState,
+  type Step,
   type StepResult,
   ToolError,
 } from './flow.types';
@@ -10,10 +11,13 @@ import { globalCommand } from './global-commands';
 import { textOf } from './input';
 import { msg } from './messages';
 import { nextStep } from './next-step';
+import { withoutQuestionMode } from './repeat-question';
 import { text } from './replies';
 import { handlers, start } from './steps';
 
 export { ToolError };
+
+const ADDRESS_TYPING_STEPS: Step[] = ['askNewAddress', 'askAddressField'];
 
 function wrapTools(tools: FlowTools): FlowTools {
   const wrapped: Record<string, unknown> = {};
@@ -41,7 +45,10 @@ async function route(
   const global = await globalCommand(state, input, tools);
   if (global) return global;
   const handle = state ? handlers[state.step] : undefined;
-  if (state && handle) return handle(state, input, tools);
+  if (state && handle) {
+    const current = ADDRESS_TYPING_STEPS.includes(state.step) ? state : withoutQuestionMode(state);
+    return handle(current, input, tools);
+  }
   const raw = state ? null : textOf(input);
   const first = raw === null ? null : await readFirstMessage(raw, tools);
   if (first?.kind === 'routed') return first.result;

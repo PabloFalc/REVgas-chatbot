@@ -3,11 +3,12 @@ import {
   CustomerRejectedError,
 } from 'src/modules/customer/contracts/customer.types';
 import { handoffNote } from 'src/modules/handoff/contracts/handoff-note';
+import type { KnowledgeAnswer } from 'src/modules/knowledge/contracts/knowledge.types';
 import { describe, expect, it, vi } from 'vitest';
 import { type FlowInput, type OrderState, ToolError } from '../flow.types';
 import { msg } from '../messages';
 import { buttons, text } from '../replies';
-import { createFakeTools, FAKE_PHONE } from '../testing/fake-tools';
+import { createFakeTools, FAKE_NOW, FAKE_PHONE } from '../testing/fake-tools';
 import { asks, handlers } from './address.step';
 import { asks as registry } from './registry';
 
@@ -529,5 +530,229 @@ describe('endereço digitado, sem IA', () => {
     const no = await handlers.confirmAddress?.(draft, say('não'), tools);
     expect(no?.state?.step).toBe('askNewAddress');
     expect(interprets(tools)).toEqual([]);
+  });
+});
+
+describe('dúvida no meio do endereço', () => {
+  const joana = { name: 'Joana Lima', cpf: '12345678909' };
+  const draft = { city: 'Teresina', state: 'PI' };
+  const onStreet: OrderState = {
+    step: 'askAddressField',
+    customer: joana,
+    missingField: 'street',
+    draftAddress: draft,
+  };
+  const onNumber: OrderState = {
+    ...onStreet,
+    missingField: 'number',
+    draftAddress: { ...draft, street: 'Rua das Flores' },
+  };
+  const onNeighborhood: OrderState = {
+    ...onStreet,
+    missingField: 'neighborhood',
+    draftAddress: { ...draft, street: 'Rua das Flores', number: '910' },
+  };
+  const onNew: OrderState = { step: 'askNewAddress', customer: joana };
+  const asked = '2026-10-21T14:58:00.000Z';
+  const resume = { id: 'order:start', title: msg.resumeOrder };
+  const handoff = { id: 'handoff:request', title: msg.talkToAgent };
+  const ambiguity = buttons(msg.askIfQuestion, [
+    { id: 'ambiguous:question', title: msg.isQuestion },
+    { id: 'ambiguous:address', title: msg.isAddress },
+  ]);
+  const names = (tools: ReturnType<typeof createFakeTools>) => tools.calls.map(call => call.name);
+
+  it('pergunta sobre os assuntos na rua responde e não grava a rua', async () => {
+    const tools = createFakeTools();
+    const result = await handlers.askAddressField?.(
+      onStreet,
+      say('Quais dúvidas voce pode tiar apra mim'),
+      tools,
+    );
+    expect(result?.state?.draftAddress).toEqual(draft);
+    expect(result?.state?.step).toBe('askAddressField');
+    expect(result?.state?.questionModeSince).toBe(FAKE_NOW.toISOString());
+    expect(result?.replies).toHaveLength(1);
+    expect(result?.replies[0]).toMatchObject({ type: 'buttons', buttons: [resume] });
+    expect(names(tools)).not.toContain('interpret');
+    expect(names(tools)).not.toContain('answerQuestion');
+  });
+
+  it('convite com interjeição no bairro responde e não grava o bairro', async () => {
+    const tools = createFakeTools();
+    const result = await handlers.askAddressField?.(
+      onNeighborhood,
+      say('mano, tire minhas dúvidas'),
+      tools,
+    );
+    expect(result?.state?.draftAddress).toEqual(onNeighborhood.draftAddress);
+    expect(result?.state?.missingField).toBe('neighborhood');
+    expect(result?.replies).toEqual([buttons(msg.questionInvite, [resume])]);
+    expect(tools.calls).toEqual([]);
+  });
+
+  it('dúvida com erro de digitação no endereço novo não chama addressFromText', async () => {
+    const tools = createFakeTools();
+    const result = await handlers.askNewAddress?.(
+      onNew,
+      say('Quias dúbidas voce pode tirar para mim?'),
+      tools,
+    );
+    expect(names(tools)).not.toContain('addressFromText');
+    expect(names(tools)).not.toContain('interpret');
+    expect(result?.state?.draftAddress).toBeUndefined();
+    expect(result?.state?.step).toBe('askNewAddress');
+    expect(result?.replies[0]).toMatchObject({ type: 'buttons', buttons: [resume] });
+  });
+
+  it('texto ambíguo no endereço pergunta com dois botões e não chama a IA', async () => {
+    const tools = createFakeTools();
+    const phrase = 'liste para mim as dúvidas que pode tirar de mim';
+    const result = await handlers.askAddressField?.(onStreet, say(phrase), tools);
+    expect(result?.replies).toEqual([ambiguity]);
+    expect(result?.state).toEqual({ ...onStreet, ambiguousText: phrase });
+    expect(tools.calls).toEqual([]);
+
+    const onNewTools = createFakeTools();
+    const question = 'vocês entregam no domingo?';
+    const fromNew = await handlers.askNewAddress?.(onNew, say(question), onNewTools);
+    expect(fromNew?.replies).toEqual([ambiguity]);
+    expect(fromNew?.state).toEqual({ ...onNew, ambiguousText: question });
+    expect(onNewTools.calls).toEqual([]);
+  });
+
+  it('"É meu endereço" aplica o texto guardado ao campo', async () => {
+    const result = await handlers.askAddressField?.(
+      { ...onStreet, ambiguousText: 'Rua da Dúvida', questionModeSince: asked },
+      pick('ambiguous:address'),
+      createFakeTools(),
+    );
+    expect(result?.state?.draftAddress?.street).toBe('Rua da Dúvida');
+    expect(result?.state?.missingField).toBe('number');
+    expect(result?.state?.ambiguousText).toBeUndefined();
+    expect(result?.state?.questionModeSince).toBeUndefined();
+    expect(result?.replies).toEqual([text(msg.askNumber)]);
+
+    const tools = createFakeTools();
+    const fromNew = await handlers.askNewAddress?.(
+      { ...onNew, ambiguousText: 'Rua das Flores 120 Centro?' },
+      pick('ambiguous:address'),
+      tools,
+    );
+    expect(tools.calls).toEqual([
+      { name: 'addressFromText', args: ['Rua das Flores 120 Centro?'] },
+    ]);
+    expect(fromNew?.state?.step).toBe('confirmAddress');
+    expect(fromNew?.state?.ambiguousText).toBeUndefined();
+  });
+
+  it('"É uma dúvida" responde o texto guardado e entra no modo dúvida', async () => {
+    const tools = createFakeTools({
+      answerQuestion: async question => {
+        tools.calls.push({ name: 'answerQuestion', args: [question] });
+        return { kind: 'answered', text: 'Entregamos todos os dias.' } as KnowledgeAnswer;
+      },
+    });
+    const result = await handlers.askAddressField?.(
+      { ...onNumber, ambiguousText: 'vocês entregam no domingo?' },
+      pick('ambiguous:question'),
+      tools,
+    );
+    expect(result?.replies).toEqual([buttons('Entregamos todos os dias.', [resume])]);
+    expect(result?.state).toEqual({ ...onNumber, questionModeSince: FAKE_NOW.toISOString() });
+    expect(tools.calls).toContainEqual({
+      name: 'answerQuestion',
+      args: ['vocês entregam no domingo?'],
+    });
+  });
+
+  it('"É uma dúvida" sobre preço responde com os preços e "Continuar pedido"', async () => {
+    const p13 = { id: 1, name: 'Botijão P13' };
+    const prices = [{ product: p13, minPrice: 110, varies: false }];
+    const question = 'quanto custa o P13?';
+    const tools = createFakeTools({
+      interpret: async raw => {
+        tools.calls.push({ name: 'interpret', args: [raw] });
+        return { intent: 'price', products: ['Botijão P13'], confidence: 0.9 };
+      },
+      basePrices: async () => prices,
+    });
+    const result = await handlers.askAddressField?.(
+      { ...onStreet, ambiguousText: question },
+      pick('ambiguous:question'),
+      tools,
+    );
+    expect(result?.replies).toEqual([buttons(msg.prices(prices), [resume])]);
+    expect(result?.state).toEqual({ ...onStreet, questionModeSince: FAKE_NOW.toISOString() });
+    expect(tools.calls).toContainEqual({ name: 'interpret', args: [question] });
+    expect(names(tools)).not.toContain('answerQuestion');
+    expect(names(tools)).not.toContain('addressFromText');
+  });
+
+  it('"É uma dúvida" com leitura que não é dúvida cai na base', async () => {
+    const tools = createFakeTools({
+      interpret: async () => ({ intent: 'order', products: ['Botijão P13'], confidence: 0.9 }),
+    });
+    const result = await handlers.askNewAddress?.(
+      { ...onNew, ambiguousText: 'quero um P13?' },
+      pick('ambiguous:question'),
+      tools,
+    );
+    expect(result?.replies).toEqual([buttons(msg.notKnown, [handoff, resume])]);
+    expect(result?.state).toEqual({ ...onNew, questionModeSince: FAKE_NOW.toISOString() });
+    expect(result?.state?.product).toBeUndefined();
+    expect(tools.calls).toContainEqual({ name: 'answerQuestion', args: ['quero um P13?'] });
+  });
+
+  it('no modo dúvida, CEP válido retoma o endereço', async () => {
+    const tools = createFakeTools();
+    const result = await handlers.askNewAddress?.(
+      { ...onNew, questionModeSince: asked },
+      say('64000-123'),
+      tools,
+    );
+    expect(result?.state?.step).toBe('askAddressField');
+    expect(result?.state?.missingField).toBe('number');
+    expect(result?.state?.questionModeSince).toBeUndefined();
+    expect(result?.replies).toEqual([text(msg.askNumber)]);
+  });
+
+  it('no modo dúvida, número retoma o endereço', async () => {
+    const result = await handlers.askAddressField?.(
+      { ...onNumber, questionModeSince: asked },
+      say('910'),
+      createFakeTools(),
+    );
+    expect(result?.state?.draftAddress?.number).toBe('910');
+    expect(result?.state?.questionModeSince).toBeUndefined();
+  });
+
+  it('no modo dúvida, rua sem sinal pergunta com os botões', async () => {
+    const tools = createFakeTools();
+    const state = { ...onStreet, questionModeSince: asked };
+    const result = await handlers.askAddressField?.(state, say('Rua das Flores'), tools);
+    expect(result?.replies).toEqual([ambiguity]);
+    expect(result?.state).toEqual({ ...state, ambiguousText: 'Rua das Flores' });
+    expect(tools.calls).toEqual([]);
+
+    const fromNew = await handlers.askNewAddress?.(
+      { ...onNew, questionModeSince: asked },
+      say('Rua das Flores 120'),
+      createFakeTools(),
+    );
+    expect(fromNew?.replies).toEqual([ambiguity]);
+    expect(fromNew?.state?.draftAddress).toBeUndefined();
+  });
+
+  it('endereço comum fora do modo dúvida continua gravado', async () => {
+    for (const street of [
+      'Rua das Flores',
+      'Av. Frei Serafim',
+      'Rua Paraíba',
+      'Quadra 12 Casa 3',
+    ]) {
+      const result = await handlers.askAddressField?.(onStreet, say(street), createFakeTools());
+      expect(result?.state?.draftAddress?.street).toBe(street);
+    }
   });
 });

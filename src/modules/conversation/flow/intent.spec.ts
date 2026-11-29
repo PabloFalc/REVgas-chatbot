@@ -8,7 +8,7 @@ import { routeIntent } from './intent';
 import { msg } from './messages';
 import { buttons, text } from './replies';
 import './steps';
-import { createFakeTools } from './testing/fake-tools';
+import { createFakeTools, FAKE_NOW } from './testing/fake-tools';
 
 const p13 = { id: 1, name: 'Botijão P13' };
 const p45 = { id: 2, name: 'Botijão P45' };
@@ -40,6 +40,7 @@ const paymentButtons = buttons(
 
 const handoffBtn = { id: HANDOFF_CHOICE, title: 'Falar com atendente' };
 const orderBtn = { id: ORDER_START_CHOICE, title: 'Fazer pedido' };
+const resumeBtn = { id: ORDER_START_CHOICE, title: 'Continuar pedido' };
 
 const weekdays: ServiceWindow[] = [1, 2, 3, 4, 5].map(day => ({ day, start: 480, end: 1080 }));
 const saturday: ServiceWindow = { day: 6, start: 480, end: 720 };
@@ -141,7 +142,11 @@ describe('routeIntent com pedido em andamento', () => {
   const route = (interpretation: Interpretation, tools: FlowTools, raw = 'texto do cliente') =>
     routeIntent(paying, interpretation, raw, tools);
 
-  it('dúvida respondida: resposta, pergunta da etapa repetida e estado igual', async () => {
+  const asking: OrderState = { ...paying, questionModeSince: FAKE_NOW.toISOString() };
+  const answered = (body: string) => buttons(body, [resumeBtn]);
+  const offered = (body: string) => buttons(body, [handoffBtn, resumeBtn]);
+
+  it('dúvida com pedido aberto não repete a pergunta da etapa e traz Continuar pedido', async () => {
     const tools = createFakeTools({
       answerQuestion: async () => ({
         kind: 'answered',
@@ -156,10 +161,7 @@ describe('routeIntent com pedido em andamento', () => {
       'entregam rápido?',
     );
     expect(spy).toHaveBeenCalledWith('entregam rápido?');
-    expect(out).toEqual({
-      state: paying,
-      replies: [text('Entregamos em até 1 hora.'), paymentButtons],
-    });
+    expect(out).toEqual({ state: asking, replies: [answered('Entregamos em até 1 hora.')] });
   });
 
   it('dúvida sem tópico vai para a base', async () => {
@@ -168,10 +170,10 @@ describe('routeIntent com pedido em andamento', () => {
     expect(names(tools)).toContain('answerQuestion');
   });
 
-  it('"não sei" oferece o atendente antes da pergunta', async () => {
+  it('resposta que oferece atendente traz Falar com atendente e Continuar pedido', async () => {
     const tools = createFakeTools();
     const out = await route(result({ intent: 'question', topic: 'general' }), tools);
-    expect(out).toEqual({ state: paying, replies: [offer(msg.notKnown), paymentButtons] });
+    expect(out).toEqual({ state: asking, replies: [offered(msg.notKnown)] });
   });
 
   it('horário pelo código', async () => {
@@ -183,26 +185,20 @@ describe('routeIntent com pedido em andamento', () => {
       }),
     });
     const out = await route(result({ intent: 'question', topic: 'hours' }), tools);
-    expect(out?.replies).toEqual([
-      text(msg.serviceHours([...weekdays, saturday], false)),
-      paymentButtons,
-    ]);
-    expect(out?.state).toEqual(paying);
+    expect(out?.replies).toEqual([answered(msg.serviceHours([...weekdays, saturday], false))]);
+    expect(out?.state).toEqual(asking);
     expect(names(tools)).not.toContain('answerQuestion');
   });
 
   it('horário sem janelas oferece o atendente', async () => {
     const out = await route(result({ intent: 'question', topic: 'hours' }), createFakeTools());
-    expect(out?.replies).toEqual([offer(msg.noServiceHours), paymentButtons]);
+    expect(out?.replies).toEqual([offered(msg.noServiceHours)]);
   });
 
   it('pagamento pelo código', async () => {
     const tools = createFakeTools();
     const out = await route(result({ intent: 'question', topic: 'payments' }), tools);
-    expect(out?.replies).toEqual([
-      text('Aceitamos: Pix, Dinheiro e Cartão de crédito.'),
-      paymentButtons,
-    ]);
+    expect(out?.replies).toEqual([answered('Aceitamos: Pix, Dinheiro e Cartão de crédito.')]);
     expect(names(tools)).not.toContain('answerQuestion');
   });
 
@@ -212,39 +208,39 @@ describe('routeIntent com pedido em andamento', () => {
       quote: async () => ({ unitPrice: 999, total: 999 }),
     });
     const out = await route(result({ intent: 'price' }), tools);
-    expect(out).toEqual({ state: paying, replies: [text(ALL_PRICES), paymentButtons] });
+    expect(out).toEqual({ state: asking, replies: [answered(ALL_PRICES)] });
   });
 
   it('"quanto tá o P13" mostra só o P13 e não troca o produto', async () => {
     const tools = createFakeTools({ basePrices: async () => prices });
     const out = await route(result({ intent: 'price', products: ['botijao p13'] }), tools);
     expect(out?.replies[0]).toEqual(
-      text('Preços de hoje:\n- Botijão P13: R$ 110,00\nO total aparece no resumo do pedido.'),
+      answered('Preços de hoje:\n- Botijão P13: R$ 110,00\nO total aparece no resumo do pedido.'),
     );
-    expect(out?.state).toEqual(paying);
+    expect(out?.state).toEqual(asking);
     expect(out?.state?.product).toEqual(p45);
   });
 
   it('preço de produto fora do catálogo mostra todos', async () => {
     const tools = createFakeTools({ basePrices: async () => prices });
     const out = await route(result({ intent: 'price', products: ['Lenha'] }), tools);
-    expect(out?.replies[0]).toEqual(text(ALL_PRICES));
+    expect(out?.replies[0]).toEqual(answered(ALL_PRICES));
   });
 
   it('sem preço oferece o atendente', async () => {
     const out = await route(result({ intent: 'price' }), createFakeTools());
-    expect(out?.replies).toEqual([offer(msg.noPrice), paymentButtons]);
+    expect(out?.replies).toEqual([offered(msg.noPrice)]);
   });
 
-  it('assuntos: lista do código e da base, sem passar pela busca, e repete a pergunta', async () => {
+  it('assuntos: lista do código e da base, sem passar pela busca, e não repete a pergunta', async () => {
     const tools = createFakeTools({
       knowledgeTopics: async () => ['Bairros atendidos', 'Vale-gás', 'Formas de pagamento'],
     });
     const out = await route(result({ intent: 'question', topic: 'capabilities' }), tools);
     expect(out).toEqual({
-      state: paying,
+      state: asking,
       replies: [
-        text(
+        answered(
           msg.capabilities([
             'Horário de atendimento',
             'Formas de pagamento',
@@ -253,7 +249,6 @@ describe('routeIntent com pedido em andamento', () => {
             'Vale-gás',
           ]),
         ),
-        paymentButtons,
       ],
     });
     expect(names(tools)).not.toContain('answerQuestion');
@@ -265,10 +260,41 @@ describe('routeIntent com pedido em andamento', () => {
       createFakeTools(),
     );
     expect(out?.replies[0]).toEqual(
-      text(
+      answered(
         msg.capabilities(['Horário de atendimento', 'Formas de pagamento', 'Preços dos produtos']),
       ),
     );
+  });
+
+  it('resposta longa sai em texto e os botões vêm numa mensagem curta', async () => {
+    const long = 'Entregamos em toda a cidade. '.repeat(40);
+    const tools = createFakeTools({
+      answerQuestion: async () => ({ kind: 'answered', text: long, sources: ['T1'] }),
+    });
+    const out = await route(result({ intent: 'question', topic: 'general' }), tools);
+    expect(out).toEqual({
+      state: asking,
+      replies: [text(long), buttons(msg.afterLongAnswer, [resumeBtn])],
+    });
+  });
+
+  it('dúvida no modo dúvida reinicia a contagem', async () => {
+    const out = await routeIntent(
+      { ...paying, questionModeSince: '2026-10-21T14:58:00.000Z' },
+      result({ intent: 'question', topic: 'invite' }),
+      'texto do cliente',
+      createFakeTools(),
+    );
+    expect(out?.state?.questionModeSince).toBe(FAKE_NOW.toISOString());
+  });
+
+  it('ofensa e assunto fora do tema continuam repetindo a pergunta', async () => {
+    const tools = createFakeTools();
+    const offTopic = await route(result({ intent: 'off_topic' }), tools);
+    const offense = await route(result({ intent: 'offense' }), tools);
+    expect(offTopic?.replies).toEqual([text(msg.offTopicRefusal), paymentButtons]);
+    expect(offense?.replies).toEqual([text(msg.offense), paymentButtons]);
+    expect(offTopic?.state?.questionModeSince).toBeUndefined();
   });
 
   it('fora do assunto recusa e repete a pergunta', async () => {
@@ -300,10 +326,10 @@ describe('routeIntent com pedido em andamento', () => {
     expect(out).toEqual({ state: paying, replies: [offer(msg.offerAgent), paymentButtons] });
   });
 
-  it('convite para perguntar responde fixo, sem base nem atendente, e repete a pergunta', async () => {
+  it('convite para perguntar responde fixo, sem base nem atendente, e não repete a pergunta', async () => {
     const tools = createFakeTools();
     const out = await route(result({ intent: 'question', topic: 'invite' }), tools);
-    expect(out).toEqual({ state: paying, replies: [text(msg.questionInvite), paymentButtons] });
+    expect(out).toEqual({ state: asking, replies: [answered(msg.questionInvite)] });
     expect(names(tools)).not.toContain('answerQuestion');
     expect(names(tools)).not.toContain('requestHandoff');
   });
@@ -311,7 +337,7 @@ describe('routeIntent com pedido em andamento', () => {
   it('taxa de entrega pelo código: texto fixo com oferta, sem preço nem base', async () => {
     const tools = createFakeTools({ basePrices: async () => prices });
     const out = await route(result({ intent: 'price', topic: 'delivery_fee' }), tools);
-    expect(out).toEqual({ state: paying, replies: [offer(msg.deliveryFee), paymentButtons] });
+    expect(out).toEqual({ state: asking, replies: [offered(msg.deliveryFee)] });
     expect(names(tools)).not.toContain('basePrices');
     expect(names(tools)).not.toContain('answerQuestion');
   });

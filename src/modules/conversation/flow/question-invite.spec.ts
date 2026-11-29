@@ -22,6 +22,11 @@ describe('isQuestionInvite', () => {
     'quero que voce tire minhas duvidas',
     'me tira uma dúvida?',
     'tira uma dúvida minha',
+    'mano, tire minhas dúvidas',
+    'meu deus, quero tirar dúvidas',
+    'oi mano, tire minhas duvidas',
+    'quero tirar dúbidas',
+    'tire minhas dúvidas pra mim',
   ])('"%s" só anuncia a dúvida', text => {
     expect(isQuestionInvite(text)).toBe(true);
   });
@@ -34,6 +39,9 @@ describe('isQuestionInvite', () => {
     'posso pagar no pix?',
     'quero 2 P13',
     'quero falar com um atendente',
+    'mano, não quero tirar dúvidas',
+    'Rua das Flores',
+    'Av. Frei Serafim, 910',
     'dúvidas',
     '',
   ])('"%s" não é só convite', text => {

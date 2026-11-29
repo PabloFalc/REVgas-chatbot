@@ -1,4 +1,4 @@
-import { normalizeText } from 'src/utils/text';
+import { keyWords } from './question-invite';
 
 const YOU = '(?:voce|vc|vcs|voces)';
 const NOUN = '(?:duvidas?|perguntas?|assuntos?)';
@@ -12,14 +12,8 @@ const PATTERNS = [
 const ABOUT_WHAT = /\bsobre o que\b/g;
 const ABOUT = /\bsobre\b/;
 
-function words(text: string): string {
-  return normalizeText(text)
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
-}
-
 export function isCapabilitiesQuestion(text: string): boolean {
-  const normalized = words(text);
+  const normalized = keyWords(text);
   if (!normalized || ABOUT.test(normalized.replace(ABOUT_WHAT, ''))) return false;
   return PATTERNS.some(pattern => pattern.test(normalized));
 }

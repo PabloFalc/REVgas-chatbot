@@ -7,7 +7,7 @@ import { maskPhone } from 'src/utils/mask';
 import { HandoffService } from '../handoff/handoff.service';
 import { BotEventsRepository } from '../metrics/bot-events.repository';
 import { ConversationRepository } from './conversation.repository';
-import { reminderFor } from './flow/reminder';
+import { REMINDER_AFTER_MS, reminderFor } from './flow/reminder';
 import { FlowToolsService } from './flow-tools';
 import { MessagingGateway } from './messaging.gateway';
 import { replyText } from './reply-text';
@@ -93,18 +93,25 @@ export class ReminderScheduler implements OnModuleInit, OnModuleDestroy {
       next => this.conversations.saveOrderKeepingTtl(phone, { ...next, cycleId: state.cycleId }),
       state.cycleId,
     );
+    const nudge = state.questionModeSince !== undefined;
     const result = await reminderFor(state, tools);
     if (!result) return this.skipped(phone, 'answered');
 
     for (const reply of result.replies) {
       await this.messaging.send(phone, reply);
     }
-    this.events.record({ name: 'reminder_sent', cycleId: state.cycleId, step: state.step });
+    if (!nudge) {
+      this.events.record({ name: 'reminder_sent', cycleId: state.cycleId, step: state.step });
+    }
     if (result.state)
       await this.conversations.saveOrderKeepingTtl(phone, {
         ...result.state,
         cycleId: state.cycleId,
       });
+    if (nudge && state.lastInboundAt) {
+      const lastInbound = new Date(state.lastInboundAt).getTime();
+      await this.conversations.scheduleReminder(phone, new Date(lastInbound + REMINDER_AFTER_MS));
+    }
     await this.handoff.mirrorOutgoing(phone, result.replies.map(replyText));
     this.logger.info(
       { component: 'reminder', from: maskPhone(phone), step: state.step },

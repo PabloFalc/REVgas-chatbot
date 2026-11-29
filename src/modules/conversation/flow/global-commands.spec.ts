@@ -432,4 +432,69 @@ describe('globalCommand', () => {
       expect(result).toEqual({ state, replies: [text(msg.thanksResume), question] });
     });
   });
+
+  describe('modo dúvida', () => {
+    const asked = '2026-10-21T14:58:00.000Z';
+    const onNumber: OrderState = {
+      step: 'askAddressField',
+      customer: { name: 'Joana Lima', cpf: '12345678909' },
+      missingField: 'number',
+      draftAddress: { street: 'Rua das Flores', city: 'Teresina', state: 'PI' },
+    };
+    const resume = { id: 'order:start', title: msg.resumeOrder };
+
+    it('"esquece, vamos voltar" no número guarda o rascunho e entra no modo dúvida', async () => {
+      const tools = createFakeTools();
+      const result = await globalCommand(onNumber, say('esquece, vamos voltar'), tools);
+      expect(result).toEqual({
+        state: { ...onNumber, questionModeSince: FAKE_NOW.toISOString() },
+        replies: [buttons(msg.pauseOrder, [resume])],
+      });
+      expect(tools.calls).toEqual([]);
+    });
+
+    it.each(['vamos voltar', 'voltar', 'volta', 'pera', 'peraí', 'espera', 'calma', 'pausa'])(
+      '"%s" pausa o pedido sem descartar nada',
+      async phrase => {
+        const result = await globalCommand(onNumber, say(phrase), createFakeTools());
+        expect(result?.state).toEqual({ ...onNumber, questionModeSince: FAKE_NOW.toISOString() });
+        expect(result?.replies).toEqual([buttons(msg.pauseOrder, [resume])]);
+      },
+    );
+
+    it('pausa sem pedido em andamento não é comando', async () => {
+      expect(await globalCommand(null, say('vamos voltar'), createFakeTools())).toBeNull();
+    });
+
+    it('Continuar pedido sai do modo dúvida e repete a pergunta da etapa', async () => {
+      asks.askName = async current => ({ state: current, replies: [question] });
+      const result = await globalCommand(
+        { ...state, questionModeSince: asked },
+        { phone: FAKE_PHONE, content: { type: 'choice', id: 'order:start' } },
+        createFakeTools(),
+      );
+      expect(result).toEqual({ state, replies: [question] });
+    });
+
+    it('"esquece" sozinho no modo dúvida continua descartando o rascunho', async () => {
+      for (const phrase of ['esquece', 'deixa pra lá']) {
+        const result = await globalCommand(
+          { ...onNumber, questionModeSince: asked },
+          say(phrase),
+          createFakeTools(),
+        );
+        expect(result).toEqual({ state: null, replies: [text(msg.draftDiscarded)] });
+      }
+    });
+
+    it('agradecimento no modo dúvida repete a pergunta e encerra o modo', async () => {
+      asks.askName = async current => ({ state: current, replies: [question] });
+      const result = await globalCommand(
+        { ...state, questionModeSince: asked },
+        say('obrigado'),
+        createFakeTools(),
+      );
+      expect(result).toEqual({ state, replies: [text(msg.thanksResume), question] });
+    });
+  });
 });
