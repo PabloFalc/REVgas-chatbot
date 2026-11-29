@@ -20,8 +20,10 @@ import {
   ORDER_PREFIX,
   REMINDER_SET,
 } from 'src/modules/conversation/conversation.repository';
+import { ConversationService } from 'src/modules/conversation/conversation.service';
 import { msg } from 'src/modules/conversation/flow/messages';
 import supertest from 'supertest';
+import { trackHandling } from '../handling';
 import { createApp } from '../setup-e2e';
 
 const SECRET = 'e2e-whatsapp-app-secret-0123456789';
@@ -29,6 +31,7 @@ const PATH = '/webhooks/whatsapp';
 
 describe('Fluxo com dúvidas e proteções (e2e)', () => {
   let app: NestFastifyApplication;
+  let settle: () => Promise<void>;
   let request: ReturnType<typeof supertest>;
   let whatsapp: FakeWhatsappClient;
   let llm: FakeLlmClient;
@@ -82,6 +85,7 @@ describe('Fluxo com dúvidas e proteções (e2e)', () => {
 
   beforeAll(async () => {
     app = await createApp();
+    settle = trackHandling([app.get(ConversationService)]).settle;
     request = supertest(app.getHttpServer());
     whatsapp = app.get(WHATSAPP_CLIENT);
     llm = app.get(LLM_CLIENT);
@@ -162,7 +166,7 @@ describe('Fluxo com dúvidas e proteções (e2e)', () => {
     await send('vocês entregam domingo?', phone);
 
     await vi.waitFor(() => expect(whatsapp.sent).toHaveLength(1));
-    await new Promise(resolve => setTimeout(resolve, 300));
+    await settle();
     expect(whatsapp.sent).toHaveLength(1);
     const first = bodyOf(whatsapp.sent[0]);
     expect(whatsapp.sent[0].type).toBe('buttons');
@@ -185,7 +189,7 @@ describe('Fluxo com dúvidas e proteções (e2e)', () => {
     await send('vocês entregam domingo?', phone);
 
     await vi.waitFor(() => expect(whatsapp.sent).toHaveLength(1));
-    await new Promise(resolve => setTimeout(resolve, 300));
+    await settle();
     expect(whatsapp.sent).toHaveLength(1);
     expect(whatsapp.sent[0].type).toBe('buttons');
     expect(bodyOf(whatsapp.sent[0])).toContain('order:start');

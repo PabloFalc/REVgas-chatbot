@@ -12,6 +12,7 @@ Comandos:
 | Tarefa | Comando |
 | --- | --- |
 | Unit | `pnpm test` (não precisa de `.env` nem de infra) |
+| Unit com cobertura | `pnpm test:cov` (falha abaixo dos limites, veja [Cobertura](#cobertura)) |
 | E2e | `pnpm test:e2e` (precisa de infra: `pnpm docker:init` + `pnpm db:migrate`) |
 | Infra local | `pnpm docker:init` / `pnpm docker:stop` |
 
@@ -72,6 +73,83 @@ O arquivo fica ao lado da unidade testada (`*.spec.ts` dentro de `src/`).
 - Compare com o texto literal esperado, não com a função que gera a mensagem (`msg.x(...)`): assim o teste falha se o texto mudar.
 - Cubra também a variante sem valor opcional (por exemplo, sem `storePhone`): `createFakeTools({ storePhone: undefined })`.
 - Listas de `Step` nos testes são derivadas do tipo (`Record<Step, true>`), para um step novo sem handler falhar o teste.
+
+## Falha injetada nos fakes de integração
+
+Todo fake de integração (`FakeRevgasClient` e seus sub-fakes, `FakeViacepClient`, `FakeWhatsappClient`, `FakeChatwootClient`) tem `failNext(kind, times = 1)` e `clearFailures()`. A falha vale só para as próximas `times` chamadas, na ordem em que foram pedidas, e o fake volta ao normal depois. O erro lançado é o mesmo que o cliente HTTP real lançaria (`src/core/erros/*`), então o fluxo inteiro encontra o erro como ele chega da integração. Prefira isso a um mock que lança `Error` num `createSale` ou `createCustomer`.
+
+| Fake | `kind` aceitos |
+| --- | --- |
+| RevGás (`customers`, `sales`, `products`, `deals`, `paymentTypes`, `establishments`) | `timeout`, `network`, `duplicate` (409), `validation` (422), `rate_limited` (429), `server_error` (5xx), `no_data` (200 sem `data`), `invalid_schema` |
+| ViaCEP | `timeout`, `network`, `rate_limited`, `server_error`, `no_data` (CEP inexistente), `invalid_schema`, `invalid_json` |
+| WhatsApp | `timeout`, `network`, `unauthorized`, `rate_limited`, `rejected`, `server_error`, `invalid_schema` |
+| Chatwoot | `timeout`, `network`, `unauthorized`, `not_found`, `rejected`, `server_error`, `invalid_schema` |
+
+```ts
+const revgas = new FakeRevgasClient();
+revgas.sales.failNext('timeout');
+await expect(revgas.sales.create(input)).rejects.toBeInstanceOf(RevgasUnknownOutcomeError);
+```
+
+Pontos que mudam o erro:
+
+- No RevGás, escrita (`POST`/`PUT`) e leitura (`GET`) falham de forma diferente, como no `RevgasHttp`: `timeout`, `network` e `server_error` numa escrita viram `RevgasUnknownOutcomeError`; numa leitura viram `RevgasUnavailableError`.
+- `no_data` numa listagem devolve página vazia (ou lista vazia); num recurso único lança `RevgasResponseError`.
+- `failNext()` sem argumentos continua valendo no ViaCEP e no Chatwoot (`server_error`).
+- Cada `describe` de falha em `failure-queue.spec.ts`, `fake-viacep.client.spec.ts`, `fake-whatsapp.client.spec.ts` e `fake-chatwoot.client.spec.ts` compara o erro do fake com o do cliente real. Ao mudar o mapeamento de erros de um cliente, esses testes mostram o que o fake precisa acompanhar.
+- Exemplo de fluxo completo, do `flow-tools` ao step: `src/modules/conversation/fake-failure.spec.ts`.
+
+`new FakeRevgasClient({ withoutTimestamps: true })` faz as vendas virem só com `competence`, como no OpenAPI (sem `date` nem `created_at`). A API real hoje devolve `created_at`, `date` e `competence`; o OpenAPI está desatualizado nisso, e o fake cobre os dois formatos.
+
+### Contrato com o OpenAPI
+
+`src/integrations/revgas/contract.spec.ts` faz duas coisas:
+
+1. passa cada resposta dos fakes pelos schemas Zod dos clientes reais (inclusive vendas sem timestamp e página sem `data`);
+2. confere que os campos obrigatórios de cada schema Zod existem no schema correspondente do `revgas-openapi.yaml`.
+
+O OpenAPI fica em `docs/project/private/revgas-openapi.yaml`, que não vai para o repositório. Sem o arquivo, a segunda parte é pulada (`describe.skipIf`), então ela roda só localmente e o CI não a executa.
+
+## Tempo e expiração
+
+Os TTLs do Redis sustentam o fluxo (pedido 900 s, lock 120 s, dedup 24 h, janela e bloqueio de CPF 3600 s, identidade 7 dias). Para testar o que acontece quando cada um vence, use o fake de cache com relógio, sem `setTimeout` real:
+
+```ts
+import { createFakeCache } from 'src/infra/cache/testing/fake-cache';
+
+vi.useFakeTimers();
+const cache = createFakeCache();
+const repository = new ConversationRepository(cache as unknown as RedisService, logger);
+
+await repository.saveOrder(phone, state);
+await cache.advance(900_000);
+await expect(repository.loadOrder(phone)).resolves.toBeNull();
+```
+
+- `createFakeCache()` implementa o que os repositórios usam do `RedisService` (`get`, `set` com TTL, `setIfAbsent`, `deleteIfEquals`, `setKeepTtl`, `increment`, `schedule*`, `clear`, `scanKeys`, `withPrefix`). `cache.ttl({ prefix, key })` devolve os segundos restantes (`-1` sem prazo, `-2` ausente), como o comando `TTL`.
+- Sem argumentos, o relógio é o `Date.now()`, então `cache.advance(ms)` avança junto os timers falsos do Vitest (`vi.useFakeTimers()` antes). Use isso quando o código testado também espera (`withPhoneLock`, `sleep`).
+- Com `createFakeCache({ clock: createManualClock() })` o tempo só anda por `cache.advance(ms)`, sem tocar nos timers.
+- O fake e o `RedisService` passam pela mesma lista de comportamentos (`src/infra/cache/testing/cache-behaviors.ts`): `fake-cache.spec.ts` roda no unitário e `tests/cache/redis-parity.e2e.spec.ts` roda contra o Redis real. Ao mudar uma primitiva do `RedisService`, acrescente o caso nessa lista.
+- Para provar que algo **não** aconteceu (nenhuma resposta, nenhum envio) num e2e, não espere um tempo fixo: use `trackHandling` (`tests/handling.ts`) e aguarde `settle()`, que resolve quando o `handle` do webhook terminou.
+
+## Cobertura
+
+`pnpm test:cov` roda a suíte unitária com o provider v8 e mede todo `src/**` (exceto `*.spec.ts`, pastas `testing/` e `*.d.ts`), inclusive arquivos que nenhum unitário importa. O relatório sai no terminal e em `coverage/`. O job `unit-tests` do CI roda esse comando e **falha** se algum limite de `vitest.config.ts` não for atingido:
+
+| Escopo | Linhas | Branches |
+| --- | --- | --- |
+| Global | 92% | 89% |
+| `src/modules/conversation/flow/**` | 95% | |
+| `src/modules/order/**` | 85% | |
+| `src/infra/cache/**` | 85% | |
+
+Os limites ficam um ponto abaixo da cobertura medida na criação (93,4% de linhas, 91,0% de branches). Suba os números quando a cobertura subir; não os abaixe para fazer um PR passar, escreva o teste que falta.
+
+O job `e2e-tests` roda `pnpm test:e2e --coverage` e publica a pasta `coverage/` como artefato `cobertura-e2e` (relatório HTML), sem limite. As coberturas de unitário e e2e não são somadas: os repositórios que só o e2e exercita (`knowledge.repository`, parte do `handoff.repository`) aparecem baixos no relatório unitário e altos no do e2e.
+
+### Testes que dependem do sistema operacional
+
+`scripts/deploy/deploy.spec.ts` confere a permissão `600` do arquivo gerado, que o NTFS não aplica. Esse teste usa `it.skipIf(process.platform === 'win32')` e continua valendo no CI (Linux); no Windows ele aparece como pulado e o restante da suíte passa.
 
 ## Testes e2e
 

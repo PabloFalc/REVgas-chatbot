@@ -1,7 +1,7 @@
 import { LlmUnavailableError } from 'src/core/erros/llm/llm.errors';
 import { FakeLlmClient } from 'src/integrations/llm/fake-llm.client';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { AssistantService } from './assistant.service';
+import { AssistantGateway } from './assistant.gateway';
 import type { InterpretContext } from './contracts/assistant.types';
 
 const context: InterpretContext = {
@@ -12,13 +12,13 @@ const context: InterpretContext = {
   ],
 };
 
-describe('AssistantService', () => {
+describe('AssistantGateway', () => {
   let llm: FakeLlmClient;
-  let service: AssistantService;
+  let gateway: AssistantGateway;
 
   beforeEach(() => {
     llm = new FakeLlmClient();
-    service = new AssistantService(llm);
+    gateway = new AssistantGateway(llm);
   });
 
   it('devolve a interpretação sem campos nulos', async () => {
@@ -34,7 +34,7 @@ describe('AssistantService', () => {
       confidence: 0.9,
     });
 
-    expect(await service.interpret('2 botijões no pix', context)).toEqual({
+    expect(await gateway.interpret('2 botijões no pix', context)).toEqual({
       intent: 'order',
       products: ['Botijão P13'],
       quantity: 2,
@@ -46,7 +46,7 @@ describe('AssistantService', () => {
   it('manda os produtos e pagamentos no prompt e tira o CPF', async () => {
     llm.queueObject({ intent: 'other', confidence: 0.5 });
 
-    await service.interpret('quero gás, cpf 12345678909', context);
+    await gateway.interpret('quero gás, cpf 12345678909', context);
 
     const call = llm.calls[0];
     expect(call?.operation).toBe('interpret-order');
@@ -75,7 +75,7 @@ describe('AssistantService', () => {
     'aceita a intenção %s',
     async intent => {
       llm.queueObject({ ...base, intent });
-      expect(await service.interpret('texto', context)).toEqual({ intent, confidence: 0.9 });
+      expect(await gateway.interpret('texto', context)).toEqual({ intent, confidence: 0.9 });
     },
   );
 
@@ -83,7 +83,7 @@ describe('AssistantService', () => {
     'devolve o topic %s em question',
     async topic => {
       llm.queueObject({ ...base, intent: 'question', topic });
-      expect(await service.interpret('texto', context)).toEqual({
+      expect(await gateway.interpret('texto', context)).toEqual({
         intent: 'question',
         topic,
         confidence: 0.9,
@@ -93,7 +93,7 @@ describe('AssistantService', () => {
 
   it('descarta o topic fora de question', async () => {
     llm.queueObject({ ...base, intent: 'price', topic: 'hours' });
-    expect(await service.interpret('texto', context)).toEqual({
+    expect(await gateway.interpret('texto', context)).toEqual({
       intent: 'price',
       confidence: 0.9,
     });
@@ -101,7 +101,7 @@ describe('AssistantService', () => {
 
   it('devolve o topic invite em question', async () => {
     llm.queueObject({ ...base, intent: 'question', topic: 'invite' });
-    expect(await service.interpret('tenho dúvidas', context)).toEqual({
+    expect(await gateway.interpret('tenho dúvidas', context)).toEqual({
       intent: 'question',
       topic: 'invite',
       confidence: 0.9,
@@ -110,7 +110,7 @@ describe('AssistantService', () => {
 
   it('devolve o topic delivery_fee em price', async () => {
     llm.queueObject({ ...base, intent: 'price', topic: 'delivery_fee' });
-    expect(await service.interpret('qual o valor da entrega?', context)).toEqual({
+    expect(await gateway.interpret('qual o valor da entrega?', context)).toEqual({
       intent: 'price',
       topic: 'delivery_fee',
       confidence: 0.9,
@@ -119,13 +119,13 @@ describe('AssistantService', () => {
 
   it('descarta delivery_fee fora de price e invite fora de question', async () => {
     llm.queueObject({ ...base, intent: 'question', topic: 'delivery_fee' });
-    expect(await service.interpret('texto', context)).toEqual({
+    expect(await gateway.interpret('texto', context)).toEqual({
       intent: 'question',
       confidence: 0.9,
     });
 
     llm.queueObject({ ...base, intent: 'price', topic: 'invite' });
-    expect(await service.interpret('texto', context)).toEqual({
+    expect(await gateway.interpret('texto', context)).toEqual({
       intent: 'price',
       confidence: 0.9,
     });
@@ -133,7 +133,7 @@ describe('AssistantService', () => {
 
   it('o prompt ensina convite, taxa de entrega e negação', async () => {
     llm.queueObject({ ...base, intent: 'other' });
-    await service.interpret('oi', context);
+    await gateway.interpret('oi', context);
     const system = llm.calls[0]?.messages.find(message => message.role === 'system')?.content ?? '';
     expect(system).toContain('"invite"');
     expect(system).toContain('tenho dúvidas');
@@ -145,7 +145,7 @@ describe('AssistantService', () => {
   it('manda a etapa e o resumo do pedido no prompt, e nada além disso', async () => {
     llm.queueObject({ intent: 'other', confidence: 0.5 });
 
-    await service.interpret('esse não', {
+    await gateway.interpret('esse não', {
       ...context,
       step: 'Escolha do endereço',
       order: { product: 'Botijão P13', quantity: 2, payment: 'Pix' },
@@ -161,21 +161,21 @@ describe('AssistantService', () => {
 
   it('sem etapa o prompt não ganha bloco de contexto', async () => {
     llm.queueObject({ intent: 'other', confidence: 0.5 });
-    await service.interpret('oi', context);
+    await gateway.interpret('oi', context);
     const system = llm.calls[0]?.messages.find(message => message.role === 'system')?.content ?? '';
     expect(system).not.toContain('Contexto do pedido em andamento');
   });
 
   it('devolve unknownProduct só quando não vazio', async () => {
     llm.queueObject({ ...base, intent: 'order', unknownProduct: 'carvão' });
-    expect(await service.interpret('quero carvão', context)).toEqual({
+    expect(await gateway.interpret('quero carvão', context)).toEqual({
       intent: 'order',
       unknownProduct: 'carvão',
       confidence: 0.9,
     });
 
     llm.queueObject({ ...base, intent: 'order', unknownProduct: '   ' });
-    expect(await service.interpret('quero gás', context)).toEqual({
+    expect(await gateway.interpret('quero gás', context)).toEqual({
       intent: 'order',
       confidence: 0.9,
     });
@@ -183,7 +183,7 @@ describe('AssistantService', () => {
 
   it('cita as intenções novas no prompt', async () => {
     llm.queueObject({ ...base, intent: 'other' });
-    await service.interpret('oi', context);
+    await gateway.interpret('oi', context);
     const system = llm.calls[0]?.messages.find(message => message.role === 'system')?.content ?? '';
     for (const word of [
       'price',
@@ -201,7 +201,7 @@ describe('AssistantService', () => {
 
   it('compra com pergunta de preço ou total vira order no prompt', async () => {
     llm.queueObject({ ...base, intent: 'order' });
-    await service.interpret('quero 2 P13, quanto fica no pix?', context);
+    await gateway.interpret('quero 2 P13, quanto fica no pix?', context);
     const system = llm.calls[0]?.messages.find(message => message.role === 'system')?.content ?? '';
     expect(system).toContain(
       'se o cliente quer comprar e também pergunta o preço ou o total, use order (o total aparece no resumo)',
@@ -210,7 +210,7 @@ describe('AssistantService', () => {
 
   it('dúvida com palavra de pedido vira question no prompt', async () => {
     llm.queueObject({ ...base, intent: 'question' });
-    await service.interpret('quero trocar o casco do botijão mas ele está danificado', context);
+    await gateway.interpret('quero trocar o casco do botijão mas ele está danificado', context);
     const system = llm.calls[0]?.messages.find(message => message.role === 'system')?.content ?? '';
     expect(system).toContain(
       'Se a mensagem traz uma dúvida, um problema ou uma condição sobre o serviço',
@@ -220,7 +220,7 @@ describe('AssistantService', () => {
 
   it('pergunta sobre os assuntos vira question com topic capabilities', async () => {
     llm.queueObject({ ...base, intent: 'question', topic: 'capabilities' });
-    const result = await service.interpret('me resume o que você sabe', context);
+    const result = await gateway.interpret('me resume o que você sabe', context);
     expect(result?.topic).toBe('capabilities');
     const system = llm.calls[0]?.messages.find(message => message.role === 'system')?.content ?? '';
     expect(system).toContain('"capabilities"');
@@ -229,23 +229,23 @@ describe('AssistantService', () => {
 
   it('topic capabilities fora de question é descartado', async () => {
     llm.queueObject({ ...base, intent: 'price', topic: 'capabilities' });
-    const result = await service.interpret('quanto custa', context);
+    const result = await gateway.interpret('quanto custa', context);
     expect(result?.topic).toBeUndefined();
   });
 
   it('devolve null quando a IA falha', async () => {
     llm.queueError(new LlmUnavailableError('fora'));
-    expect(await service.interpret('oi', context)).toBeNull();
+    expect(await gateway.interpret('oi', context)).toBeNull();
   });
 
   it('devolve null quando a saída é inválida', async () => {
     llm.queueObject({ intent: 'xyz' });
-    expect(await service.interpret('oi', context)).toBeNull();
+    expect(await gateway.interpret('oi', context)).toBeNull();
   });
   describe('interpret', () => {
     it('envia ao LLM o texto já sanitizado', async () => {
       llm.queueObject({ intent: 'other', confidence: 0.5 });
-      await service.interpret(
+      await gateway.interpret(
         'quero gás na Rua das Flores 120 64000-000, cpf 123 456 789 09, fone 5511900000000, email cliente@example.com',
         context,
       );
@@ -259,7 +259,7 @@ describe('AssistantService', () => {
   describe('readName', () => {
     it('extrai o nome de uma frase natural', async () => {
       llm.queueObject({ name: 'João Silva', isPersonName: true });
-      expect(await service.readName('meu nome é João Silva')).toEqual({
+      expect(await gateway.readName('meu nome é João Silva')).toEqual({
         name: 'João Silva',
         isPersonName: true,
       });
@@ -268,12 +268,12 @@ describe('AssistantService', () => {
 
     it('nome vazio vira null', async () => {
       llm.queueObject({ name: '  ', isPersonName: false });
-      expect(await service.readName('sei lá')).toEqual({ name: null, isPersonName: false });
+      expect(await gateway.readName('sei lá')).toEqual({ name: null, isPersonName: false });
     });
 
     it('tira o CPF do texto e trata o texto como dado', async () => {
       llm.queueObject({ name: null, isPersonName: false });
-      await service.readName('Ana Souza 12345678909');
+      await gateway.readName('Ana Souza 12345678909');
       const user = llm.calls[0]?.messages.find(message => message.role === 'user')?.content ?? '';
       expect(user).not.toContain('12345678909');
       const system =
@@ -283,16 +283,16 @@ describe('AssistantService', () => {
 
     it('envia ao LLM o texto já sanitizado', async () => {
       llm.queueObject({ name: 'Ana Souza', isPersonName: true });
-      await service.readName('Ana Souza 123.456.789-09 (11) 90000-0001 ana@example.com');
+      await gateway.readName('Ana Souza 123.456.789-09 (11) 90000-0001 ana@example.com');
       const user = llm.calls[0]?.messages.find(message => message.role === 'user')?.content;
       expect(user).toBe('Ana Souza [CPF] [telefone] [e-mail]');
     });
 
     it('devolve null quando a IA falha ou a saída é inválida', async () => {
       llm.queueError(new LlmUnavailableError('fora'));
-      expect(await service.readName('Ana Souza')).toBeNull();
+      expect(await gateway.readName('Ana Souza')).toBeNull();
       llm.queueObject({ name: 3 });
-      expect(await service.readName('Ana Souza')).toBeNull();
+      expect(await gateway.readName('Ana Souza')).toBeNull();
     });
   });
 });

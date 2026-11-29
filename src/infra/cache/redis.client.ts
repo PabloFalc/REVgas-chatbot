@@ -2,13 +2,10 @@ import { Logger } from '@nestjs/common';
 import Redis from 'ioredis';
 import { env } from '../../config/env';
 
-// Token
 export const REDIS = 'REDIS_CLIENT';
 
-// ! instância única (compartilhada entre o provider DI e o auth.ts, que vive fora do DI)
 let client: Redis | null = null;
 
-// ! conexão com o redis
 export const redis: () => Redis = () => {
   if (client) return client;
 
@@ -30,7 +27,6 @@ export const redis: () => Redis = () => {
     maxRetriesPerRequest: 3,
   });
 
-  // logging dos eventos
   client.on('connect', () => {
     logger.log('Redis connected');
   });
@@ -50,7 +46,6 @@ export const redis: () => Redis = () => {
   return client;
 };
 
-// ? DI do Nest para utilizar como provider
 export const redisClient = {
   provide: REDIS,
   useFactory: () => redis(),

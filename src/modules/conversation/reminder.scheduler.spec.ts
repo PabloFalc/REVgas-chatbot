@@ -1,8 +1,10 @@
 import type { PinoLogger } from 'nestjs-pino';
+import type { RedisService } from 'src/infra/cache/redis.service';
+import { createFakeCache } from 'src/infra/cache/testing/fake-cache';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HandoffService } from '../handoff/handoff.service';
 import type { BotEventsRepository } from '../metrics/bot-events.repository';
-import type { ConversationRepository } from './conversation.repository';
+import { ConversationRepository, ORDER_PREFIX } from './conversation.repository';
 import type { OrderState } from './flow/flow.types';
 import { createFakeTools, FAKE_NOW } from './flow/testing/fake-tools';
 import type { FlowToolsService } from './flow-tools';
@@ -20,7 +22,7 @@ function idleState(): OrderState {
   };
 }
 
-function setup(phones = [PHONE]) {
+function setup(phones = [PHONE], conversations?: ConversationRepository) {
   const repository = {
     dueReminders: vi.fn(async () => phones.map((phone, index) => ({ phone, at: 1000 + index }))),
     claimReminder: vi.fn(async () => true),
@@ -48,7 +50,7 @@ function setup(phones = [PHONE]) {
     error: vi.fn(),
   };
   const scheduler = new ReminderScheduler(
-    repository as unknown as ConversationRepository,
+    conversations ?? (repository as unknown as ConversationRepository),
     messaging as unknown as MessagingGateway,
     flowTools as unknown as FlowToolsService,
     handoff as unknown as HandoffService,
@@ -337,5 +339,68 @@ it('registra lembrete com o ciclo salvo sem renovar o TTL', async () => {
   });
   expect(repository.saveOrderKeepingTtl.mock.calls[0][1]).toMatchObject({
     cycleId: events.record.mock.calls[0][0].cycleId,
+  });
+});
+
+describe('ReminderScheduler com cache de relógio controlado', () => {
+  const REMINDER_DELAY_MS = 600_000;
+
+  function build() {
+    vi.useFakeTimers();
+    const cache = createFakeCache();
+    const logger = { setContext: vi.fn(), error: vi.fn(), warn: vi.fn(), info: vi.fn() };
+    const conversations = new ConversationRepository(
+      cache as unknown as RedisService,
+      logger as unknown as PinoLogger,
+    );
+    return { cache, conversations, ...setup([PHONE], conversations) };
+  }
+
+  it('lembrete enviado aos 10 min não estende o TTL do pedido', async () => {
+    const { cache, conversations, scheduler, messaging } = build();
+    await conversations.saveOrder(PHONE, idleState());
+    await conversations.scheduleReminder(PHONE, new Date(Date.now() + REMINDER_DELAY_MS));
+
+    await cache.advance(REMINDER_DELAY_MS - 1_000);
+    await scheduler.tick();
+    expect(messaging.send).not.toHaveBeenCalled();
+
+    await cache.advance(1_000);
+    await scheduler.tick();
+
+    expect(messaging.send).toHaveBeenCalledTimes(2);
+    expect(await cache.ttl({ prefix: ORDER_PREFIX, key: PHONE })).toBe(300);
+    await expect(conversations.loadOrder(PHONE)).resolves.toMatchObject({
+      step: 'choosePayment',
+      remindedFor: idleState().lastInboundAt,
+    });
+
+    await cache.advance(300_000);
+    await expect(conversations.loadOrder(PHONE)).resolves.toBeNull();
+  });
+
+  it('lembrete que dispara depois do pedido expirar não envia nem recria o pedido', async () => {
+    const { cache, conversations, scheduler, messaging } = build();
+    await conversations.saveOrder(PHONE, idleState());
+    await conversations.scheduleReminder(PHONE, new Date(Date.now() + 900_000));
+
+    await cache.advance(900_000);
+    await scheduler.tick();
+
+    expect(messaging.send).not.toHaveBeenCalled();
+    await expect(conversations.loadOrder(PHONE)).resolves.toBeNull();
+    expect(await cache.ttl({ prefix: ORDER_PREFIX, key: PHONE })).toBe(-2);
+  });
+
+  it('lembrete já enviado não sai de novo no tick seguinte', async () => {
+    const { cache, conversations, scheduler, messaging } = build();
+    await conversations.saveOrder(PHONE, idleState());
+    await conversations.scheduleReminder(PHONE, new Date(Date.now() + REMINDER_DELAY_MS));
+    await cache.advance(REMINDER_DELAY_MS);
+
+    await scheduler.tick();
+    await scheduler.tick();
+
+    expect(messaging.send).toHaveBeenCalledTimes(2);
   });
 });

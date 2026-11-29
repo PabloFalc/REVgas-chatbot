@@ -56,6 +56,26 @@ describe('SalesFake', () => {
     expect(sale.date).toBe(new Date(time.now()).toISOString());
   });
 
+  it('withoutTimestamps devolve só competence, sem date nem created_at', async () => {
+    const time = clock();
+    const fake = new SalesFake(new CustomersFake(), time.now, { withoutTimestamps: true });
+    const created = await fake.create(saleInput());
+    const sale = await fake.get(created.id);
+    expect(sale).not.toHaveProperty('date');
+    expect(sale).not.toHaveProperty('created_at');
+    expect(sale.competence).toBe(new Date(time.now()).toISOString().slice(0, 10));
+    const [listed] = (await fake.list()).data;
+    expect(listed).not.toHaveProperty('created_at');
+    expect(listed.competence).toBe(sale.competence);
+  });
+
+  it('sem a opção, a venda continua com date e created_at', async () => {
+    const sale = await setup().create(saleInput());
+    expect(sale.date).toBeDefined();
+    expect(sale.created_at).toBeDefined();
+    expect(sale).not.toHaveProperty('competence');
+  });
+
   it('rejeita venda inválida com RevgasValidationError', async () => {
     const error = await setup()
       .create(saleInput({ products: [] }))
