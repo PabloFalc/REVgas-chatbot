@@ -532,6 +532,39 @@ describe('cadastro sob runFlow', () => {
     expect(tools.calls.map(call => call.name)).not.toContain('requestHandoff');
   });
 
+  it('timeout no cadastro seguido de correção para outro CPF não recupera cadastro pelo 409', async () => {
+    const other = { id: 8, name: 'Pessoa Ficticia', cpf: '11144477735', tagId: null };
+    const failures = [new Error('timeout'), new CustomerRejectedError(), new CpfTakenError()];
+    const tools = createFakeTools({
+      createCustomer: async () => {
+        throw failures.shift();
+      },
+      findCustomers: async () => [other],
+    });
+    const first = await runFlow(confirming(), pick('address:ok'), tools, vi.fn());
+    expect(first.state?.registerPending).toBe(true);
+    const rejected = await runFlow(first.state, pick('address:ok'), tools);
+    expect(rejected.state?.registerAttempts).toBe(1);
+    const fix = await runFlow(rejected.state, pick('register:fix'), tools);
+    expect(fix.state?.step).toBe('askName');
+    expect(fix.state?.registerPending).toBeUndefined();
+    const named = await runFlow(fix.state, say('Pessoa Ficticia'), tools);
+    const typed = await runFlow(named.state, say('11144477735'), tools);
+    expect(typed.state?.step).toBe('confirmAddress');
+    const result = await runFlow(typed.state, pick('address:ok'), tools);
+    expect(result).toEqual({
+      state: null,
+      replies: [text(msg.identityHandoff), text(msg.handoffQueued)],
+    });
+    expect(tools.calls.map(call => call.name)).not.toContain('markVerified');
+    expect(tools.calls.filter(call => call.name === 'requestHandoff')).toEqual([
+      {
+        name: 'requestHandoff',
+        args: [{ phone: FAKE_PHONE, reason: 'identity_failure', summary: null }],
+      },
+    ]);
+  });
+
   it('409 sem falha anterior, vindo de "número mudou de dono", vai para o handoff neutro', async () => {
     const tools = createFakeTools({
       createCustomer: async () => {
