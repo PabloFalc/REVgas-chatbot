@@ -280,6 +280,10 @@ const handleChooseCorrection: HandleFn = async (state, input, tools) => {
     const { product: _product, quantity: _quantity, quote: _quote, ...rest } = state;
     return nextStep({ ...rest, revision: nextRevision(state) }, tools);
   }
+  if (choice === 'quantity') {
+    const { quantity: _quantity, quote: _quote, ...rest } = state;
+    return nextStep({ ...rest, revision: nextRevision(state) }, tools);
+  }
   if (choice === 'address') {
     const { address: _address, ...rest } = state;
     return nextStep({ ...rest, revision: nextRevision(state) }, tools);
@@ -291,9 +295,10 @@ const handleChooseCorrection: HandleFn = async (state, input, tools) => {
   const raw = textOf(input);
   if (raw === null) return chooseCorrection(state, tools);
   const typed = matchOption(raw, [
-    { id: 'product', labels: [msg.fixProduct, 'quantidade'] },
+    { id: 'product', labels: [msg.fixProduct] },
     { id: 'address', labels: [msg.fixAddress, 'entrega'] },
     { id: 'payment', labels: [msg.fixPayment, 'forma de pagamento', 'pagar'] },
+    { id: 'quantity', labels: ['quantidade', 'quantos'] },
   ]);
   if (typed.kind === 'match') {
     return handleChooseCorrection(state, { ...input, content: correctionChoice(typed.id) }, tools);
