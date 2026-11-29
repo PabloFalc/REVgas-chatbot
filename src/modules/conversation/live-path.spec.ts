@@ -126,7 +126,7 @@ function setup(routes: Record<string, Route>) {
 
   const service = new FlowToolsService(
     new CustomerRepository(revgas),
-    new CatalogRepository(revgas, redis),
+    new CatalogRepository(revgas, redis, logger as unknown as PinoLogger),
     new OrderService(
       new OrderRepository(revgas),
       attempts as unknown as SaleAttemptsRepository,

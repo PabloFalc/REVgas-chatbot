@@ -45,7 +45,10 @@ describe('MetricsRetention', () => {
     events.prune.mockRejectedValueOnce(new Error('segredo'));
     retention.onModuleInit();
     await Promise.resolve();
-    expect(logger.warn).toHaveBeenCalledExactlyOnceWith('Falha ao remover métricas vencidas');
+    expect(logger.warn).toHaveBeenCalledExactlyOnceWith(
+      { error: 'Error' },
+      'Falha ao remover métricas vencidas',
+    );
     retention.onModuleDestroy();
   });
 });

@@ -85,7 +85,10 @@ describe('BotEventsRepository', () => {
     values.mockRejectedValueOnce(new Error('dado privado'));
     expect(repository.record({ name: 'turn', durationMs: 12 })).toBeUndefined();
     await Promise.resolve();
-    expect(logger.warn).toHaveBeenCalledExactlyOnceWith('Falha ao gravar métrica');
+    expect(logger.warn).toHaveBeenCalledExactlyOnceWith(
+      { error: 'Error' },
+      'Falha ao gravar métrica',
+    );
   });
 
   it('isola exceção síncrona do insert', () => {
@@ -94,7 +97,10 @@ describe('BotEventsRepository', () => {
       throw new Error('dado privado');
     });
     expect(() => repository.record({ name: 'turn', durationMs: 12 })).not.toThrow();
-    expect(logger.warn).toHaveBeenCalledExactlyOnceWith('Falha ao gravar métrica');
+    expect(logger.warn).toHaveBeenCalledExactlyOnceWith(
+      { error: 'Error' },
+      'Falha ao gravar métrica',
+    );
   });
 
   it('não grava nem remove eventos quando desabilitado', async () => {

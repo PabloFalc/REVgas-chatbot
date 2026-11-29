@@ -1359,6 +1359,30 @@ describe('HandoffService', () => {
       await expect(service.routeFor(PHONE)).resolves.toBe('bot');
     });
 
+    it('falha ao limpar o estado da conversa apagada é logada sem mudar o retorno', async () => {
+      const { service, client, states, repo, logger } = setup();
+      const { id } = await client.createConversation({
+        contactId: 1,
+        sourceId: 's',
+        status: 'open',
+      });
+      states.set(PHONE, {
+        status: 'queued',
+        conversationId: id,
+        reason: 'customer_request',
+        since: NOW.toISOString(),
+      });
+      client.conversations.delete(id);
+      vi.spyOn(repo, 'clearState').mockRejectedValueOnce(new TypeError('redis fora'));
+
+      await expect(service.notePendingSale(PHONE, 7)).resolves.toBe(false);
+
+      expect(logger.warn).toHaveBeenCalledWith(
+        expect.objectContaining({ component: 'handoff', error: 'TypeError' }),
+        'Falha ao limpar o estado do Chatwoot de uma conversa removida',
+      );
+    });
+
     it('outras falhas não descartam a conversa', async () => {
       const { service, client, threads } = setup();
       await service.recordTurn(turn());

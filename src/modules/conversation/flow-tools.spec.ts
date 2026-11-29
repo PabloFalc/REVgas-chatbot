@@ -178,6 +178,19 @@ describe('FlowToolsService.forPhone', () => {
     expect(catalog.basePrices).toHaveBeenCalledOnce();
   });
 
+  it('basePrices com falha loga a causa e propaga o erro', async () => {
+    const { service, catalog, logger } = setup();
+    catalog.basePrices.mockRejectedValueOnce(new TypeError('API fora'));
+    const tools = service.forPhone(PHONE, async () => undefined);
+
+    await expect(tools.basePrices()).rejects.toThrow('API fora');
+
+    expect(logger.warn).toHaveBeenCalledExactlyOnceWith(
+      { component: 'catalog', error: 'TypeError' },
+      'Falha ao consultar preços',
+    );
+  });
+
   it('interpret consome 1 e, dentro do limite, chama o assistente', async () => {
     const { service, aiUsage, assistant } = setup();
     const tools = service.forPhone(PHONE, async () => undefined);

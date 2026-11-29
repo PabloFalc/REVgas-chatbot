@@ -7,6 +7,7 @@ import { DRIZZLE } from 'src/infra/database/drizzle-client';
 import type * as schema from 'src/infra/database/schemas';
 import { botEvents } from 'src/infra/database/schemas/metrics/bot-events.table';
 import { resolveRevgasConfig } from 'src/integrations/revgas/shared/revgas.config';
+import { errorName } from 'src/utils/error-name';
 import type { MetricEvent } from './contracts/metrics.types';
 
 @Injectable()
@@ -26,9 +27,9 @@ export class BotEventsRepository {
       void this.db
         .insert(botEvents)
         .values({ ...event, isSimulated: this.isSimulated, occurredAt: new Date() })
-        .catch(() => this.warn());
-    } catch {
-      this.warn();
+        .catch((error: unknown) => this.warn(error));
+    } catch (error) {
+      this.warn(error);
     }
   }
 
@@ -41,7 +42,7 @@ export class BotEventsRepository {
       );
   }
 
-  private warn(): void {
-    this.logger.warn('Falha ao gravar métrica');
+  private warn(error: unknown): void {
+    this.logger.warn({ error: errorName(error) }, 'Falha ao gravar métrica');
   }
 }

@@ -1,3 +1,4 @@
+import type { PinoLogger } from 'nestjs-pino';
 import type { RedisService } from 'src/infra/cache/redis.service';
 import type { RevgasDeal } from 'src/integrations/revgas/deals/deals.schemas';
 import type { RevgasEstablishment } from 'src/integrations/revgas/establishments/establishments.schemas';
@@ -66,6 +67,7 @@ const build = (data: Partial<Data> = {}) => {
     paymentTypes: { list: paymentTypesList },
     establishments: { list: establishmentsList },
   } as unknown as RevgasClient;
+  const logger = { setContext: vi.fn(), warn: vi.fn() };
   const store = new Map<string, unknown>();
   const cache = {
     get: vi.fn(
@@ -77,8 +79,9 @@ const build = (data: Partial<Data> = {}) => {
     }),
   } as unknown as RedisService;
   return {
-    repository: new CatalogRepository(client, cache),
+    repository: new CatalogRepository(client, cache, logger as unknown as PinoLogger),
     cache,
+    logger,
     productsList,
     dealsListAll,
     paymentTypesList,
@@ -391,6 +394,28 @@ describe('CatalogRepository', () => {
 
       await expect(repository.listProducts({})).resolves.toHaveLength(1);
       expect(productsList).toHaveBeenCalledOnce();
+    });
+
+    it('com o cache fora, loga e lê da API', async () => {
+      const { repository, productsList, cache, logger } = build({
+        products: [product(1, 'GLP 13KG')],
+        deals: [deal(1, 1, 'PIX', 100)],
+      });
+      vi.mocked(cache.get).mockRejectedValue(new TypeError('ECONNREFUSED'));
+      vi.mocked(cache.set).mockRejectedValue(new TypeError('ECONNREFUSED'));
+
+      await expect(repository.listProducts({})).resolves.toHaveLength(1);
+
+      expect(productsList).toHaveBeenCalledOnce();
+      expect(logger.warn).toHaveBeenCalledWith(
+        { component: 'catalog', key: 'products', error: 'TypeError' },
+        'Falha ao ler o catálogo do cache; consultando a API',
+      );
+      expect(logger.warn).toHaveBeenCalledWith(
+        { component: 'catalog', key: 'products', error: 'TypeError' },
+        'Falha ao gravar o catálogo no cache; seguindo sem cache',
+      );
+      expect(logger.warn).toHaveBeenCalledTimes(6);
     });
   });
 

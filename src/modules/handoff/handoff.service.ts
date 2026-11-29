@@ -461,7 +461,13 @@ export class HandoffService {
 
   private async forgetIfGone(phone: string, error: unknown): Promise<void> {
     if (!isGone(error)) return;
-    await this.forgetDesk(phone).catch(() => undefined);
+    await this.forgetDesk(phone).catch((forgetError: unknown) =>
+      this.warn(
+        phone,
+        forgetError,
+        'Falha ao limpar o estado do Chatwoot de uma conversa removida',
+      ),
+    );
   }
 
   private async forgetDesk(phone: string): Promise<void> {
