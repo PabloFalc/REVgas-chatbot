@@ -17,7 +17,7 @@ import {
   type StepResult,
 } from './flow.types';
 import { offer, STEP_LABELS } from './handoff';
-import { cleanItem, matchProducts, routeIntent } from './intent';
+import { cleanItem, isAnswerRoute, matchProducts, routeIntent } from './intent';
 import { msg } from './messages';
 import { nextStep } from './next-step';
 import { isQuestionInvite } from './question-invite';
@@ -269,6 +269,17 @@ export async function readFirstMessage(raw: string, tools: FlowTools): Promise<F
   const routed = await routeIntent(null, result, raw, tools);
   if (routed) return { kind: 'routed', result: routed };
   return { kind: 'seed', seed: withOwnAddress(seedFromInterpretation(result, catalog), raw) };
+}
+
+export async function interpretQuestion(
+  state: OrderState,
+  raw: string,
+  tools: FlowTools,
+): Promise<Interpretation | null> {
+  const catalog = await loadCatalog(state, tools);
+  const result = await tools.interpret(raw, contextOf(catalog, state));
+  if (!result || result.confidence < MIN_CONFIDENCE || !isAnswerRoute(result)) return null;
+  return result;
 }
 
 export async function keepOfferedProduct(state: OrderState, tools: FlowTools): Promise<OrderState> {

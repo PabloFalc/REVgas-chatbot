@@ -19,7 +19,13 @@ import {
   type StepResult,
   ToolError,
 } from '../flow.types';
-import { fixedQuestion, freeText, keepOfferedProduct, reaskAmbiguous } from '../free-text';
+import {
+  fixedQuestion,
+  freeText,
+  interpretQuestion,
+  keepOfferedProduct,
+  reaskAmbiguous,
+} from '../free-text';
 import { identityHandoff } from '../handoff';
 import { choiceOf, textOf } from '../input';
 import { routeIntent } from '../intent';
@@ -215,12 +221,11 @@ async function answerStoredQuestion(
   const stored = state.ambiguousText;
   const current = withoutQuestionMode(state);
   if (!stored) return reask(current);
-  const answered = await routeIntent(
-    current,
-    fixedQuestion(stored) ?? KNOWLEDGE_QUESTION,
-    stored,
-    tools,
-  );
+  const reading =
+    fixedQuestion(stored) ??
+    (await interpretQuestion(current, stored, tools)) ??
+    KNOWLEDGE_QUESTION;
+  const answered = await routeIntent(current, reading, stored, tools);
   return answered ?? reask(current);
 }
 

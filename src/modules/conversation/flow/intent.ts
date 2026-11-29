@@ -123,6 +123,10 @@ export function intentRoute(result: Interpretation): FlowRoute {
   }
 }
 
+export function isAnswerRoute(result: Interpretation): boolean {
+  return ANSWER_ROUTES.includes(intentRoute(result));
+}
+
 async function notSold(
   state: OrderState | null,
   result: Interpretation,
@@ -180,7 +184,7 @@ export async function routeIntent(
   if (result.intent === 'order_status') return orderStatus(state, tools);
   const answer = await answerFor(state, result, raw, tools);
   if (!answer) return null;
-  if (state && !ANSWER_ROUTES.includes(intentRoute(result))) {
+  if (state && !isAnswerRoute(result)) {
     return repeatQuestion(state, tools, answer.offer ? offer(answer.body) : text(answer.body));
   }
   if (state) {

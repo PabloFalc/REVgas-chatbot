@@ -478,6 +478,7 @@ describe('dúvida no meio do endereço', () => {
   const onNew: OrderState = { step: 'askNewAddress', customer: joana };
   const asked = '2026-10-21T14:58:00.000Z';
   const resume = { id: 'order:start', title: msg.resumeOrder };
+  const handoff = { id: 'handoff:request', title: msg.talkToAgent };
   const ambiguity = buttons(msg.askIfQuestion, [
     { id: 'ambiguous:question', title: msg.isQuestion },
     { id: 'ambiguous:address', title: msg.isAddress },
@@ -586,6 +587,44 @@ describe('dúvida no meio do endereço', () => {
       name: 'answerQuestion',
       args: ['vocês entregam no domingo?'],
     });
+  });
+
+  it('"É uma dúvida" sobre preço responde com os preços e "Continuar pedido"', async () => {
+    const p13 = { id: 1, name: 'Botijão P13' };
+    const prices = [{ product: p13, minPrice: 110, varies: false }];
+    const question = 'quanto custa o P13?';
+    const tools = createFakeTools({
+      interpret: async raw => {
+        tools.calls.push({ name: 'interpret', args: [raw] });
+        return { intent: 'price', products: ['Botijão P13'], confidence: 0.9 };
+      },
+      basePrices: async () => prices,
+    });
+    const result = await handlers.askAddressField?.(
+      { ...onStreet, ambiguousText: question },
+      pick('ambiguous:question'),
+      tools,
+    );
+    expect(result?.replies).toEqual([buttons(msg.prices(prices), [resume])]);
+    expect(result?.state).toEqual({ ...onStreet, questionModeSince: FAKE_NOW.toISOString() });
+    expect(tools.calls).toContainEqual({ name: 'interpret', args: [question] });
+    expect(names(tools)).not.toContain('answerQuestion');
+    expect(names(tools)).not.toContain('addressFromText');
+  });
+
+  it('"É uma dúvida" com leitura que não é dúvida cai na base', async () => {
+    const tools = createFakeTools({
+      interpret: async () => ({ intent: 'order', products: ['Botijão P13'], confidence: 0.9 }),
+    });
+    const result = await handlers.askNewAddress?.(
+      { ...onNew, ambiguousText: 'quero um P13?' },
+      pick('ambiguous:question'),
+      tools,
+    );
+    expect(result?.replies).toEqual([buttons(msg.notKnown, [handoff, resume])]);
+    expect(result?.state).toEqual({ ...onNew, questionModeSince: FAKE_NOW.toISOString() });
+    expect(result?.state?.product).toBeUndefined();
+    expect(tools.calls).toContainEqual({ name: 'answerQuestion', args: ['quero um P13?'] });
   });
 
   it('no modo dúvida, CEP válido retoma o endereço', async () => {
