@@ -296,6 +296,50 @@ describe('summary', () => {
       }
     });
 
+    it('texto que repete dinheiro com troco mantém o troco e a cotação', async () => {
+      const state: OrderState = { ...base, revision: 3, payment: money, changeFor: 150 };
+      const tools = reading({ payment: 'MONEY' });
+      const result = await handlers.summary?.(state, typed('vou pagar no dinheiro'), tools);
+      expect(result?.state).toMatchObject({
+        step: 'summary',
+        revision: 3,
+        changeFor: 150,
+        quote: base.quote,
+      });
+      expect(callNames(tools.calls)).not.toContain('quote');
+      expect(tracked(tools)).toEqual([]);
+    });
+
+    it('texto que repete a quantidade mantém a cotação', async () => {
+      const tools = createFakeTools({
+        interpret: async () => ({ intent: 'order', confidence: 0.9, quantity: 1 }),
+        quote: async () => ({ unitPrice: 120, total: 120 }),
+      });
+      const result = await handlers.summary?.(base, typed('é 1 mesmo'), tools);
+      expect(result?.state).toMatchObject({ step: 'summary', revision: 1, quote: base.quote });
+      expect(tracked(tools)).toEqual([]);
+    });
+
+    it('botão anterior só vende o troco do resumo em que foi tocado', async () => {
+      const state: OrderState = { ...base, revision: 3, payment: money, changeFor: 150 };
+      const tools = reading({ payment: 'MONEY' });
+      const answer = async (current: OrderState, input: FlowInput) => {
+        const handle = handlers[current.step];
+        if (!handle) throw new Error(`sem handler para ${current.step}`);
+        const result = await handle(current, input, tools);
+        if (!result.state) throw new Error('estado encerrado antes da hora');
+        return result.state;
+      };
+      let current = await answer(state, typed('vou pagar no dinheiro'));
+      current = await answer(current, pick('change:yes'));
+      current = await answer(current, typed('200'));
+      await handlers.summary?.(current, pick('summary:confirm:3'), tools);
+      const sold = tools.calls
+        .filter(call => call.name === 'createSale')
+        .map(call => (call.args[0] as { observation?: string }).observation);
+      expect(sold).toEqual(['Troco para R$ 150,00']);
+    });
+
     it('texto irrelevante não incrementa a revisão nem altera o pedido', async () => {
       const tools = reading({ intent: 'other' });
       const result = await handlers.summary?.(base, typed('bom dia, tudo bem?'), tools);
