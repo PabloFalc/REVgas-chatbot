@@ -192,6 +192,8 @@ export const msg = {
   viewProducts: 'Ver produtos',
   searchByName: 'Buscar pelo nome',
   askProductSearch: 'Digite parte do nome do produto que você procura.',
+  noProductsAvailable:
+    'Não temos produto disponível para pedido agora. Se preferir, fale com um atendente.',
   productNotFound: 'Não encontrei nenhum produto com esse nome. Tente outro nome.',
   chooseQuantity: (product: Product) => `Quantos ${product.name} você quer?`,
   otherQuantity: 'Outra',
