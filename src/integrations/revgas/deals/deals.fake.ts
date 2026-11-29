@@ -1,16 +1,19 @@
 import { clone } from '../shared/fake';
 import { type Page, paginate } from '../shared/pagination';
+import { FailingFake } from '../testing/failure-queue';
 import type { DealsApi, ListAllDealsQuery, ListDealsQuery } from './deals.api';
 import { FAKE_DEALS } from './deals.fixtures';
 import type { RevgasDeal } from './deals.schemas';
 
-export class DealsFake implements DealsApi {
+export class DealsFake extends FailingFake implements DealsApi {
   async list(query: ListDealsQuery = {}): Promise<Page<RevgasDeal>> {
+    if (this.failures.trip('read', 'list')) return paginate([], query);
     const { page, page_size, ...filters } = query;
     return paginate(this.filter(filters), { page, page_size });
   }
 
   async listAll(query: ListAllDealsQuery = {}): Promise<RevgasDeal[]> {
+    if (this.failures.trip('read', 'list')) return [];
     return clone(this.filter(query));
   }
 

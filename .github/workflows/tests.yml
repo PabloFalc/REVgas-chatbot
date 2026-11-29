@@ -58,7 +58,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test
+      - run: pnpm test:cov
 
   e2e-tests:
     runs-on: ubuntu-latest
@@ -95,4 +95,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:migrate
-      - run: pnpm test:e2e
+      - run: pnpm test:e2e --coverage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cobertura-e2e
+          path: coverage
+          if-no-files-found: warn
+          retention-days: 14

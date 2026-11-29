@@ -1,6 +1,7 @@
 import type { PinoLogger } from 'nestjs-pino';
 import type { RedisService } from 'src/infra/cache/redis.service';
-import { describe, expect, it, vi } from 'vitest';
+import { createFakeCache } from 'src/infra/cache/testing/fake-cache';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BLOCKED_PREFIX,
   ConversationRepository,
@@ -129,33 +130,21 @@ describe('ConversationRepository.releaseMessage', () => {
 });
 
 function setupStore() {
-  const store = new Map<string, unknown>();
-  const idOf = ({ prefix, key }: { prefix?: string; key: string }) => `${prefix}:${key}`;
+  const fake = createFakeCache();
   const cache = {
-    get: vi.fn(async (params: { prefix?: string; key: string }) => store.get(idOf(params)) ?? null),
-    set: vi.fn(async (params: { prefix?: string; key: string; value: unknown }) => {
-      store.set(idOf(params), params.value);
-    }),
-    delete: vi.fn(async (params: { prefix?: string; key: string }) => {
-      store.delete(idOf(params));
-    }),
-    setIfAbsent: vi.fn(async (params: { prefix?: string; key: string; value: unknown }) => {
-      if (store.has(idOf(params))) return false;
-      store.set(idOf(params), params.value);
-      return true;
-    }),
-    deleteIfEquals: vi.fn(async (params: { prefix?: string; key: string; value: unknown }) => {
-      if (store.get(idOf(params)) !== params.value) return false;
-      store.delete(idOf(params));
-      return true;
-    }),
+    get: vi.spyOn(fake, 'get'),
+    set: vi.spyOn(fake, 'set'),
+    delete: vi.spyOn(fake, 'delete'),
+    setIfAbsent: vi.spyOn(fake, 'setIfAbsent'),
+    deleteIfEquals: vi.spyOn(fake, 'deleteIfEquals'),
+    exists: vi.spyOn(fake, 'exists'),
   };
   const logger = { setContext: vi.fn(), error: vi.fn(), warn: vi.fn() };
   const repository = new ConversationRepository(
-    cache as unknown as RedisService,
+    fake as unknown as RedisService,
     logger as unknown as PinoLogger,
   );
-  return { repository, cache, logger, store };
+  return { repository, cache, logger, fake };
 }
 
 describe('ConversationRepository (pedido em andamento)', () => {
@@ -194,24 +183,31 @@ describe('ConversationRepository (pedido em andamento)', () => {
   });
 
   it('withPhoneLock serializa duas chamadas simultâneas do mesmo telefone', async () => {
-    const { repository } = setupStore();
-    const events: string[] = [];
-    const work = (name: string) => async () => {
-      events.push(`${name}:start`);
-      await new Promise(resolve => setTimeout(resolve, 50));
-      events.push(`${name}:end`);
-    };
+    vi.useFakeTimers();
+    try {
+      const { repository } = setupStore();
+      const events: string[] = [];
+      const work = (name: string) => async () => {
+        events.push(`${name}:start`);
+        await new Promise(resolve => setTimeout(resolve, 50));
+        events.push(`${name}:end`);
+      };
 
-    await Promise.all([
-      repository.withPhoneLock('55', work('a')),
-      repository.withPhoneLock('55', work('b')),
-    ]);
+      const both = Promise.all([
+        repository.withPhoneLock('55', work('a')),
+        repository.withPhoneLock('55', work('b')),
+      ]);
+      await vi.advanceTimersByTimeAsync(1_000);
+      await both;
 
-    expect(events).toEqual(['a:start', 'a:end', 'b:start', 'b:end']);
+      expect(events).toEqual(['a:start', 'a:end', 'b:start', 'b:end']);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('withPhoneLock grava um token com TTL de 120 s e libera só o próprio token', async () => {
-    const { repository, cache, store } = setupStore();
+    const { repository, cache, fake } = setupStore();
 
     await expect(
       repository.withPhoneLock('55', async () => {
@@ -227,14 +223,14 @@ describe('ConversationRepository (pedido em andamento)', () => {
       key: '55',
       value: call.value,
     });
-    expect(store.has(`${LOCK_PREFIX}:55`)).toBe(false);
+    await expect(fake.exists({ prefix: LOCK_PREFIX, key: '55' })).resolves.toBe(false);
   });
 
   it('quem desiste de esperar não roda o trabalho nem apaga o lock do outro dono', async () => {
     vi.useFakeTimers();
     try {
-      const { repository, cache, store } = setupStore();
-      await cache.setIfAbsent({ prefix: LOCK_PREFIX, key: '5586999991234', value: 'dono' });
+      const { repository, cache, fake } = setupStore();
+      await fake.setIfAbsent({ prefix: LOCK_PREFIX, key: '5586999991234', value: 'dono' });
       const work = vi.fn(async () => 'ok');
 
       const pending = repository.withPhoneLock('5586999991234', work);
@@ -242,7 +238,7 @@ describe('ConversationRepository (pedido em andamento)', () => {
 
       await expect(pending).resolves.toEqual({ ran: false });
       expect(work).not.toHaveBeenCalled();
-      expect(store.get(`${LOCK_PREFIX}:5586999991234`)).toBe('dono');
+      await expect(fake.get({ prefix: LOCK_PREFIX, key: '5586999991234' })).resolves.toBe('dono');
       expect(cache.deleteIfEquals).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
@@ -252,12 +248,12 @@ describe('ConversationRepository (pedido em andamento)', () => {
   it('withPhoneLock roda quando o dono libera o lock durante a espera', async () => {
     vi.useFakeTimers();
     try {
-      const { repository, cache, store } = setupStore();
-      await cache.setIfAbsent({ prefix: LOCK_PREFIX, key: '5586999991234', value: 'dono' });
+      const { repository, fake } = setupStore();
+      await fake.setIfAbsent({ prefix: LOCK_PREFIX, key: '5586999991234', value: 'dono' });
 
       const pending = repository.withPhoneLock('5586999991234', async () => 'ok');
       await vi.advanceTimersByTimeAsync(1_000);
-      store.delete(`${LOCK_PREFIX}:5586999991234`);
+      await fake.delete({ prefix: LOCK_PREFIX, key: '5586999991234' });
       await vi.advanceTimersByTimeAsync(250);
 
       await expect(pending).resolves.toEqual({ ran: true, value: 'ok' });
@@ -494,5 +490,202 @@ describe('ConversationRepository (estado e agenda)', () => {
       expect.objectContaining({ prefix: LOCK_PREFIX, key: phone, ttl: 120 }),
     );
     expect(cache.deleteIfEquals).toHaveBeenCalledOnce();
+  });
+});
+
+describe('ConversationRepository (expiração com relógio controlado)', () => {
+  const phone = '5586999991234';
+  const state = (cycleId: string) => ({
+    step: 'askName' as const,
+    customer: {},
+    cycleId,
+  });
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function build() {
+    const cache = createFakeCache();
+    const logger = { setContext: vi.fn(), error: vi.fn(), warn: vi.fn(), info: vi.fn() };
+    const repository = new ConversationRepository(
+      cache as unknown as RedisService,
+      logger as unknown as PinoLogger,
+    );
+    return { repository, cache };
+  }
+
+  const deferred = () => {
+    let release: () => void = () => undefined;
+    const promise = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    return { promise, release };
+  };
+
+  it('pedido some depois de 900 s e o próximo turno começa ciclo novo', async () => {
+    const { repository, cache } = build();
+    await repository.saveOrder(phone, state('ciclo-1'));
+
+    await cache.advance(899_000);
+    await expect(repository.loadOrder(phone)).resolves.toMatchObject({ cycleId: 'ciclo-1' });
+
+    await cache.advance(1_000);
+    await expect(repository.loadOrder(phone)).resolves.toBeNull();
+
+    await repository.saveOrder(phone, state('ciclo-2'));
+    await expect(repository.loadOrder(phone)).resolves.toMatchObject({ cycleId: 'ciclo-2' });
+    expect(await cache.ttl({ prefix: ORDER_PREFIX, key: phone })).toBe(900);
+  });
+
+  it('saveOrderKeepingTtl não renova o prazo e não recria o pedido expirado', async () => {
+    const { repository, cache } = build();
+    await repository.saveOrder(phone, state('ciclo-1'));
+
+    await cache.advance(600_000);
+    await repository.saveOrderKeepingTtl(phone, state('ciclo-1b'));
+    expect(await cache.ttl({ prefix: ORDER_PREFIX, key: phone })).toBe(300);
+    await expect(repository.loadOrder(phone)).resolves.toMatchObject({ cycleId: 'ciclo-1b' });
+
+    await cache.advance(300_000);
+    await repository.saveOrderKeepingTtl(phone, state('ciclo-1c'));
+    await expect(repository.loadOrder(phone)).resolves.toBeNull();
+  });
+
+  it('lock expira em 120 s e o dono antigo não apaga o lock do novo dono', async () => {
+    const { repository, cache } = build();
+    const slow = deferred();
+    const newer = deferred();
+
+    const oldRun = repository.tryPhoneLock(phone, async () => {
+      await slow.promise;
+      return 'antigo';
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(repository.tryPhoneLock(phone, async () => 'bloqueado')).resolves.toEqual({
+      ran: false,
+    });
+
+    await cache.advance(120_000);
+    const newRun = repository.tryPhoneLock(phone, async () => {
+      await newer.promise;
+      return 'novo';
+    });
+    await vi.advanceTimersByTimeAsync(0);
+
+    slow.release();
+    await expect(oldRun).resolves.toEqual({ ran: true, value: 'antigo' });
+    await expect(cache.exists({ prefix: LOCK_PREFIX, key: phone })).resolves.toBe(true);
+    await expect(repository.tryPhoneLock(phone, async () => 'bloqueado')).resolves.toEqual({
+      ran: false,
+    });
+
+    newer.release();
+    await expect(newRun).resolves.toEqual({ ran: true, value: 'novo' });
+    await expect(cache.exists({ prefix: LOCK_PREFIX, key: phone })).resolves.toBe(false);
+  });
+
+  it('withPhoneLock passa a rodar quando o lock do turno travado expira', async () => {
+    const { repository, cache } = build();
+    await cache.setIfAbsent({ prefix: LOCK_PREFIX, key: phone, value: 'travado', ttl: 120 });
+    const work = vi.fn(async () => 'ok');
+
+    const pending = repository.withPhoneLock(phone, work);
+    await vi.advanceTimersByTimeAsync(119_000);
+    expect(work).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1_250);
+
+    await expect(pending).resolves.toEqual({ ran: true, value: 'ok' });
+  });
+
+  it('dedup expira em 24 h e a mesma mensagem volta a ser processada', async () => {
+    const { repository, cache } = build();
+    await expect(repository.claimMessage('wamid.1')).resolves.toBe(true);
+    await expect(repository.claimMessage('wamid.1')).resolves.toBe(false);
+
+    await cache.advance(86_399_000);
+    await expect(repository.claimMessage('wamid.1')).resolves.toBe(false);
+
+    await cache.advance(1_000);
+    await expect(repository.claimMessage('wamid.1')).resolves.toBe(true);
+  });
+
+  it('janela de tentativas de CPF ainda vale 1 s antes de vencer e bloqueia no terceiro erro', async () => {
+    const { repository, cache } = build();
+    await expect(repository.registerCpfMismatch(phone)).resolves.toBe(1);
+    await expect(repository.registerCpfMismatch(phone)).resolves.toBe(2);
+
+    await cache.advance(3_599_000);
+    await expect(repository.registerCpfMismatch(phone)).resolves.toBe(3);
+    await expect(repository.isBlocked(phone)).resolves.toBe(true);
+  });
+
+  it('janela de tentativas de CPF vencida volta a contar do 1', async () => {
+    const { repository, cache } = build();
+    await repository.registerCpfMismatch(phone);
+    await repository.registerCpfMismatch(phone);
+
+    await cache.advance(3_600_000);
+
+    await expect(repository.registerCpfMismatch(phone)).resolves.toBe(1);
+    await expect(repository.isBlocked(phone)).resolves.toBe(false);
+  });
+
+  it('bloqueio por CPF expira em 1 h', async () => {
+    const { repository, cache } = build();
+    for (let i = 0; i < 3; i++) await repository.registerCpfMismatch(phone);
+    await expect(repository.isBlocked(phone)).resolves.toBe(true);
+
+    await cache.advance(3_599_000);
+    await expect(repository.isBlocked(phone)).resolves.toBe(true);
+
+    await cache.advance(1_000);
+    await expect(repository.isBlocked(phone)).resolves.toBe(false);
+  });
+
+  it('vínculo de identidade expira em 7 dias', async () => {
+    const { repository, cache } = build();
+    await repository.markVerified(phone, 77);
+
+    await cache.advance(604_799_000);
+    await expect(repository.verifiedCustomer(phone)).resolves.toBe(77);
+
+    await cache.advance(1_000);
+    await expect(repository.verifiedCustomer(phone)).resolves.toBeNull();
+  });
+
+  it('aviso de emergência volta a valer depois de 10 min', async () => {
+    const { repository, cache } = build();
+    await expect(repository.claimEmergencyNotice(phone)).resolves.toBe(true);
+    await expect(repository.claimEmergencyNotice(phone)).resolves.toBe(false);
+
+    await cache.advance(600_000);
+
+    await expect(repository.claimEmergencyNotice(phone)).resolves.toBe(true);
+  });
+
+  it('contador de mensagens não entendidas recomeça depois de 900 s', async () => {
+    const { repository, cache } = build();
+    await repository.registerMisunderstood(phone);
+    await expect(repository.registerMisunderstood(phone)).resolves.toBe(2);
+
+    await cache.advance(900_000);
+
+    await expect(repository.registerMisunderstood(phone)).resolves.toBe(1);
+  });
+
+  it('aviso de venda expira em 24 h', async () => {
+    const { repository, cache } = build();
+    await repository.saveSaleNotice(phone, { saleId: 5, replies: [] });
+
+    await cache.advance(86_399_000);
+    await expect(repository.loadSaleNotice(phone)).resolves.toMatchObject({ saleId: 5 });
+
+    await cache.advance(1_000);
+    await expect(repository.loadSaleNotice(phone)).resolves.toBeNull();
   });
 });

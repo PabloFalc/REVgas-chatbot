@@ -5,6 +5,7 @@ import { ChatwootModule } from 'src/integrations/chatwoot/chatwoot.module';
 import { MetricsModule } from 'src/modules/metrics/metrics.module';
 import { parseServiceHours } from 'src/utils/service-hours';
 import { DeskGateway } from './desk.gateway';
+import { DeskMirrorService } from './desk-mirror.service';
 import { HandoffRepository } from './handoff.repository';
 import { HANDOFF_CLOCK, HandoffService, SERVICE_HOURS } from './handoff.service';
 import { QueueSnapshotScheduler } from './queue-snapshot.scheduler';
@@ -15,6 +16,7 @@ import { QueueSnapshotScheduler } from './queue-snapshot.scheduler';
     HandoffService,
     HandoffRepository,
     DeskGateway,
+    DeskMirrorService,
     QueueSnapshotScheduler,
     { provide: HANDOFF_CLOCK, useValue: { now: () => new Date() } },
     { provide: SERVICE_HOURS, useFactory: () => parseServiceHours(env.SERVICE_HOURS ?? '') },

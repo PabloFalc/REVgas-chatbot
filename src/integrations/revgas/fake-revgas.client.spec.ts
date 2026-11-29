@@ -33,6 +33,22 @@ describe('FakeRevgasClient', () => {
     expect(client.ownsSale(10)).toBe(false);
   });
 
+  it('withoutTimestamps chega até o SalesFake', async () => {
+    const client = new FakeRevgasClient({ withoutTimestamps: true });
+    const sale = await client.sales.create({
+      location: 'Rua Exemplo',
+      number: '10',
+      neighborhood: 'Centro',
+      city: 'Teresina',
+      state_federation: 'PI',
+      option: 'NORMAL',
+      products: [{ product_id: FAKE_PRODUCTS[0].id, quantity: 1, value: 100 }],
+      payments: [{ payment_type: 'PIX', value: 100 }],
+    });
+    expect(sale).not.toHaveProperty('created_at');
+    expect(sale).not.toHaveProperty('date');
+  });
+
   it('venda usa o nome do cliente semeado', async () => {
     const client = new FakeRevgasClient();
     const sale = await client.sales.create({
