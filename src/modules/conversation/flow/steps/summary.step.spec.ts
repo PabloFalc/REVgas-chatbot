@@ -899,11 +899,61 @@ describe('saleFailed', () => {
       saleId: 4521,
     });
     expect(saleAttemptStatus).toHaveBeenCalledOnce();
-    expect(tools.calls.map(c => c.name)).toEqual(['findRecentSale', 'checkpoint', 'createSale']);
-    expect(tools.calls[1].args[0]).toMatchObject({
+    expect(tools.calls.map(c => c.name)).toEqual([
+      'findRecentSale',
+      'quote',
+      'checkpoint',
+      'createSale',
+    ]);
+    expect(tools.calls[2].args[0]).toMatchObject({
       step: 'creatingSale',
       saleAttemptAt: state.saleAttemptAt,
     });
+  });
+
+  it('tentar de novo com preço mudado mostra o novo resumo sem criar venda', async () => {
+    const changed = { unitPrice: 120, total: 120 };
+    const tools = createFakeTools({
+      saleAttemptStatus: async () => 'failed',
+      quote: async () => changed,
+    });
+    const result = await handlers.saleFailed?.(state, pick('retry:sale'), tools);
+    expect(callNames(tools.calls)).toEqual(['findRecentSale']);
+    expect(result?.saleId).toBeUndefined();
+    expect(result?.state).toMatchObject({ step: 'summary', quote: changed, revision: 2 });
+    expect(result?.replies[0]).toEqual(text(msg.priceChanged));
+    const reply = result?.replies[1];
+    if (reply?.type !== 'buttons') throw new Error('expected buttons');
+    expect(reply.body).toBe(msg.summary({ ...base, quote: changed }));
+    expect(reply.buttons.map(b => b.id)).toEqual([
+      'summary:confirm:2',
+      'summary:fix',
+      'summary:cancel',
+    ]);
+  });
+
+  it('tentar de novo com mesmo preço envia a venda', async () => {
+    const tools = createFakeTools({
+      saleAttemptStatus: async () => 'failed',
+      quote: async () => ({ unitPrice: 110, total: 110 }),
+    });
+    const result = await handlers.saleFailed?.(state, pick('retry:sale'), tools);
+    expect(result?.saleId).toBe(4521);
+    expect(callNames(tools.calls)).toEqual(['findRecentSale', 'checkpoint', 'createSale']);
+    expect(tools.calls[2].args[0]).toEqual(order);
+  });
+
+  it('tentar de novo sem preço para o pagamento volta ao pagamento sem criar venda', async () => {
+    const tools = createFakeTools({
+      saleAttemptStatus: async () => 'failed',
+      quote: async () => null,
+    });
+    const result = await handlers.saleFailed?.(state, pick('retry:sale'), tools);
+    expect(callNames(tools.calls)).not.toContain('checkpoint');
+    expect(callNames(tools.calls)).not.toContain('createSale');
+    expect(result?.state?.step).toBe('choosePayment');
+    expect(result?.state?.payment).toBeUndefined();
+    expect(result?.replies[0]).toEqual(text(msg.noPriceForPayment));
   });
 
   it('tentar de novo com tentativa incerta chama atendente sem consultar venda nem criar', async () => {

@@ -320,7 +320,7 @@ const handleSaleFailed: HandleFn = async (state, input, tools) => {
       replies: [saleCreated(existing, order.total, tools)],
       saleId: existing,
     };
-  return submitSale(state, tools);
+  return confirmWithFreshQuote(state, tools);
 };
 
 export const asks: Partial<Record<Step, AskFn>> = {
