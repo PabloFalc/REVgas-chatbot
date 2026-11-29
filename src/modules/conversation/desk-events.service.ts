@@ -49,9 +49,12 @@ export class DeskEventsService {
       return;
     }
     if (event.kind === 'conversationResolved') {
-      await this.underLock(phone, event.kind, () =>
-        this.handoff.endFromDesk(phone, event.conversationId),
-      );
+      await this.underLock(phone, event.kind, async () => {
+        const ended = await this.handoff.endFromDesk(phone, event.conversationId);
+        if (!ended) return;
+        await this.conversations.clearOrder(phone);
+        await this.conversations.cancelReminder(phone);
+      });
       return;
     }
     if (!(await this.handoff.claimDeskMessage(event.messageId))) {

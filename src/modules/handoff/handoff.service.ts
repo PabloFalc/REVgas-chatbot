@@ -276,9 +276,18 @@ export class HandoffService {
     return { accepted: true, becameActive: true };
   }
 
-  async endFromDesk(phone: string, conversationId: number): Promise<void> {
+  async registerQueueReply(phone: string): Promise<number> {
+    const state = await this.activeState(phone);
+    if (state?.status !== 'queued') return 1;
+    const queueReplies = (state.queueReplies ?? 0) + 1;
+    await this.repo.saveState(phone, { ...state, queueReplies });
+    return queueReplies;
+  }
+
+  async endFromDesk(phone: string, conversationId: number): Promise<boolean> {
     const state = await this.repo.getState(phone);
-    if (state?.conversationId === conversationId) {
+    const matched = state?.conversationId === conversationId;
+    if (state && matched) {
       if (state.status === 'active') {
         const resolvedAt = this.clock.now();
         const assumedAt = Date.parse(state.assumedAt ?? state.since);
@@ -294,6 +303,7 @@ export class HandoffService {
     }
     const thread = await this.repo.getThread(phone);
     if (thread?.conversationId === conversationId) await this.repo.clearThread(phone);
+    return matched;
   }
 
   async queueStats(): Promise<{ size: number; oldestAgeMs: number | null }> {

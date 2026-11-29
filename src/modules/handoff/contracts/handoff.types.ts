@@ -91,6 +91,7 @@ export interface HandoffState {
   lastAgentAt?: string;
   resolvedAt?: string;
   expiredAt?: string;
+  queueReplies?: number;
 }
 
 export interface DeskThread {

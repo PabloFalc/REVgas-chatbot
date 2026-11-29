@@ -5,6 +5,7 @@ import type {
 import type { PaymentOption, Product } from 'src/modules/catalog/contracts/catalog.types';
 import type { CommercialField } from 'src/modules/metrics/contracts/metrics.types';
 import { removeCpfMentions, removeLongDigitRuns } from 'src/utils/cpf';
+import { matchOption } from 'src/utils/option-match';
 import { normalizeText } from 'src/utils/text';
 import type { Reply } from '../contracts/conversation.types';
 import { isCapabilitiesQuestion } from './capabilities';
@@ -15,7 +16,7 @@ import {
   type Step,
   type StepResult,
 } from './flow.types';
-import { offer } from './handoff';
+import { offer, STEP_LABELS } from './handoff';
 import { cleanItem, matchProducts, routeIntent } from './intent';
 import { msg } from './messages';
 import { nextStep } from './next-step';
@@ -23,6 +24,7 @@ import { isQuestionInvite } from './question-invite';
 import { repeatQuestion } from './repeat-question';
 import { text } from './replies';
 import { asks } from './steps/registry';
+import { mentionsOwnAddress } from './typed-answers';
 
 export const MIN_CONFIDENCE = 0.6;
 
@@ -183,16 +185,25 @@ async function loadCatalog(state: OrderState, tools: FlowTools): Promise<Catalog
   return { products, payments };
 }
 
-function contextOf(catalog: Catalog): InterpretContext {
-  return {
+function contextOf(catalog: Catalog, state?: OrderState): InterpretContext {
+  const context: InterpretContext = {
     products: catalog.products.map(product => product.name),
     payments: catalog.payments.map(({ type, label }) => ({ type, label })),
   };
+  if (!state) return context;
+  context.step = STEP_LABELS[state.step];
+  const order: NonNullable<InterpretContext['order']> = {};
+  if (state.product) order.product = state.product.name;
+  if (state.quantity !== undefined) order.quantity = state.quantity;
+  if (state.payment) order.payment = state.payment.label;
+  if (Object.keys(order).length > 0) context.order = order;
+  return context;
 }
 
 export interface Seed {
   fields: Partial<OrderState>;
   replies: Reply[];
+  selfAddress?: true;
 }
 
 export type FirstMessage = { kind: 'routed'; result: StepResult } | { kind: 'seed'; seed: Seed };
@@ -226,6 +237,20 @@ export function seedFromInterpretation(result: Interpretation, catalog: Catalog)
   return { fields, replies: notedReplies(result, catalog, applied.notes) };
 }
 
+function withOwnAddress(seed: Seed, raw: string): Seed {
+  return mentionsOwnAddress(raw) ? { ...seed, selfAddress: true } : seed;
+}
+
+function seedFromLocalMatch(raw: string, products: Product[]): Seed | null {
+  const options = products.map(product => ({ id: String(product.id), labels: [product.name] }));
+  const found = matchOption(raw, options);
+  if (found.kind === 'ambiguous') return EMPTY_SEED;
+  if (found.kind !== 'match') return null;
+  const product = products.find(item => String(item.id) === found.id);
+  if (!product) return null;
+  return { fields: { product }, replies: [text(msg.noted([product.name]))] };
+}
+
 export async function readFirstMessage(raw: string, tools: FlowTools): Promise<FirstMessage> {
   if (isGreetingOnly(raw) || !shouldInterpret(raw)) return { kind: 'seed', seed: EMPTY_SEED };
   const fixed = fixedQuestion(raw);
@@ -237,11 +262,13 @@ export async function readFirstMessage(raw: string, tools: FlowTools): Promise<F
     products: await tools.listProducts({}),
     payments: await tools.listPaymentOptions(),
   };
+  const local = seedFromLocalMatch(raw, catalog.products);
+  if (local) return { kind: 'seed', seed: withOwnAddress(local, raw) };
   const result = await tools.interpret(raw, contextOf(catalog));
   if (!result || result.confidence < MIN_CONFIDENCE) return { kind: 'seed', seed: EMPTY_SEED };
   const routed = await routeIntent(null, result, raw, tools);
   if (routed) return { kind: 'routed', result: routed };
-  return { kind: 'seed', seed: seedFromInterpretation(result, catalog) };
+  return { kind: 'seed', seed: withOwnAddress(seedFromInterpretation(result, catalog), raw) };
 }
 
 export async function keepOfferedProduct(state: OrderState, tools: FlowTools): Promise<OrderState> {
@@ -271,6 +298,7 @@ export async function keepOfferedProduct(state: OrderState, tools: FlowTools): P
 
 export interface FreeTextOptions {
   whenNothingApplied?: () => Promise<StepResult>;
+  whenNotUnderstood?: () => Promise<StepResult>;
   fallback?: string | Reply;
 }
 
@@ -282,12 +310,22 @@ async function misunderstood(
   state: OrderState,
   tools: FlowTools,
   fallback?: string | Reply,
+  whenNotUnderstood?: () => Promise<StepResult>,
 ): Promise<StepResult> {
+  if (whenNotUnderstood) return whenNotUnderstood();
+  tools.track({ name: 'not_understood', step: state.step });
   const count = await tools.registerMisunderstood();
   if (count < STUCK_AFTER && fallback !== undefined) {
     return { state, replies: [replyOf(fallback)], misunderstood: true };
   }
-  const first = count >= STUCK_AFTER ? offer(msg.stuck) : text(msg.notUnderstood);
+  const first = count >= STUCK_AFTER ? offer(msg.stuck) : text(msg.notUnderstoodAt(state.step));
+  const result = await repeatQuestion(state, tools, first);
+  return { ...result, misunderstood: true };
+}
+
+export async function reaskAmbiguous(state: OrderState, tools: FlowTools): Promise<StepResult> {
+  const count = await tools.registerMisunderstood();
+  const first = count >= STUCK_AFTER ? offer(msg.stuck) : text(msg.ambiguousChoice);
   const result = await repeatQuestion(state, tools, first);
   return { ...result, misunderstood: true };
 }
@@ -304,18 +342,18 @@ export async function freeText(
   tools: FlowTools,
   options: FreeTextOptions = {},
 ): Promise<StepResult> {
-  const { whenNothingApplied, fallback } = options;
+  const { whenNothingApplied, whenNotUnderstood, fallback } = options;
   const spoken = spokenText(state, raw);
   const fixed = fixedQuestion(spoken);
   if (fixed) {
     const answered = await routeIntent(state, fixed, spoken, tools);
     if (answered) return answered;
   }
-  if (state.step === 'confirmCpf') return misunderstood(state, tools, fallback);
+  if (state.step === 'confirmCpf') return misunderstood(state, tools, fallback, whenNotUnderstood);
   const catalog = await loadCatalog(state, tools);
-  const interpreted = await tools.interpret(spoken, contextOf(catalog));
+  const interpreted = await tools.interpret(spoken, contextOf(catalog, state));
   if (!interpreted || interpreted.confidence < MIN_CONFIDENCE) {
-    return misunderstood(state, tools, fallback);
+    return misunderstood(state, tools, fallback, whenNotUnderstood);
   }
   const result = readingFor(state, interpreted);
 
@@ -324,7 +362,7 @@ export async function freeText(
   if (routed) return routed;
 
   const applied = result.intent === 'order' ? applyInterpretation(state, result, catalog) : null;
-  if (!applied) return misunderstood(state, tools, fallback);
+  if (!applied) return misunderstood(state, tools, fallback, whenNotUnderstood);
 
   const revised = state.revision !== undefined && applied.changedFields.length > 0;
   const toNext: OrderState = revised

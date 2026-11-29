@@ -142,6 +142,30 @@ describe('AssistantService', () => {
     expect(system).toContain('não quero tirar minhas dúvidas');
   });
 
+  it('manda a etapa e o resumo do pedido no prompt, e nada além disso', async () => {
+    llm.queueObject({ intent: 'other', confidence: 0.5 });
+
+    await service.interpret('esse não', {
+      ...context,
+      step: 'Escolha do endereço',
+      order: { product: 'Botijão P13', quantity: 2, payment: 'Pix' },
+    });
+
+    const system = llm.calls[0]?.messages.find(message => message.role === 'system')?.content ?? '';
+    expect(system).toContain('Etapa atual da conversa: Escolha do endereço.');
+    expect(system).toContain('Produto do pedido: Botijão P13.');
+    expect(system).toContain('Quantidade: 2.');
+    expect(system).toContain('Pagamento: Pix.');
+    expect(system).toContain('recusa a opção que ela oferece');
+  });
+
+  it('sem etapa o prompt não ganha bloco de contexto', async () => {
+    llm.queueObject({ intent: 'other', confidence: 0.5 });
+    await service.interpret('oi', context);
+    const system = llm.calls[0]?.messages.find(message => message.role === 'system')?.content ?? '';
+    expect(system).not.toContain('Contexto do pedido em andamento');
+  });
+
   it('devolve unknownProduct só quando não vazio', async () => {
     llm.queueObject({ ...base, intent: 'order', unknownProduct: 'carvão' });
     expect(await service.interpret('quero carvão', context)).toEqual({

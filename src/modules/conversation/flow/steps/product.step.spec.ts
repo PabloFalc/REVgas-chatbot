@@ -296,3 +296,88 @@ describe('pickProduct', () => {
     expect(rowIds(result)).toEqual(['product:1', 'product:2']);
   });
 });
+
+describe('produto e quantidade digitados, sem IA', () => {
+  const chosen: OrderState = { ...base, productOptions: products };
+  const interprets = (tools: ReturnType<typeof createFakeTools>) =>
+    tools.calls.filter(call => call.name === 'interpret');
+
+  it.each([
+    ['13kg', 1],
+    ['p13', 1],
+    ['45', 2],
+    ['botijão p45', 2],
+    ['água', 3],
+    ['2', 2],
+    ['o terceiro', 3],
+  ])('"%s" escolhe o produto %i sem chamar o LLM', async (raw, id) => {
+    const tools = createFakeTools();
+    const result = await handlers.chooseProduct?.(chosen, say(raw), tools);
+    expect(result?.state?.product?.id).toBe(id);
+    expect(interprets(tools)).toEqual([]);
+  });
+
+  it.each(['quero gás', 'gás', 'botijão'])(
+    '"%s" com vários produtos não escolhe e mostra a lista de novo',
+    async raw => {
+      const tools = createFakeTools();
+      const result = await handlers.chooseProduct?.(chosen, say(raw), tools);
+      expect(result?.state?.product).toBeUndefined();
+      expect(result?.state?.step).toBe('chooseProduct');
+      expect(result?.replies[0]).toEqual(text(msg.ambiguousChoice));
+      expect(result?.replies[1].type).toBe('list');
+      expect(interprets(tools)).toEqual([]);
+    },
+  );
+
+  it('texto que cita dois produtos vai ao LLM', async () => {
+    const tools = createFakeTools();
+    await handlers.chooseProduct?.(chosen, say('quero 2 p13 e uma água'), tools);
+    expect(interprets(tools)).toHaveLength(1);
+  });
+
+  it('pickProduct escolhe entre os candidatos por texto', async () => {
+    const state: OrderState = {
+      ...base,
+      step: 'pickProduct',
+      productCandidates: [products[0], products[1]],
+    };
+    const tools = createFakeTools();
+    const result = await handlers.pickProduct?.(state, say('o p45'), tools);
+    expect(result?.state?.product?.id).toBe(2);
+    expect(interprets(tools)).toEqual([]);
+  });
+
+  describe('quantidade', () => {
+    const asking: OrderState = { ...base, step: 'chooseQuantity', product: products[0] };
+
+    it.each([
+      ['dois', 2],
+      ['3', 3],
+      ['quero 4', 4],
+      ['uma', 1],
+      ['2 botijões', 2],
+    ])('"%s" vira quantidade %i sem LLM', async (raw, quantity) => {
+      const tools = createFakeTools();
+      const result = await handlers.chooseQuantity?.(asking, say(raw), tools);
+      expect(result?.state?.quantity).toBe(quantity);
+      expect(interprets(tools)).toEqual([]);
+    });
+
+    it('"outra quantidade" pede o número', async () => {
+      const tools = createFakeTools();
+      const result = await handlers.chooseQuantity?.(asking, say('outra quantidade'), tools);
+      expect(result?.state?.step).toBe('askQuantity');
+      expect(interprets(tools)).toEqual([]);
+    });
+
+    it('"três" no pedido da quantidade vale 3', async () => {
+      const result = await handlers.askQuantity?.(
+        { ...asking, step: 'askQuantity' },
+        say('três'),
+        createFakeTools(),
+      );
+      expect(result?.state?.quantity).toBe(3);
+    });
+  });
+});

@@ -171,7 +171,7 @@ describe('askName', () => {
     const result = await handlers.askName?.(state, say('quero gás no pix'), tools);
     expect(result?.state).toMatchObject({ step: 'askName' });
     expect(result?.state?.customer.name).toBeUndefined();
-    expect(result?.replies).toEqual([text(msg.notUnderstood), text(msg.askName)]);
+    expect(result?.replies).toEqual([text(msg.notUnderstoodAt('askName')), text(msg.askName)]);
   });
 
   it('IA com pouca confiança não vira o nome', async () => {
@@ -238,7 +238,7 @@ describe('askName', () => {
   it('nome com dígito vai para a IA e, sem resposta, repete a pergunta', async () => {
     const result = await handlers.askName?.(state, say('123 456'), createFakeTools());
     expect(result?.state).toMatchObject({ step: 'askName' });
-    expect(result?.replies).toEqual([text(msg.notUnderstood), text(msg.askName)]);
+    expect(result?.replies).toEqual([text(msg.notUnderstoodAt('askName')), text(msg.askName)]);
   });
 
   describe('leitura do nome pela IA', () => {

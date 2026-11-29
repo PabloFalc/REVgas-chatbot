@@ -1,4 +1,7 @@
-import type { Interpretation } from 'src/modules/assistant/contracts/assistant.types';
+import type {
+  Interpretation,
+  InterpretContext,
+} from 'src/modules/assistant/contracts/assistant.types';
 import { describe, expect, it, vi } from 'vitest';
 import { type FlowInput, type FlowTools, MAX_QUANTITY, type OrderState } from './flow.types';
 import {
@@ -8,6 +11,7 @@ import {
   isGreetingOnly,
   keepOfferedProduct,
   looksLikeOrder,
+  readFirstMessage,
   seedFromInterpretation,
   shouldInterpret,
 } from './free-text';
@@ -346,10 +350,42 @@ describe('freeText', () => {
   it('IA indisponível repete a pergunta e conta o "não entendi"', async () => {
     const fake = tools(null);
     const out = await freeText(paying, 'blá', fake);
-    expect(out.replies).toEqual([text(msg.notUnderstood), paymentButtons]);
+    expect(out.replies).toEqual([text(msg.notUnderstoodAt('choosePayment')), paymentButtons]);
     expect(out.state).toMatchObject({ step: 'choosePayment', quantity: 1 });
     expect(out.misunderstood).toBe(true);
     expect(called(fake, 'registerMisunderstood')).toBe(1);
+  });
+
+  it('falha de entendimento grava not_understood com a etapa', async () => {
+    const fake = tools(null);
+    await freeText(paying, 'blá', fake);
+    expect(fake.calls).toContainEqual({
+      name: 'track',
+      args: [{ name: 'not_understood', step: 'choosePayment' }],
+    });
+  });
+
+  it('a mensagem de não entendi é específica da etapa', () => {
+    expect(msg.notUnderstoodAt('choosePayment')).toContain('Toque');
+    expect(msg.notUnderstoodAt('confirmAddress')).toContain('sim');
+    expect(msg.notUnderstoodAt('askName')).not.toBe(msg.notUnderstoodAt('choosePayment'));
+  });
+
+  it('manda ao LLM a etapa e um resumo do pedido, sem dados pessoais', async () => {
+    const fake = tools(null);
+    const spy = vi.spyOn(fake, 'interpret');
+    const withPayment: OrderState = {
+      ...paying,
+      payment: pix,
+      customer: { id: 1, name: 'Maria da Silva', cpf: '12345678909', tagId: null },
+    };
+    await freeText(withPayment, 'blá', fake);
+    const context = spy.mock.calls[0][1] as InterpretContext;
+    expect(context.step).toBe('Forma de pagamento');
+    expect(context.order).toEqual({ product: 'Botijão P13', quantity: 1, payment: 'Pix' });
+    expect(JSON.stringify(context)).not.toContain('Maria');
+    expect(JSON.stringify(context)).not.toContain('12345678909');
+    expect(JSON.stringify(context)).not.toContain('Rua das Flores');
   });
 
   it('usa fallback quando provedor de IA falha', async () => {
@@ -367,14 +403,14 @@ describe('freeText', () => {
     expect(out.state).toMatchObject(summary);
     expect(out.saleId).toBeUndefined();
     expect(out.misunderstood).toBe(true);
-    expect(out.replies[0]).toEqual(text(msg.notUnderstood));
+    expect(out.replies[0]).toEqual(text(msg.notUnderstoodAt('summary')));
     expect(called(fake, 'createSale')).toBe(0);
     expect(called(fake, 'quote')).toBe(0);
   });
 
   it('confiança baixa repete a pergunta', async () => {
     const out = await freeText(paying, 'blá', tools(result({ confidence: 0.5, quantity: 5 })));
-    expect(out.replies).toEqual([text(msg.notUnderstood), paymentButtons]);
+    expect(out.replies).toEqual([text(msg.notUnderstoodAt('choosePayment')), paymentButtons]);
     expect(out.state?.quantity).toBe(1);
     expect(out.misunderstood).toBe(true);
   });
@@ -388,14 +424,14 @@ describe('freeText', () => {
 
   it('pedido sem nada aplicável conta como "não entendi"', async () => {
     const out = await freeText(paying, 'quero', tools(result({ products: ['Lenha'] })));
-    expect(out.replies).toEqual([text(msg.notUnderstood), paymentButtons]);
+    expect(out.replies).toEqual([text(msg.notUnderstoodAt('choosePayment')), paymentButtons]);
     expect(out.misunderstood).toBe(true);
   });
 
   it('"outro" não altera o pedido e conta como "não entendi"', async () => {
     const out = await freeText(paying, 'hmm 5', tools(result({ intent: 'other', quantity: 5 })));
     expect(out.state?.quantity).toBe(1);
-    expect(out.replies).toEqual([text(msg.notUnderstood), paymentButtons]);
+    expect(out.replies).toEqual([text(msg.notUnderstoodAt('choosePayment')), paymentButtons]);
     expect(out.misunderstood).toBe(true);
   });
 
@@ -511,6 +547,8 @@ describe('freeText', () => {
     const spy = vi.spyOn(fake, 'interpret');
     await freeText({ ...paying, step: 'summary' }, 'x', fake);
     expect(spy).toHaveBeenCalledWith('x', {
+      step: 'Resumo do pedido',
+      order: { product: 'Botijão P13', quantity: 1 },
       products: ['Botijão P13', 'Botijão P45', 'Água mineral 20L'],
       payments: [
         { type: 'PIX', label: 'Pix' },
@@ -526,6 +564,8 @@ describe('freeText', () => {
     const spy = vi.spyOn(fake, 'interpret');
     await freeText({ ...paying, productOptions: [p45], paymentOptions: [pix] }, 'x', fake);
     expect(spy).toHaveBeenCalledWith('x', {
+      step: 'Forma de pagamento',
+      order: { product: 'Botijão P13', quantity: 1 },
       products: ['Botijão P45'],
       payments: [{ type: 'PIX', label: 'Pix' }],
     });
@@ -586,5 +626,48 @@ describe('keepOfferedProduct', () => {
     const out = await keepOfferedProduct(base, fake);
     expect(out).toBe(base);
     expect(fake.calls).toEqual([]);
+  });
+});
+
+describe('readFirstMessage determinístico', () => {
+  const seedOf = async (raw: string, fake = createFakeTools()) => {
+    const out = await readFirstMessage(raw, fake);
+    if (out.kind !== 'seed') throw new Error('expected seed');
+    return { seed: out.seed, fake };
+  };
+  const llmCalls = (fake: FakeTools) => fake.calls.filter(call => call.name === 'interpret');
+
+  it('"13kg" escolhe o produto sem chamar o LLM', async () => {
+    const { seed, fake } = await seedOf('13kg');
+    expect(seed.fields.product).toEqual(p13);
+    expect(llmCalls(fake)).toEqual([]);
+  });
+
+  it('"quero gás" com vários produtos não escolhe e não chama o LLM', async () => {
+    const { seed, fake } = await seedOf('quero gás');
+    expect(seed.fields).toEqual({});
+    expect(llmCalls(fake)).toEqual([]);
+  });
+
+  it('"botijão" e "gás" também não escolhem', async () => {
+    for (const raw of ['botijão', 'gás']) {
+      const { seed, fake } = await seedOf(raw);
+      expect(seed.fields).toEqual({});
+      expect(llmCalls(fake)).toEqual([]);
+    }
+  });
+
+  it('marca selfAddress quando cita o próprio endereço', async () => {
+    const fake = createFakeTools({
+      interpret: async () => ({ intent: 'order', products: ['Botijão P13'], confidence: 0.9 }),
+    });
+    const { seed } = await seedOf('quero um p13 para meu endereço', fake);
+    expect(seed.selfAddress).toBe(true);
+    expect(seed.fields.product).toEqual(p13);
+  });
+
+  it('texto ambíguo de verdade ainda vai ao LLM', async () => {
+    const { fake } = await seedOf('quero 2 p13 e entrega amanhã cedo');
+    expect(llmCalls(fake)).toHaveLength(1);
   });
 });

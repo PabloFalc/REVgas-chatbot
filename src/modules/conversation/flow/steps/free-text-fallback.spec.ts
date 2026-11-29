@@ -114,7 +114,6 @@ describe('fallback de texto livre nas etapas', () => {
     'confirmAddress',
     'chooseProduct',
     'pickProduct',
-    'chooseQuantity',
     'choosePayment',
     'askNeedsChange',
     'summary',
@@ -129,6 +128,12 @@ describe('fallback de texto livre nas etapas', () => {
     const { fake, out } = await run(step, 'quero 3 botijões');
     expect(fake.calls.some(call => call.name === 'createSale')).toBe(false);
     expect(out?.state?.step).toBe('summary');
+  });
+
+  it('chooseQuantity entende "quero 3 botijões" sem IA', async () => {
+    const { fake, out } = await run('chooseQuantity', 'quero 3 botijões');
+    expect(interpretCalls(fake)).toHaveLength(0);
+    expect(out?.state?.quantity).toBe(3);
   });
 
   it('chooseQuantity aceita número digitado sem IA', async () => {

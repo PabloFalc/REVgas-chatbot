@@ -9,6 +9,7 @@ import { readFirstMessage } from './free-text';
 import { globalCommand } from './global-commands';
 import { textOf } from './input';
 import { msg } from './messages';
+import { nextStep } from './next-step';
 import { text } from './replies';
 import { handlers, start } from './steps';
 
@@ -47,6 +48,12 @@ async function route(
   const seed = first?.seed ?? { fields: {}, replies: [] };
   const started = await start(input, tools, seed.fields);
   const [greeting, ...rest] = started.replies;
+  const only = started.state?.addresses?.length === 1 ? started.state.addresses[0] : null;
+  if (seed.selfAddress && started.state?.step === 'chooseAddress' && only) {
+    const advanced = await nextStep({ ...started.state, address: only }, tools);
+    const replies = greeting ? [greeting, ...seed.replies, ...advanced.replies] : advanced.replies;
+    return { ...advanced, replies };
+  }
   const replies = greeting ? [greeting, ...seed.replies, ...rest] : seed.replies;
   return { ...started, replies };
 }

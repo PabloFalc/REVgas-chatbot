@@ -827,7 +827,7 @@ describe('texto livre no meio do pedido', () => {
   it('"não entendi" conta e não zera', async () => {
     const tools = createFakeTools();
     const result = await runFlow(paying, say('blá blá'), tools);
-    expect(result.replies).toEqual([text(msg.notUnderstood), paymentButtons]);
+    expect(result.replies).toEqual([text(msg.notUnderstoodAt('choosePayment')), paymentButtons]);
     expect(names(tools)).toContain('registerMisunderstood');
     expect(names(tools)).not.toContain('resetMisunderstood');
   });
@@ -898,5 +898,85 @@ describe('identidade antes dos dados do cliente', () => {
 
     const right = await runFlow(order.state, say('123.456.789-09'), tools);
     expect(JSON.stringify(right.replies)).toContain('Maria');
+  });
+});
+
+describe('entendimento determinístico no fluxo completo', () => {
+  const home = {
+    street: 'Rua das Flores',
+    number: '120',
+    neighborhood: 'Centro',
+    city: 'Teresina',
+    state: 'PI',
+  };
+  const oneAddress = () =>
+    createFakeTools({
+      customerHistory: async () => ({ addresses: [home], productIds: [] }),
+      interpret: async () => ({
+        intent: 'order',
+        products: ['Botijão P13'],
+        quantity: 1,
+        confidence: 0.9,
+      }),
+    });
+  const interprets = (tools: FakeTools) => tools.calls.filter(call => call.name === 'interpret');
+
+  it('"quero um p13 para meu endereço" com um endereço salvo não pergunta o endereço', async () => {
+    const tools = oneAddress();
+    const chat = new Conversation(tools);
+    const result = await chat.send(say('quero um botijão p13 pra entregar no meu endereço'));
+    expect(chat.state?.address).toEqual(home);
+    expect(chat.step).not.toBe('chooseAddress');
+    expect(JSON.stringify(result.replies)).not.toContain(msg.chooseAddress);
+  });
+
+  it('"sim" na pergunta do endereço, com um endereço salvo, avança sem LLM', async () => {
+    const tools = createFakeTools({
+      customerHistory: async () => ({ addresses: [home], productIds: [] }),
+    });
+    const chat = new Conversation(tools);
+    await chat.send(say('oi'));
+    expect(chat.step).toBe('chooseAddress');
+    await chat.send(say('sim'));
+    expect(chat.state?.address).toEqual(home);
+    expect(interprets(tools)).toEqual([]);
+  });
+
+  it('"quero gás" com vários produtos não escolhe e mostra a lista, sem LLM', async () => {
+    const tools = createFakeTools();
+    const chat = new Conversation(tools);
+    const result = await chat.send(say('quero gás'));
+    expect(chat.state?.product).toBeUndefined();
+    expect(interprets(tools)).toEqual([]);
+    expect(result.replies.length).toBeGreaterThan(0);
+  });
+
+  it('"13kg" inequívoco escolhe o produto, sem LLM', async () => {
+    const tools = createFakeTools();
+    const chat = new Conversation(tools);
+    await chat.send(say('13kg'));
+    expect(chat.state?.product).toMatchObject({ name: 'Botijão P13' });
+    expect(interprets(tools)).toEqual([]);
+  });
+
+  it('"show valeu" depois do atendimento encerra com cordialidade, sem oferecer repetir', async () => {
+    const tools = createFakeTools();
+    const chat = new Conversation(tools);
+    const result = await chat.send(say('show valeu'));
+    expect(result).toEqual({ state: null, replies: [text(msg.farewell)] });
+    expect(JSON.stringify(result.replies)).not.toContain('Não entendi');
+    expect(tools.calls).not.toContainEqual(expect.objectContaining({ name: 'interpret' }));
+  });
+
+  it('"falei com o atendente e ele resolveu" não entra na fila', async () => {
+    const tools = createFakeTools();
+    await new Conversation(tools).send(say('falei com o atendente e ele resolveu'));
+    expect(tools.calls.map(call => call.name)).not.toContain('requestHandoff');
+  });
+
+  it('"quero falar com atendente" entra na fila', async () => {
+    const tools = createFakeTools();
+    await new Conversation(tools).send(say('quero falar com atendente'));
+    expect(tools.calls.map(call => call.name)).toContain('requestHandoff');
   });
 });

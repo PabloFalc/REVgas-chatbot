@@ -8,9 +8,11 @@ import {
   SaleUncertainError,
 } from 'src/modules/order/contracts/order.types';
 import { formatMoney } from 'src/utils/money';
+import { matchOption } from 'src/utils/option-match';
 import { customerSegmentOf } from '../customer-segment';
 import {
   type AskFn,
+  type FlowInput,
   type FlowTools,
   type HandleFn,
   type OrderState,
@@ -24,6 +26,7 @@ import { choiceOf, textOf } from '../input';
 import { msg } from '../messages';
 import { nextStep } from '../next-step';
 import { buttons, text } from '../replies';
+import { yesNo } from '../typed-answers';
 
 const STALE_ATTEMPT_MS = 60_000;
 
@@ -213,6 +216,20 @@ async function confirmWithFreshQuote(state: OrderState, tools: FlowTools): Promi
   return { ...result, replies: [text(msg.priceChanged), ...result.replies] };
 }
 
+const FIX_LABELS = ['corrigir', 'mudar', 'alterar', 'trocar', 'errado', 'editar', 'corrige'];
+const CONFIRM_LABELS = ['confirmar', 'confirma', 'confirmo', 'fechar pedido', 'finalizar'];
+
+function typedSummaryAnswer(raw: string): 'confirm' | 'fix' | null {
+  const answer = yesNo(raw);
+  if (answer === 'yes') return 'confirm';
+  if (answer === 'no') return 'fix';
+  const found = matchOption(raw, [
+    { id: 'confirm', labels: CONFIRM_LABELS, ordinal: false },
+    { id: 'fix', labels: FIX_LABELS, ordinal: false },
+  ]);
+  return found.kind === 'match' ? (found.id as 'confirm' | 'fix') : null;
+}
+
 const handleSummary: HandleFn = async (state, input, tools) => {
   const choice = choiceOf(input, 'summary');
   if (choice?.startsWith('confirm')) {
@@ -226,12 +243,19 @@ const handleSummary: HandleFn = async (state, input, tools) => {
   if (choice === 'fix') return chooseCorrection(state, tools);
   if (choice === 'cancel') return discardDraft(tools);
   const raw = textOf(input);
-  if (raw !== null) return freeText(state, raw, tools);
-  return summary(state, tools);
+  if (raw === null) return summary(state, tools);
+  const typed = typedSummaryAnswer(raw);
+  if (typed === 'confirm') return confirmWithFreshQuote(state, tools);
+  if (typed === 'fix') return chooseCorrection(state, tools);
+  return freeText(state, raw, tools);
 };
 
 function nextRevision(state: OrderState): number {
   return (state.revision ?? 1) + 1;
+}
+
+function correctionChoice(id: string): FlowInput['content'] {
+  return { type: 'choice', id: `fix:${id}`, title: id };
 }
 
 const handleChooseCorrection: HandleFn = async (state, input, tools) => {
@@ -249,8 +273,16 @@ const handleChooseCorrection: HandleFn = async (state, input, tools) => {
     return nextStep({ ...rest, revision: nextRevision(state) }, tools);
   }
   const raw = textOf(input);
-  if (raw !== null) return freeText(state, raw, tools);
-  return chooseCorrection(state, tools);
+  if (raw === null) return chooseCorrection(state, tools);
+  const typed = matchOption(raw, [
+    { id: 'product', labels: [msg.fixProduct, 'quantidade'] },
+    { id: 'address', labels: [msg.fixAddress, 'entrega'] },
+    { id: 'payment', labels: [msg.fixPayment, 'forma de pagamento', 'pagar'] },
+  ]);
+  if (typed.kind === 'match') {
+    return handleChooseCorrection(state, { ...input, content: correctionChoice(typed.id) }, tools);
+  }
+  return freeText(state, raw, tools);
 };
 
 const handleCreatingSale: HandleFn = async (state, _input, tools) => checkSaleAttempt(state, tools);

@@ -189,10 +189,8 @@ export class ConversationService {
       emergency ||
       (raw !== null && asksForAgent(raw)) ||
       (incoming.content.type === 'choice' && incoming.content.id === HANDOFF_CHOICE);
-    const replies = [
-      ...(emergency ? [text(msg.emergency)] : []),
-      text(askedAgent ? msg.handoffAlreadyQueued : msg.handoffQueued),
-    ];
+    const waiting = askedAgent ? msg.handoffAlreadyQueued : await this.queueNotice(phone, log);
+    const replies = [...(emergency ? [text(msg.emergency)] : []), text(waiting)];
     await this.sendAll(phone, replies, log);
     if (emergency) await this.flagEmergency(phone, log);
     try {
@@ -207,6 +205,16 @@ export class ConversationService {
       });
     } catch (error) {
       this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao espelhar a conversa');
+    }
+  }
+
+  private async queueNotice(phone: string, log: object): Promise<string> {
+    try {
+      const count = await this.handoff.registerQueueReply(phone);
+      return count > 1 ? msg.handoffQueuedAgain : msg.handoffQueued;
+    } catch (error) {
+      this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao contar respostas da fila');
+      return msg.handoffQueued;
     }
   }
 

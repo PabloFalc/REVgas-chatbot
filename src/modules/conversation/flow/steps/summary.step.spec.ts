@@ -300,7 +300,7 @@ describe('summary', () => {
       const tools = reading({ intent: 'other' });
       const result = await handlers.summary?.(base, typed('bom dia, tudo bem?'), tools);
       expect(result?.state).toEqual(base);
-      expect(tracked(tools)).toEqual([]);
+      expect(tracked(tools)).toEqual([{ name: 'not_understood', step: 'summary' }]);
     });
 
     it('mudança que leva a outra pergunta sobe a revisão sem o aviso de resumo', async () => {
@@ -629,7 +629,7 @@ describe('summary', () => {
     const tools = createFakeTools();
     const result = await handlers.summary?.(
       base,
-      { phone: FAKE_PHONE, content: { type: 'text', text: 'sim' } },
+      { phone: FAKE_PHONE, content: { type: 'choice', id: 'x:y', title: 'x' } },
       tools,
     );
     expect(result?.state?.step).toBe('summary');
@@ -957,5 +957,58 @@ describe('saleFailed', () => {
     const result = await cancelAfterFailedSale(state, tools);
     expect(result).toEqual({ state: null, replies: [text(msg.cancelled)] });
     expect(tools.calls).toContainEqual({ name: 'track', args: [{ name: 'order_cancelled' }] });
+  });
+});
+
+describe('resumo e correção digitados, sem IA', () => {
+  const say = (body: string): FlowInput => ({
+    phone: FAKE_PHONE,
+    content: { type: 'text', text: body },
+  });
+  const interprets = (tools: ReturnType<typeof createFakeTools>) =>
+    tools.calls.filter(call => call.name === 'interpret');
+
+  it.each(['sim', 'pode confirmar', 'confirmar', 'ok'])(
+    '"%s" confirma o resumo atual e cria a venda',
+    async raw => {
+      const tools = createFakeTools();
+      const result = await handlers.summary?.(base, say(raw), tools);
+      expect(callNames(tools.calls)).toContain('createSale');
+      expect(result?.saleId).toBeDefined();
+      expect(interprets(tools)).toEqual([]);
+    },
+  );
+
+  it('número solto no resumo não confirma a venda', async () => {
+    const tools = createFakeTools();
+    await handlers.summary?.(base, say('1'), tools);
+    expect(callNames(tools.calls)).not.toContain('createSale');
+  });
+
+  it.each(['não', 'corrigir', 'quero mudar', 'tá errado'])(
+    '"%s" abre a correção sem criar venda nem chamar o LLM',
+    async raw => {
+      const tools = createFakeTools();
+      const result = await handlers.summary?.(base, say(raw), tools);
+      expect(result?.state?.step).toBe('chooseCorrection');
+      expect(callNames(tools.calls)).not.toContain('createSale');
+      expect(interprets(tools)).toEqual([]);
+    },
+  );
+
+  it.each([
+    ['endereço', 'address'],
+    ['pagamento', 'payment'],
+    ['produto', 'product'],
+    ['forma de pagamento', 'payment'],
+    ['2', 'address'],
+  ])('correção "%s" corrige %s sem LLM', async (raw, what) => {
+    const tools = createFakeTools();
+    const state: OrderState = { ...base, step: 'chooseCorrection' };
+    const result = await handlers.chooseCorrection?.(state, say(raw), tools);
+    expect(interprets(tools)).toEqual([]);
+    if (what === 'address') expect(result?.state?.address).toBeUndefined();
+    if (what === 'payment') expect(result?.state?.payment).toBeUndefined();
+    if (what === 'product') expect(result?.state?.product).toBeUndefined();
   });
 });

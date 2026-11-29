@@ -1,7 +1,7 @@
 import type { HandoffOutcome } from 'src/modules/handoff/contracts/handoff.types';
 import { describe, expect, it } from 'vitest';
 import type { OrderState } from './flow.types';
-import { HANDOFF_CHOICE, handoff, handoffButton, handoffSummary } from './handoff';
+import { asksForAgent, HANDOFF_CHOICE, handoff, handoffButton, handoffSummary } from './handoff';
 import { msg } from './messages';
 import { text } from './replies';
 import { createFakeTools, FAKE_PHONE } from './testing/fake-tools';
@@ -155,5 +155,38 @@ describe('handoffSummary', () => {
     expect(handoffSummary({ step: 'saleFailed', customer: { id: 1 } })?.stepLabel).toBe(
       'Falha ao criar a venda',
     );
+  });
+});
+
+describe('asksForAgent', () => {
+  it.each([
+    'quero falar com atendente',
+    'quero falar com um atendente',
+    'atendente',
+    'Atendente por favor',
+    'humano',
+    'me passa pra um humano',
+    'falar com alguém',
+    'falar com alguem',
+    'preciso de um atendente',
+    'quero um atendimento humano',
+    'pode me transferir para um atendente?',
+    'chama um atendente',
+  ])('%s pede atendente', raw => {
+    expect(asksForAgent(raw)).toBe(true);
+  });
+
+  it.each([
+    'já falei com o atendente',
+    'o atendente resolveu',
+    'falei com o atendente e ele resolveu',
+    'o atendente me disse que o pedido sai hoje',
+    'não preciso de atendente',
+    'não quero falar com atendente',
+    'quero 2 botijões',
+    'humanos',
+    '',
+  ])('%s não pede atendente', raw => {
+    expect(asksForAgent(raw)).toBe(false);
   });
 });
