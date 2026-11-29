@@ -1,10 +1,11 @@
 import type { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
 import { RevgasUnknownOutcomeError } from 'src/core/erros/revgas/revgas.errors';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mockOf } from 'src/testing/mock-of';
+import { describe, expect, it, vi } from 'vitest';
 import type { AddressService } from '../address/address.service';
 import type { AiUsageRepository } from '../assistant/ai-usage.repository';
-import type { AssistantService } from '../assistant/assistant.service';
+import type { AssistantGateway } from '../assistant/assistant.gateway';
 import type { CatalogRepository } from '../catalog/catalog.repository';
 import { CpfTakenError, CustomerRejectedError } from '../customer/contracts/customer.types';
 import type { CustomerRepository } from '../customer/customer.repository';
@@ -21,31 +22,35 @@ const PHONE = '5586999991234';
 const CYCLE = '6f1c2b8e-4a1d-4c8e-9f3a-2b7d5e0c1a90';
 
 function setup() {
-  const customers = {
+  const customers = mockOf<CustomerRepository>()({
     findAllByPhone: vi.fn(async () => []),
     create: vi.fn(),
     history: vi.fn(),
-  };
-  const catalog = {
+  });
+  const catalog = mockOf<CatalogRepository>()({
     listProducts: vi.fn(async () => []),
     listPaymentOptions: vi.fn(),
     quote: vi.fn(),
     basePrices: vi.fn(async () => [
       { product: { id: 1, name: 'P13' }, minPrice: 105, varies: true },
     ]),
-  };
-  const orders = {
+  });
+  const orders = mockOf<OrderService>()({
+    simulated: true as boolean,
     createSale: vi.fn(async () => 7),
     findRecentSale: vi.fn(async () => null),
     attemptStatus: vi.fn(async () => null),
     markAttemptStale: vi.fn(async () => undefined),
-  };
-  const addresses = { fromCep: vi.fn(async () => null), fromText: vi.fn(async () => null) };
-  const assistant = {
+  });
+  const addresses = mockOf<AddressService>()({
+    fromCep: vi.fn(async () => null),
+    fromText: vi.fn(async () => null),
+  });
+  const assistant = mockOf<AssistantGateway>()({
     interpret: vi.fn(async () => null),
     readName: vi.fn(async () => ({ name: 'Ana Souza', isPersonName: true })),
-  };
-  const conversations = {
+  });
+  const conversations = mockOf<ConversationRepository>()({
     verifiedCustomer: vi.fn(async () => 1),
     markVerified: vi.fn(async () => undefined),
     registerCpfMismatch: vi.fn(async () => 2),
@@ -53,30 +58,34 @@ function setup() {
     registerMisunderstood: vi.fn(async () => 2),
     resetMisunderstood: vi.fn(async () => undefined),
     registerOffense: vi.fn(async () => 3),
-  };
-  const knowledge = {
-    answerQuestion: vi.fn(async () => ({ kind: 'answered', text: 'ok', sources: ['a'] })),
+  });
+  const knowledge = mockOf<KnowledgeService>()({
+    answerQuestion: vi.fn(async () => ({ kind: 'answered' as const, text: 'ok', sources: ['a'] })),
     topics: vi.fn(async () => ['Troco']),
-  };
-  const aiUsage = { consume: vi.fn(async () => true) };
-  const events = { record: vi.fn() };
-  const logger = { setContext: vi.fn(), warn: vi.fn(), error: vi.fn() };
-  const handoff = {
-    requestHandoff: vi.fn(async () => ({ status: 'queued', open: true, nextOpening: null })),
+  });
+  const aiUsage = mockOf<AiUsageRepository>()({ consume: vi.fn(async () => true) });
+  const events = mockOf<BotEventsRepository>()({ record: vi.fn() });
+  const logger = mockOf<PinoLogger>()({ setContext: vi.fn(), warn: vi.fn(), error: vi.fn() });
+  const handoff = mockOf<HandoffService>()({
+    requestHandoff: vi.fn(async () => ({
+      status: 'queued' as const,
+      open: true,
+      nextOpening: null,
+    })),
     serviceHours: vi.fn(() => ({ open: true, nextOpening: null, windows: [] })),
-  };
+  });
   const service = new FlowToolsService(
-    customers as unknown as CustomerRepository,
-    catalog as unknown as CatalogRepository,
-    orders as unknown as OrderService,
-    addresses as unknown as AddressService,
-    assistant as unknown as AssistantService,
-    conversations as unknown as ConversationRepository,
-    handoff as unknown as HandoffService,
-    knowledge as unknown as KnowledgeService,
-    aiUsage as unknown as AiUsageRepository,
-    logger as unknown as PinoLogger,
-    events as unknown as BotEventsRepository,
+    customers,
+    catalog,
+    orders,
+    addresses,
+    assistant,
+    conversations,
+    handoff,
+    knowledge,
+    aiUsage,
+    logger,
+    events,
   );
   return {
     service,
@@ -112,14 +121,14 @@ describe('FlowToolsService.forPhone', () => {
 
     await tools.findCustomers('5586999991234');
     await tools.listProducts(customer);
-    await tools.quote(customer, 3, 'PIX', 2);
+    await tools.quote(customer, 3, 'PIX', 2, { live: true });
     await tools.addressFromCep('64000000');
     await tools.addressFromText('rua x');
     await expect(tools.createSale({} as never, { segment: 'recurring' })).resolves.toBe(7);
     await tools.findRecentSale({} as never, new Date());
 
     expect(customers.findAllByPhone).toHaveBeenCalledWith('5586999991234');
-    expect(catalog.quote).toHaveBeenCalledWith(customer, 3, 'PIX', 2);
+    expect(catalog.quote).toHaveBeenCalledWith(customer, 3, 'PIX', 2, { live: true });
     expect(addresses.fromCep).toHaveBeenCalledWith('64000000');
     expect(addresses.fromText).toHaveBeenCalledWith('rua x');
     expect(orders.findRecentSale).toHaveBeenCalledOnce();
@@ -523,19 +532,10 @@ it('identifica o custo de cada chamada de IA', async () => {
   }
 });
 
-const revgasEnv = {
-  REVGAS_MODE: env.REVGAS_MODE,
-  REVGAS_API_KEY: env.REVGAS_API_KEY,
-  REVGAS_ESTABLISHMENT_ID: env.REVGAS_ESTABLISHMENT_ID,
-};
-
 describe('FlowToolsService tentativa de venda', () => {
-  afterEach(() => {
-    Object.assign(env, revgasEnv);
-  });
-
-  const createSale = () => {
+  const createSale = (simulated = true) => {
     const ctx = setup();
+    ctx.orders.simulated = simulated;
     const tools = ctx.service.forPhone(PHONE, async () => undefined, CYCLE);
     return { ...ctx, tools };
   };
@@ -550,12 +550,9 @@ describe('FlowToolsService tentativa de venda', () => {
         ['hybrid', false],
       ] as const) {
         Object.assign(env, {
-          REVGAS_MODE: mode,
-          REVGAS_API_KEY: 'chave-de-teste',
-          REVGAS_ESTABLISHMENT_ID: 1,
           MVP_NOTICE: notice,
         });
-        const { tools } = createSale();
+        const { tools } = createSale(mode !== 'live');
         expect(tools.mvpNotice).toBe(notice);
         expect(tools.demo).toBe(mode !== 'live');
       }

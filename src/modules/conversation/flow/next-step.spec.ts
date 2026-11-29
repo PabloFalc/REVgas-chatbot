@@ -123,7 +123,7 @@ describe('nextStep', () => {
     expect(result.state?.requestedQuantity).toBe(MAX_QUANTITY + 1);
     expect(result.state?.payment).toEqual(pix);
     expect(result.replies[0]).toEqual(text(msg.quantityAboveMax));
-    expect(result.replies[1]).toEqual(text(msg.talkToStore(tools.storePhone)));
+    expect(result.replies[1]).toEqual(text('Fale com a revenda: 86999990000.'));
     expect(result.replies).not.toContainEqual(text(msg.handoffQueued));
     const question = result.replies[2];
     if (question?.type !== 'buttons') throw new Error('expected buttons');

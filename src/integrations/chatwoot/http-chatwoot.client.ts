@@ -1,7 +1,6 @@
 import type { z } from 'zod';
 import { ChatwootError, mapChatwootError } from '../../core/erros/chatwoot/chatwoot.errors';
-import { isTimeoutError } from '../../utils/guards';
-import { parseJsonOrText } from '../../utils/parse-json';
+import { sendWithTimeout } from '../shared/http-outcome';
 import type {
   ChatwootClient,
   ChatwootContact,
@@ -170,35 +169,25 @@ export class HttpChatwootClient implements ChatwootClient {
     const startedAt = this.now();
     const base = { component: 'chatwoot', op };
 
-    try {
-      const response = await this.fetchFn(`${this.root}${options.path}`, {
+    const outcome = await sendWithTimeout(
+      this.fetchFn,
+      `${this.root}${options.path}`,
+      {
         method,
         headers: {
           api_access_token: this.tokens[credential],
           'Content-Type': 'application/json',
         },
         body: options.body ? JSON.stringify(options.body) : undefined,
-        signal: AbortSignal.timeout(this.timeoutMs),
-      });
-      const parsed = parseJsonOrText(await response.text());
-      const durationMs = this.now() - startedAt;
+      },
+      this.timeoutMs,
+    );
+    const durationMs = this.now() - startedAt;
 
-      if (!response.ok) {
-        this.logger.warn(
-          { ...base, status: response.status, durationMs },
-          'chatwoot request failed',
-        );
-        throw mapChatwootError(response.status);
-      }
-      this.logger.info({ ...base, status: response.status, durationMs }, 'chatwoot request');
-      return parsed;
-    } catch (error) {
-      if (error instanceof ChatwootError) {
-        throw error;
-      }
-      const timedOut = isTimeoutError(error);
+    if (outcome.kind === 'failure') {
+      const { timedOut } = outcome;
       this.logger.warn(
-        { ...base, durationMs: this.now() - startedAt, error: timedOut ? 'timeout' : 'network' },
+        { ...base, durationMs, error: timedOut ? 'timeout' : 'network' },
         'chatwoot request failed',
       );
       if (method === 'GET') {
@@ -211,5 +200,12 @@ export class HttpChatwootClient implements ChatwootClient {
           : 'Falha de rede na chamada ao Chatwoot; não se sabe se foi aplicada',
       );
     }
+
+    if (!outcome.ok) {
+      this.logger.warn({ ...base, status: outcome.status, durationMs }, 'chatwoot request failed');
+      throw mapChatwootError(outcome.status);
+    }
+    this.logger.info({ ...base, status: outcome.status, durationMs }, 'chatwoot request');
+    return outcome.body;
   }
 }

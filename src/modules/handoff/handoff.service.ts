@@ -1,10 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
-import { ChatwootError } from 'src/core/erros/chatwoot/chatwoot.errors';
 import { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
 import { hideCpfs } from 'src/utils/cpf';
-import { maskPhone } from 'src/utils/mask';
 import { isOpenAt, nextOpening, type ServiceWindow } from 'src/utils/service-hours';
 import type {
   DeskInbound,
@@ -24,70 +22,20 @@ import {
 } from './contracts/handoff-note';
 import { isLeavableReason } from './contracts/queue-exit';
 import { DeskGateway } from './desk.gateway';
+import { errorKind, isGone } from './desk-errors';
+import { DeskMirrorService, type TurnRecord } from './desk-mirror.service';
 import { HandoffRepository } from './handoff.repository';
+import { emitHandoffEvent, resolveCycle } from './handoff-metrics';
+import { isExpired, toActive, toQueued, touchAgent, withQueueReply } from './handoff-state';
 import { ticketMetaFor } from './needs-human';
+
+export type { TurnRecord };
 
 export const HANDOFF_CLOCK = Symbol('HANDOFF_CLOCK');
 export const SERVICE_HOURS = Symbol('SERVICE_HOURS');
 
 export interface HandoffClock {
   now(): Date;
-}
-
-export interface TurnRecord {
-  phone: string;
-  name?: string;
-  inbound: DeskInbound;
-  sensitive: boolean;
-  botMessages: string[];
-  newCycle: boolean;
-  ended: boolean;
-  saleId?: number;
-}
-
-const HOUR_MS = 3_600_000;
-const ACTIVE_EXPIRY_MS = 24 * HOUR_MS;
-const QUEUED_EXPIRY_MS = 72 * HOUR_MS;
-const HIDDEN_CPF = '[CPF ocultado]';
-
-const UNSUPPORTED_LABELS: Record<string, string> = {
-  audio: 'áudio',
-  image: 'imagem',
-  video: 'vídeo',
-  document: 'documento',
-  sticker: 'figurinha',
-  location: 'localização',
-};
-
-function deskText(inbound: DeskInbound, sensitive: boolean): string {
-  if (sensitive) return HIDDEN_CPF;
-  switch (inbound.type) {
-    case 'text':
-      return hideCpfs(inbound.text);
-    case 'choice':
-      return hideCpfs(inbound.title);
-    case 'unsupported': {
-      const label = inbound.originalType ? UNSUPPORTED_LABELS[inbound.originalType] : undefined;
-      return `[cliente enviou ${label ?? 'mensagem não suportada'}]`;
-    }
-  }
-}
-
-function errorKind(error: unknown): string {
-  if (error instanceof ChatwootError) return error.kind;
-  return error instanceof Error ? error.name : 'unknown';
-}
-
-function isGone(error: unknown): boolean {
-  return error instanceof ChatwootError && error.kind === 'not_found';
-}
-
-function isExpired(state: HandoffState, now: Date): boolean {
-  if (state.status === 'active') {
-    const last = Date.parse(state.lastAgentAt ?? state.since);
-    return now.getTime() - last > ACTIVE_EXPIRY_MS;
-  }
-  return now.getTime() - Date.parse(state.since) > QUEUED_EXPIRY_MS;
 }
 
 @Injectable()
@@ -98,6 +46,7 @@ export class HandoffService {
   constructor(
     private readonly repo: HandoffRepository,
     private readonly desk: DeskGateway,
+    private readonly mirror: DeskMirrorService,
     private readonly logger: PinoLogger,
     @Optional() @Inject(HANDOFF_CLOCK) clock?: HandoffClock,
     @Optional() @Inject(SERVICE_HOURS) hours?: ServiceWindow[],
@@ -127,7 +76,7 @@ export class HandoffService {
     if (!this.desk.enabled) return outcome('unavailable');
     const { phone } = request;
     try {
-      return await this.retryIfGone(phone, () => this.handoff(request, outcome));
+      return await this.mirror.retryIfGone(phone, () => this.handoff(request, outcome));
     } catch (error) {
       this.warn(phone, error, 'Falha ao transferir para o atendente');
       return outcome('unavailable');
@@ -146,17 +95,17 @@ export class HandoffService {
     }
     if (state?.status === 'queued') return outcome('alreadyQueued');
     if (state?.status === 'active') return outcome('active');
-    const conversationId = await this.ensureThread(phone);
-    const requestedAt = this.clock.now().toISOString();
-    await this.repo.saveState(phone, {
-      status: 'queued',
-      conversationId,
-      reason: request.reason,
-      since: requestedAt,
-      requestedAt,
-      handoffId: randomUUID(),
-      ...(request.cycleId ? { cycleId: request.cycleId } : {}),
-    });
+    const conversationId = await this.mirror.ensureThread(phone);
+    await this.repo.saveState(
+      phone,
+      toQueued({
+        conversationId,
+        reason: request.reason,
+        now: this.clock.now(),
+        handoffId: randomUUID(),
+        cycleId: request.cycleId,
+      }),
+    );
     try {
       await this.desk.postNote(
         conversationId,
@@ -188,16 +137,8 @@ export class HandoffService {
     return state.status === 'active' ? 'agent' : 'queued';
   }
 
-  async forwardToAgent(phone: string, inbound: DeskInbound): Promise<void> {
-    if (!this.desk.enabled) return;
-    try {
-      const state = await this.activeState(phone);
-      if (!state) return;
-      await this.desk.postIncoming(state.conversationId, deskText(inbound, false));
-    } catch (error) {
-      await this.forgetIfGone(phone, error);
-      this.warn(phone, error, 'Falha ao repassar mensagem ao atendente');
-    }
+  forwardToAgent(phone: string, inbound: DeskInbound): Promise<void> {
+    return this.mirror.forwardToAgent(phone, inbound, p => this.activeState(p));
   }
 
   async flagEmergency(phone: string): Promise<void> {
@@ -209,47 +150,17 @@ export class HandoffService {
       await this.postEmergencyNote(phone, state.conversationId);
       await this.markUrgent(phone, state.conversationId);
     } catch (error) {
-      await this.forgetIfGone(phone, error);
+      await this.mirror.forgetIfGone(phone, error);
       this.warn(phone, error, 'Falha ao avisar a emergência ao atendente');
     }
   }
 
-  async recordTurn(turn: TurnRecord): Promise<void> {
-    if (!this.desk.enabled) return;
-    try {
-      await this.retryIfGone(turn.phone, () => this.mirrorTurn(turn));
-    } catch (error) {
-      this.warn(turn.phone, error, 'Falha ao espelhar a conversa no Chatwoot');
-    }
+  recordTurn(turn: TurnRecord): Promise<void> {
+    return this.mirror.recordTurn(turn, p => this.activeState(p));
   }
 
-  private async mirrorTurn(turn: TurnRecord): Promise<void> {
-    const { phone } = turn;
-    const state = await this.activeState(phone);
-    if (!state && turn.newCycle) await this.resolveStaleThread(phone);
-    const conversationId = state?.conversationId ?? (await this.ensureThread(phone, turn.name));
-    await this.desk.postIncoming(conversationId, deskText(turn.inbound, turn.sensitive));
-    for (const message of turn.botMessages) {
-      await this.desk.postOutgoing(conversationId, hideCpfs(message));
-    }
-    if (turn.ended && !state) {
-      await this.desk.setStatus(conversationId, 'resolved');
-      await this.repo.clearThread(phone);
-    }
-  }
-
-  async mirrorOutgoing(phone: string, texts: string[]): Promise<void> {
-    if (!this.desk.enabled) return;
-    try {
-      const thread = await this.repo.getThread(phone);
-      if (!thread) return;
-      for (const text of texts) {
-        await this.desk.postOutgoing(thread.conversationId, hideCpfs(text));
-      }
-    } catch (error) {
-      await this.forgetIfGone(phone, error);
-      this.warn(phone, error, 'Falha ao espelhar o lembrete no Chatwoot');
-    }
+  mirrorOutgoing(phone: string, texts: string[]): Promise<void> {
+    return this.mirror.mirrorOutgoing(phone, texts);
   }
 
   async markAgentMessage(
@@ -260,34 +171,26 @@ export class HandoffService {
     if (!this.desk.enabled) return ignored;
     const previous = await this.repo.getState(phone);
     if (previous?.conversationId !== conversationId) return ignored;
-    const now = this.clock.now().toISOString();
+    const now = this.clock.now();
     if (previous.status === 'active') {
-      await this.repo.saveState(phone, { ...previous, lastAgentAt: now });
+      await this.repo.saveState(phone, touchAgent(previous, now));
       await this.repo.saveThread(phone, { conversationId });
       return { accepted: true, becameActive: false };
     }
     const requestedAt = previous.requestedAt ?? previous.since;
     const handoffId = previous.handoffId ?? randomUUID();
-    await this.repo.saveState(phone, {
-      ...previous,
-      status: 'active',
-      since: now,
-      handoffId,
-      requestedAt,
-      assumedAt: now,
-      lastAgentAt: now,
-    });
+    await this.repo.saveState(phone, toActive(previous, now, handoffId));
     await this.repo.saveThread(phone, { conversationId });
-    this.emit('handoff_assumed', previous, handoffId, Date.parse(now) - Date.parse(requestedAt));
+    this.emit('handoff_assumed', previous, handoffId, now.getTime() - Date.parse(requestedAt));
     return { accepted: true, becameActive: true };
   }
 
   async registerQueueReply(phone: string): Promise<number> {
     const state = await this.activeState(phone);
     if (state?.status !== 'queued') return 1;
-    const queueReplies = (state.queueReplies ?? 0) + 1;
-    await this.repo.saveState(phone, { ...state, queueReplies });
-    return queueReplies;
+    const next = withQueueReply(state);
+    await this.repo.saveState(phone, next);
+    return next.queueReplies ?? 1;
   }
 
   async canLeaveQueue(phone: string): Promise<boolean> {
@@ -333,7 +236,7 @@ export class HandoffService {
           resolvedAt.getTime() - assumedAt,
         );
       }
-      this.resolveCycle(state, 'human_resolved');
+      resolveCycle(this.events, state, 'human_resolved');
       await this.repo.clearState(phone);
     }
     const thread = await this.repo.getThread(phone);
@@ -371,7 +274,7 @@ export class HandoffService {
       if (!state) return;
       await this.desk.postNote(state.conversationId, WINDOW_CLOSED_NOTE);
     } catch (error) {
-      await this.forgetIfGone(phone, error);
+      await this.mirror.forgetIfGone(phone, error);
       this.warn(phone, error, 'Falha ao avisar a janela de 24 h');
     }
   }
@@ -384,7 +287,7 @@ export class HandoffService {
       await this.desk.postNote(state.conversationId, pendingSaleNote(saleId));
       return true;
     } catch (error) {
-      await this.forgetIfGone(phone, error);
+      await this.mirror.forgetIfGone(phone, error);
       this.warn(phone, error, 'Falha ao avisar a venda pendente ao atendente');
       return false;
     }
@@ -409,7 +312,7 @@ export class HandoffService {
       state.handoffId ?? randomUUID(),
       now.getTime() - Date.parse(state.requestedAt ?? state.since),
     );
-    this.resolveCycle(state, 'handoff_expired');
+    resolveCycle(this.events, state, 'handoff_expired');
     if (this.desk.enabled) {
       try {
         await this.desk.postNote(state.conversationId, EXPIRED_NOTE);
@@ -429,17 +332,7 @@ export class HandoffService {
     handoffId: string,
     durationMs: number,
   ): void {
-    this.events?.record({
-      name,
-      cycleId: state.cycleId,
-      handoffId,
-      durationMs: Math.max(0, durationMs),
-    });
-  }
-
-  private resolveCycle(state: HandoffState, outcome: 'human_resolved' | 'handoff_expired'): void {
-    if (!state.cycleId) return;
-    this.events?.record({ name: 'conversation_resolved', cycleId: state.cycleId, outcome });
+    emitHandoffEvent(this.events, name, state, handoffId, durationMs);
   }
 
   private async protectFromLeaving(phone: string, state: HandoffState): Promise<void> {
@@ -464,61 +357,8 @@ export class HandoffService {
     }
   }
 
-  private async resolveStaleThread(phone: string): Promise<void> {
-    const thread = await this.repo.getThread(phone);
-    if (!thread) return;
-    try {
-      await this.desk.setStatus(thread.conversationId, 'resolved');
-    } catch (error) {
-      this.warn(phone, error, 'Falha ao resolver a conversa antiga');
-    }
-    await this.repo.clearThread(phone);
-  }
-
-  private async ensureThread(phone: string, name?: string): Promise<number> {
-    const thread = await this.repo.getThread(phone);
-    if (thread) return thread.conversationId;
-    const cached = await this.repo.getContact(phone);
-    const contact = await this.desk.ensureContact(phone, name, cached);
-    if (contact !== cached) await this.repo.saveContact(phone, contact);
-    const conversationId = await this.desk.openConversation(contact);
-    await this.repo.saveThread(phone, { conversationId });
-    return conversationId;
-  }
-
-  private async retryIfGone<T>(phone: string, run: () => Promise<T>): Promise<T> {
-    try {
-      return await run();
-    } catch (error) {
-      if (!isGone(error)) throw error;
-      this.warn(phone, error, 'Conversa não existe mais no Chatwoot; abrindo outra');
-      await this.forgetDesk(phone);
-      return run();
-    }
-  }
-
-  private async forgetIfGone(phone: string, error: unknown): Promise<void> {
-    if (!isGone(error)) return;
-    await this.forgetDesk(phone).catch((forgetError: unknown) =>
-      this.warn(
-        phone,
-        forgetError,
-        'Falha ao limpar o estado do Chatwoot de uma conversa removida',
-      ),
-    );
-  }
-
-  private async forgetDesk(phone: string): Promise<void> {
-    await this.repo.clearState(phone);
-    await this.repo.clearThread(phone);
-    await this.repo.clearContact(phone);
-  }
-
   private warn(phone: string, error: unknown, message: string): void {
-    this.logger.warn(
-      { component: 'handoff', from: maskPhone(phone), error: errorKind(error) },
-      message,
-    );
+    this.mirror.warn(phone, error, message);
   }
 }
 

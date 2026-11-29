@@ -135,7 +135,7 @@ function presentFields(parsed: ParsedInterpretation): Interpretation {
 }
 
 @Injectable()
-export class AssistantService {
+export class AssistantGateway {
   constructor(@Inject(LLM_CLIENT) private readonly llm: LlmClient) {}
 
   async interpret(text: string, context: InterpretContext): Promise<Interpretation | null> {

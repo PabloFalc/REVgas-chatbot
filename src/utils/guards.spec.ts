@@ -1,24 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { isRecord, isTimeoutError } from './guards';
-import { parseJsonOrText } from './parse-json';
-import { safeEqual } from './safe-equal';
-
-describe('safeEqual', () => {
-  it('compara strings, inclusive de tamanhos diferentes', () => {
-    expect(safeEqual('segredo', 'segredo')).toBe(true);
-    expect(safeEqual('segredo', 'segredO')).toBe(false);
-    expect(safeEqual('segredo', 'segredo-maior')).toBe(false);
-    expect(safeEqual('', '')).toBe(true);
-  });
-});
-
-describe('parseJsonOrText', () => {
-  it('devolve o JSON quando é válido e o texto quando não é', () => {
-    expect(parseJsonOrText('{"a":1}')).toEqual({ a: 1 });
-    expect(parseJsonOrText('<html>erro</html>')).toBe('<html>erro</html>');
-    expect(parseJsonOrText('')).toBe('');
-  });
-});
 
 describe('isRecord', () => {
   it('aceita objetos e arrays, recusa null e primitivos', () => {

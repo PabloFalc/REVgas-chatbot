@@ -217,6 +217,7 @@ async function confirmWithFreshQuote(state: OrderState, tools: FlowTools): Promi
     state.product?.id ?? 0,
     state.payment?.type ?? '',
     state.quantity ?? 0,
+    { live: true },
   );
   if (!fresh) {
     const { payment: _payment, quote: _quote, changeFor: _changeFor, ...rest } = state;

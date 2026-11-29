@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
+import { RevgasError } from 'src/core/erros/revgas/revgas.errors';
 import { WhatsappError, type WhatsappErrorKind } from 'src/core/erros/whatsapp/whatsapp.errors';
 import type {
   InboundMessageEvent,
@@ -99,7 +100,8 @@ function errorInfo(error: unknown) {
   if (error instanceof WhatsappError) {
     return { kind: error.kind, status: error.status, code: error.code };
   }
-  return { kind: 'unexpected', message: error instanceof Error ? error.message : String(error) };
+  if (error instanceof RevgasError) return { kind: error.kind, status: error.status };
+  return { kind: 'unexpected', name: error instanceof Error ? error.name : typeof error };
 }
 
 @Injectable()

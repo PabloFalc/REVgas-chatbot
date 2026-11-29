@@ -1,12 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
-import { resolveRevgasConfig } from 'src/integrations/revgas/shared/revgas.config';
 import { errorName } from 'src/utils/error-name';
 import { maskPhone } from 'src/utils/mask';
 import { AddressService } from '../address/address.service';
 import { AiUsageRepository } from '../assistant/ai-usage.repository';
-import { AssistantService } from '../assistant/assistant.service';
+import { AssistantGateway } from '../assistant/assistant.gateway';
 import { CatalogRepository } from '../catalog/catalog.repository';
 import type { BasePrice, PriceCustomer } from '../catalog/contracts/catalog.types';
 import { CpfTakenError, CustomerRejectedError } from '../customer/contracts/customer.types';
@@ -36,14 +35,12 @@ function resolvedOutcome(event: MetricEvent): 'registered' | 'cancelled' | null 
 
 @Injectable()
 export class FlowToolsService {
-  private readonly isSimulated = resolveRevgasConfig(env).mode !== 'live';
-
   constructor(
     private readonly customers: CustomerRepository,
     private readonly catalog: CatalogRepository,
     private readonly orders: OrderService,
     private readonly addresses: AddressService,
-    private readonly assistant: AssistantService,
+    private readonly assistant: AssistantGateway,
     private readonly conversations: ConversationRepository,
     private readonly handoff: HandoffService,
     private readonly knowledge: KnowledgeService,
@@ -130,8 +127,8 @@ export class FlowToolsService {
       basePrices: customer => this.basePrices(customer),
       listProducts: customer => this.catalog.listProducts(customer),
       listPaymentOptions: () => this.catalog.listPaymentOptions(),
-      quote: (customer, productId, paymentType, quantity) =>
-        this.catalog.quote(customer, productId, paymentType, quantity),
+      quote: (customer, productId, paymentType, quantity, options) =>
+        this.catalog.quote(customer, productId, paymentType, quantity, options),
       latestOrderStatus: async (customerId, now) => {
         const status = await this.orders.latestOrderStatus(customerId, now);
         track({ name: 'order_status', outcome: status ? 'found' : 'none' });
@@ -150,7 +147,7 @@ export class FlowToolsService {
       },
       serviceHours: async () => this.handoff.serviceHours(),
       storePhone: env.STORE_PHONE,
-      demo: this.isSimulated,
+      demo: this.orders.simulated,
       mvpNotice: env.MVP_NOTICE,
       now: () => new Date(),
     };

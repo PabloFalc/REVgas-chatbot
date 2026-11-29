@@ -14,6 +14,10 @@ export interface Quote {
   total: number;
 }
 
+export interface QuoteOptions {
+  live?: boolean;
+}
+
 export interface BasePrice {
   product: Product;
   minPrice: number;

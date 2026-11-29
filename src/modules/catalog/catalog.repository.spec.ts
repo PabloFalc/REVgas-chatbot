@@ -294,6 +294,29 @@ describe('CatalogRepository', () => {
 
       expect(await repository.quote({}, 1, 'MONEY', 1)).toBeNull();
     });
+
+    it('live ignora o cache e consulta só as negociações do produto e da forma', async () => {
+      const { repository, dealsListAll } = build({ deals: [deal(1, 1, 'PIX', 100)] });
+      await repository.quote({}, 1, 'PIX', 1);
+      dealsListAll.mockResolvedValueOnce([deal(1, 1, 'PIX', 110)]);
+
+      expect(await repository.quote({}, 1, 'PIX', 2, { live: true })).toEqual({
+        unitPrice: 110,
+        total: 220,
+      });
+      expect(dealsListAll).toHaveBeenLastCalledWith({ product_id: 1, payment_type: 'PIX' });
+      expect(await repository.quote({}, 1, 'PIX', 1)).toEqual({ unitPrice: 100, total: 100 });
+    });
+
+    it('live propaga a falha da RevGás em vez de cair no preço do cache', async () => {
+      const { repository, dealsListAll } = build({ deals: [deal(1, 1, 'PIX', 100)] });
+      await repository.quote({}, 1, 'PIX', 1);
+      dealsListAll.mockRejectedValueOnce(new Error('revgas fora'));
+
+      await expect(repository.quote({}, 1, 'PIX', 1, { live: true })).rejects.toThrow(
+        'revgas fora',
+      );
+    });
   });
 
   describe('basePrices', () => {

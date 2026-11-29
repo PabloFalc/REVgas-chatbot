@@ -15,16 +15,12 @@ export const envConfigSchema = z
     ),
     LOG_FILE: z.preprocess(emptyAsUndefined, z.string().min(1).optional()),
 
-    // CORS
     CORS_ORIGIN: z.preprocess(emptyAsUndefined, z.string().min(1).optional()),
 
-    // PROXY
     TRUSTED_PROXY: z.preprocess(emptyAsUndefined, z.string().optional()),
 
-    // DOCS
     DOC_TOKEN: z.preprocess(emptyAsUndefined, z.string().optional()),
 
-    // DATABASE
     DATABASE_URL: z.url(),
     METRICS_ENABLED: z.stringbool().default(true),
     METRICS_RETENTION_DAYS: z.coerce.number().int().positive().default(180),
@@ -34,18 +30,15 @@ export const envConfigSchema = z
     DB_CONNECTION_TIMEOUT_MS: z.coerce.number().default(5_000),
     DB_STATEMENT_TIMEOUT_MS: z.coerce.number().default(10_000),
 
-    // REDIS
     REDIS_HOST: z.string().default('127.0.0.1'),
     REDIS_PORT: z.coerce.number().default(6379),
     REDIS_PASSWORD: z.preprocess(emptyAsUndefined, z.string().optional()),
     REDIS_TLS: z.stringbool().default(false),
     REDIS_DB: z.coerce.number().int().min(0).max(15).default(0),
 
-    // UNDER PRESSURE
     PRESSURE_MAX_HEAP_BYTES: z.coerce.number().default(500_000_000),
     PRESSURE_MAX_RSS_BYTES: z.coerce.number().default(800_000_000),
 
-    // REVGAS
     REVGAS_MODE: z.preprocess(emptyAsUndefined, z.enum(['live', 'hybrid', 'fake']).optional()),
     REVGAS_ALLOW_LIVE_SALES: z.stringbool().default(false),
     REVGAS_API_URL: z.preprocess(emptyAsUndefined, z.url().default('https://api.revgas.com/v1')),
@@ -63,7 +56,6 @@ export const envConfigSchema = z
       z.coerce.number().int().min(0).default(1_100),
     ),
 
-    // WHATSAPP (Cloud API da Meta)
     WHATSAPP_MODE: z.preprocess(emptyAsUndefined, z.enum(['live', 'fake']).optional()),
     WHATSAPP_API_URL: z.preprocess(emptyAsUndefined, z.url().default('https://graph.facebook.com')),
     WHATSAPP_API_VERSION: z.preprocess(
@@ -92,7 +84,6 @@ export const envConfigSchema = z
       )
       .pipe(z.array(z.string().regex(/^\d+$/, 'Use só os dígitos do wa_id, ex.: 5586999990000'))),
 
-    // LLM (Gemini via API compativel com OpenAI)
     LLM_MODE: z.preprocess(emptyAsUndefined, z.enum(['live', 'fake']).optional()),
     LLM_API_URL: z.preprocess(
       emptyAsUndefined,
@@ -105,7 +96,6 @@ export const envConfigSchema = z
       z.coerce.number().int().positive().default(8_000),
     ),
 
-    // EMBEDDING (busca semantica da base de conhecimento; cai nas variaveis LLM_*)
     EMBEDDING_API_URL: z.preprocess(emptyAsUndefined, z.url().optional()),
     EMBEDDING_API_KEY: z.preprocess(emptyAsUndefined, z.string().optional()),
     EMBEDDING_MODEL: z.preprocess(
@@ -126,7 +116,6 @@ export const envConfigSchema = z
       z.coerce.number().int().min(1).default(30),
     ),
 
-    // KNOWLEDGE (base de conhecimento; limiares ainda nao calibrados, ver pnpm rag:check)
     KNOWLEDGE_DIR: z.preprocess(emptyAsUndefined, z.string().min(1).default('knowledge/base')),
     KNOWLEDGE_TOP_K: z.preprocess(
       emptyAsUndefined,
@@ -141,7 +130,6 @@ export const envConfigSchema = z
       z.coerce.number().min(0).max(1).default(0.6),
     ),
 
-    // VIACEP (consulta de CEP, API publica sem chave)
     VIACEP_MODE: z.preprocess(emptyAsUndefined, z.enum(['live', 'fake']).optional()),
     VIACEP_API_URL: z.preprocess(emptyAsUndefined, z.url().default('https://viacep.com.br/ws')),
     VIACEP_TIMEOUT_MS: z.preprocess(
@@ -149,13 +137,11 @@ export const envConfigSchema = z
       z.coerce.number().int().positive().default(5_000),
     ),
 
-    // LOJA (cidade e UF assumidas quando o cliente nao informa)
     STORE_CITY: z.preprocess(emptyAsUndefined, z.string().min(1).default('Teresina')),
     STORE_STATE: z.preprocess(emptyAsUndefined, z.string().length(2).default('PI')),
     STORE_PHONE: z.preprocess(emptyAsUndefined, z.string().min(1).optional()),
     MVP_NOTICE: z.stringbool().default(true),
 
-    // CHATWOOT (handoff para atendente humano)
     CHATWOOT_MODE: z.preprocess(emptyAsUndefined, z.enum(['live', 'fake', 'off']).optional()),
     CHATWOOT_URL: z.preprocess(emptyAsUndefined, z.url().default('http://localhost:3000')),
     CHATWOOT_ACCOUNT_ID: z.preprocess(
@@ -174,7 +160,6 @@ export const envConfigSchema = z
       z.coerce.number().int().positive().default(5_000),
     ),
 
-    // HORARIO DE ATENDIMENTO (vazio = sempre aberto)
     SERVICE_HOURS: z.preprocess(
       emptyAsUndefined,
       z

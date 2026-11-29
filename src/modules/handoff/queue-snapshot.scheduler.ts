@@ -6,6 +6,8 @@ import { errorName } from 'src/utils/error-name';
 import { HandoffRepository } from './handoff.repository';
 import { HandoffService } from './handoff.service';
 
+const SNAPSHOT_LOCK_FACTOR = 0.9;
+
 @Injectable()
 export class QueueSnapshotScheduler implements OnModuleInit, OnModuleDestroy {
   private timer?: NodeJS.Timeout;
@@ -36,7 +38,10 @@ export class QueueSnapshotScheduler implements OnModuleInit, OnModuleDestroy {
     if (!env.METRICS_ENABLED || this.running) return;
     this.running = true;
     try {
-      const lockSeconds = Math.max(1, Math.floor(env.METRICS_QUEUE_SNAPSHOT_SECONDS * 0.9));
+      const lockSeconds = Math.max(
+        1,
+        Math.floor(env.METRICS_QUEUE_SNAPSHOT_SECONDS * SNAPSHOT_LOCK_FACTOR),
+      );
       if (!(await this.repo.claimQueueSnapshot(lockSeconds))) return;
       const { size, oldestAgeMs } = await this.handoff.queueStats();
       this.events.record({

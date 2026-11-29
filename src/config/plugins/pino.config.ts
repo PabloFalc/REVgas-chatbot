@@ -2,11 +2,11 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Logger, LoggerModule, type Params, PinoLogger } from 'nestjs-pino';
 import { type LoggerOptions, stdSerializers } from 'pino';
 import { env } from 'src/config/env';
+import { maskPhone } from 'src/utils/mask';
 import type { AppSetup } from '../setup';
 import { createLogStream } from './log-stream';
 
 const isDev = env.NODE_ENV === 'development';
-const isProd = env.NODE_ENV === 'production';
 const isTest = env.NODE_ENV === 'test';
 
 const level = env.LOG_LEVEL ?? (isTest ? 'silent' : isDev ? 'debug' : 'info');
@@ -34,11 +34,18 @@ const SECRET_REDACT_PATHS = [
   '*.cpf',
 ];
 
-const PII_REDACT_PATHS = ['email', '*.email', 'to', '*.to'];
+const PHONE_FIELDS = ['phone', 'from', 'to'];
+const PII_FIELDS = ['email', 'address', 'street'];
 
-export const REDACT_PATHS = isProd
-  ? [...SECRET_REDACT_PATHS, ...PII_REDACT_PATHS]
-  : SECRET_REDACT_PATHS;
+const PII_REDACT_PATHS = [...PHONE_FIELDS, ...PII_FIELDS].flatMap(field => [field, `*.${field}`]);
+
+export const REDACT_PATHS = [...SECRET_REDACT_PATHS, ...PII_REDACT_PATHS];
+
+export function redactCensor(value: unknown, path: string[]): string {
+  const field = path[path.length - 1] ?? '';
+  const isPhoneValue = typeof value === 'string' || typeof value === 'number';
+  return PHONE_FIELDS.includes(field) && isPhoneValue ? maskPhone(value) : '[REDACTED]';
+}
 
 const SILENCED_ROUTES = new Set(['/health']);
 
@@ -60,7 +67,7 @@ const baseOptions: LoggerOptions = {
         service: process.env.npm_package_name ?? 'api',
         env: env.NODE_ENV,
       },
-  redact: { paths: REDACT_PATHS, censor: '[REDACTED]' },
+  redact: { paths: REDACT_PATHS, censor: redactCensor },
   serializers: {
     err: stdSerializers.err,
     req: (req: PinoRequest) => ({ id: req.id, method: req.method, url: redactUrl(req.url) }),

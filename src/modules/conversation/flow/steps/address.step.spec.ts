@@ -537,7 +537,9 @@ describe('confirmAddress', () => {
     const fallback = await handlers.confirmAddress?.(newCustomer, pick('address:ok'), offline);
     expect(fallback).toEqual({
       state: null,
-      replies: [text(msg.identityContactStore(offline.storePhone))],
+      replies: [
+        text('Não consegui confirmar seus dados por aqui. Fale com a revenda: 86999990000.'),
+      ],
     });
     expect(JSON.stringify(fallback?.replies)).not.toMatch(/fila|cadastr|outro telefone/i);
   });
@@ -763,6 +765,24 @@ describe('confirmAddress: recusa e reenvio do cadastro', () => {
     expect(tools.calls).toEqual([]);
   });
 
+  it('CEN-FLOW-02: falha de identidade sem telefone da loja não interpola valor ausente', async () => {
+    const tools = createFakeTools({
+      createCustomer: rejected,
+      requestHandoff: async () => ({ status: 'unavailable', open: true, nextOpening: null }),
+      storePhone: undefined,
+    });
+    const result = await handlers.confirmAddress?.(
+      { ...newCustomer, registerAttempts: 1 },
+      pick('address:ok'),
+      tools,
+    );
+    expect(result).toEqual({
+      state: null,
+      replies: [text('Não consegui confirmar seus dados por aqui. Fale direto com a revenda.')],
+    });
+    expect(JSON.stringify(result?.replies)).not.toMatch(/undefined|null|\d|fila/);
+  });
+
   it('segunda recusa com atendimento indisponível passa o contato da loja', async () => {
     const tools = createFakeTools({
       createCustomer: rejected,
@@ -775,7 +795,9 @@ describe('confirmAddress: recusa e reenvio do cadastro', () => {
     );
     expect(result).toEqual({
       state: null,
-      replies: [text(msg.identityContactStore(tools.storePhone))],
+      replies: [
+        text('Não consegui confirmar seus dados por aqui. Fale com a revenda: 86999990000.'),
+      ],
     });
   });
 });

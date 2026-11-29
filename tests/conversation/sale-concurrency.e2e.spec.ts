@@ -3,6 +3,7 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { eq, inArray } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type Redis from 'ioredis';
+import { RevgasUnknownOutcomeError } from 'src/core/erros/revgas/revgas.errors';
 import { REDIS } from 'src/infra/cache/redis.client';
 import { RedisService } from 'src/infra/cache/redis.service';
 import { DRIZZLE } from 'src/infra/database/drizzle-client';
@@ -24,6 +25,11 @@ import {
   REMINDER_SET,
 } from 'src/modules/conversation/conversation.repository';
 import { msg } from 'src/modules/conversation/flow/messages';
+import {
+  CONTACT_PREFIX,
+  HANDOFF_PREFIX,
+  THREAD_PREFIX,
+} from 'src/modules/handoff/handoff.repository';
 import supertest from 'supertest';
 import { createApp } from '../setup-e2e';
 
@@ -116,8 +122,38 @@ describe('Concorrência de venda e scripts Redis (e2e)', () => {
         `${ORDER_PREFIX}:${phone}`,
         `${LOCK_PREFIX}:${phone}`,
         `${IDENTITY_PREFIX}:${phone}`,
+        `${HANDOFF_PREFIX}:${phone}`,
+        `${THREAD_PREFIX}:${phone}`,
+        `${CONTACT_PREFIX}:${phone}`,
       ]),
     );
+  };
+
+  const startOrderFlow = async (phone: string) => {
+    await post('oi', phone);
+    await vi.waitFor(() => expect(whatsapp.sent.length).toBeGreaterThan(0));
+    whatsapp.clear();
+    const cpf = FAKE_CUSTOMERS.find(customer => customer.phones?.includes(phone))?.cpf ?? '';
+    await post(cpf, phone);
+    await vi.waitFor(() => expect(sentBodies()).toMatch(/address:0|repeat:yes/));
+    if (sentBodies().includes('repeat:yes')) {
+      whatsapp.clear();
+      await postChoice('repeat:yes', phone);
+      await vi.waitFor(() => expect(sentBodies()).toContain(msg.confirm));
+      return;
+    }
+    whatsapp.clear();
+    await postChoice('address:0', phone);
+    await vi.waitFor(() => expect(whatsapp.sent.length).toBeGreaterThan(0));
+    whatsapp.clear();
+    await postChoice('product:900000101', phone);
+    await vi.waitFor(() => expect(whatsapp.sent.length).toBeGreaterThan(0));
+    whatsapp.clear();
+    await postChoice('qty:1', phone);
+    await vi.waitFor(() => expect(whatsapp.sent.length).toBeGreaterThan(0));
+    whatsapp.clear();
+    await postChoice('pay:PIX', phone);
+    await vi.waitFor(() => expect(sentBodies()).toContain(msg.confirm));
   };
 
   const sendUntilSummary = async (phone: string) => {
@@ -155,6 +191,10 @@ describe('Concorrência de venda e scripts Redis (e2e)', () => {
 
   beforeEach(() => {
     whatsapp.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   afterAll(async () => {
@@ -230,6 +270,74 @@ describe('Concorrência de venda e scripts Redis (e2e)', () => {
 
     await vi.waitFor(() => expect(whatsapp.sent.length).toBeGreaterThan(0));
     expect((await revgas.sales.list()).pagination.total_count).toBe(afterSale);
+  });
+
+  it('mantém tentativa incerta consultável após expirar o estado Redis', async () => {
+    const create = vi
+      .spyOn(revgas.sales, 'create')
+      .mockRejectedValue(new RevgasUnknownOutcomeError('timeout simulado', 'timeout'));
+    await clearPhoneState();
+    await startOrderFlow(PHONE);
+    const firstCycle = (await repository.loadOrder(PHONE))?.cycleId;
+    if (!firstCycle) throw new Error('Pedido sem ciclo');
+    cycles.push(firstCycle);
+    await postChoice(`summary:confirm:1:${firstCycle.slice(0, 8)}`, PHONE);
+    await vi.waitFor(() => expect(sentBodies()).toContain(msg.saleUncertain));
+    expect(create).toHaveBeenCalledTimes(1);
+
+    await redis.del(`${ORDER_PREFIX}:${PHONE}`, `${HANDOFF_PREFIX}:${PHONE}`);
+    expect(await repository.loadOrder(PHONE)).toBeNull();
+    const rows = await db
+      .select({ status: saleAttempts.status })
+      .from(saleAttempts)
+      .where(eq(saleAttempts.cycleId, firstCycle));
+    expect(rows).toEqual([{ status: 'uncertain' }]);
+
+    whatsapp.clear();
+    await post('oi', PHONE);
+    await vi.waitFor(() => expect(sentBodies()).toContain('repeat:yes'));
+    whatsapp.clear();
+    await postChoice('repeat:yes', PHONE);
+    await vi.waitFor(() => expect(sentBodies()).toContain(msg.confirm));
+    const secondCycle = (await repository.loadOrder(PHONE))?.cycleId;
+    if (!secondCycle) throw new Error('Pedido sem ciclo');
+    cycles.push(secondCycle);
+    expect(secondCycle).not.toBe(firstCycle);
+    whatsapp.clear();
+    await postChoice(`summary:confirm:1:${secondCycle.slice(0, 8)}`, PHONE);
+
+    await vi.waitFor(() => expect(sentBodies()).toContain(msg.saleUncertain));
+    expect(create).toHaveBeenCalledTimes(1);
+    const after = await db
+      .select({ cycleId: saleAttempts.cycleId, status: saleAttempts.status })
+      .from(saleAttempts)
+      .where(inArray(saleAttempts.cycleId, [firstCycle, secondCycle]));
+    expect(after).toEqual([{ cycleId: firstCycle, status: 'uncertain' }]);
+  });
+
+  it('não cria segunda venda para a mesma tentativa quando a deduplicação Redis falha', async () => {
+    vi.spyOn(repository, 'claimMessage').mockResolvedValue(true);
+    await clearPhoneState();
+    await startOrderFlow(SEQUENTIAL_PHONE);
+    const cycleId = (await repository.loadOrder(SEQUENTIAL_PHONE))?.cycleId;
+    if (!cycleId) throw new Error('Pedido sem ciclo');
+    cycles.push(cycleId);
+    const create = vi.spyOn(revgas.sales, 'create');
+    const eventId = newId();
+    const confirm = `summary:confirm:1:${cycleId.slice(0, 8)}`;
+
+    await postChoice(confirm, SEQUENTIAL_PHONE, eventId);
+    await vi.waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(whatsapp.sent.length).toBeGreaterThan(0));
+    await postChoice(confirm, SEQUENTIAL_PHONE, eventId);
+    await vi.waitFor(() => expect(whatsapp.sent.length).toBeGreaterThan(1));
+
+    expect(create).toHaveBeenCalledTimes(1);
+    const rows = await db
+      .select({ status: saleAttempts.status })
+      .from(saleAttempts)
+      .where(eq(saleAttempts.cycleId, cycleId));
+    expect(rows).toEqual([{ status: 'registered' }]);
   });
 
   it('claimReminder concorrente concede a reserva para apenas um chamador', async () => {

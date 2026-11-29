@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type Env, envConfigSchema } from '../../../config/env';
-import { resolveRevgasConfig } from './revgas.config';
+import { isSimulatedMode, resolveRevgasConfig } from './revgas.config';
 
 const parse = (extra: Record<string, unknown> = {}): Env =>
   envConfigSchema.parse({
@@ -53,5 +53,13 @@ describe('resolveRevgasConfig', () => {
     expect(() =>
       resolveRevgasConfig(parse({ REVGAS_MODE: 'hybrid', REVGAS_ESTABLISHMENT_ID: '1' })),
     ).toThrow(/REVGAS_API_KEY/);
+  });
+});
+
+describe('isSimulatedMode', () => {
+  it('é falso só em live', () => {
+    expect(isSimulatedMode('live')).toBe(false);
+    expect(isSimulatedMode('hybrid')).toBe(true);
+    expect(isSimulatedMode('fake')).toBe(true);
   });
 });

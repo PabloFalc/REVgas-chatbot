@@ -6,6 +6,7 @@ import type { RevgasDeal } from 'src/integrations/revgas/deals/deals.schemas';
 import type { RevgasEstablishment } from 'src/integrations/revgas/establishments/establishments.schemas';
 import type { RevgasProduct } from 'src/integrations/revgas/products/products.schemas';
 import { REVGAS_CLIENT, type RevgasClient } from 'src/integrations/revgas/revgas.client';
+import { DAY_SECONDS } from 'src/utils/duration';
 import { errorName } from 'src/utils/error-name';
 import type {
   BasePrice,
@@ -13,13 +14,14 @@ import type {
   PriceCustomer,
   Product,
   Quote,
+  QuoteOptions,
 } from './contracts/catalog.types';
 import { isGasProduct } from './gas-product';
 import { OFFERED_PAYMENT_TYPES, paymentLabel } from './payment-labels';
 import { pickDeal } from './price';
 
 const CACHE_PREFIX = 'catalog';
-export const CACHE_TTL_SECONDS = 24 * 60 * 60;
+export const CACHE_TTL_SECONDS = DAY_SECONDS;
 const PRODUCTS_PAGE_SIZE = 100;
 
 interface CatalogData {
@@ -77,8 +79,11 @@ export class CatalogRepository {
     productId: number,
     paymentType: string,
     quantity: number,
+    options: QuoteOptions = {},
   ): Promise<Quote | null> {
-    const deals = await this.deals();
+    const deals = options.live
+      ? await this.revgas.deals.listAll({ product_id: productId, payment_type: paymentType })
+      : await this.deals();
     const deal = pickDeal(deals, productId, paymentType, customer);
     if (!deal) return null;
     const unitPrice = deal.suggested_value;
