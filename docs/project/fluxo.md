@@ -150,7 +150,7 @@ O telefone precisa identificar um cliente com CPF e verificação válida por 7 
 
 A consulta lê até 10 vendas WhatsApp dos últimos 7 dias e mostra a não cancelada mais recente: número, status, entregador e data de entrega quando disponíveis. `OPEN` significa recebido, `ACTIVE` em andamento, `CONFIRM` confirmado, `CHECK` em conferência e `WARNING` com pendência, oferecendo atendente. Status desconhecido fica como em andamento. Não há tempo estimado. Sem venda recente, oferece "Fazer pedido"; falha da RevGás usa a mensagem de indisponibilidade.
 
-O pedido em andamento é preservado. Após responder, o bot repete a pergunta da etapa; se precisou verificar o CPF, retoma essa mesma etapa. Se a pergunta veio durante a própria confirmação do CPF, o bot responde o status e segue o atendimento do cliente verificado, sem pedir o CPF de novo.
+O pedido em andamento é preservado. Após responder, o bot repete a pergunta da etapa (o status não é dúvida e não entra no [modo dúvida](#modo-dúvida)); se precisou verificar o CPF, retoma essa mesma etapa. Se a pergunta veio durante a própria confirmação do CPF, o bot responde o status e segue o atendimento do cliente verificado, sem pedir o CPF de novo.
 
 ## Repetir último pedido
 
@@ -174,6 +174,7 @@ Se o cliente some no meio do pedido, o bot manda um lembrete aos 10 min sem mens
 - Repete a pergunta da etapa atual com o aviso de que o pedido fica guardado por mais 5 minutos.
 - Não renova o TTL de 15 min do pedido: só mensagem do cliente renova.
 - O agendador varre a cada 30 s e fica desligado com `NODE_ENV=test`.
+- **No [modo dúvida](#modo-dúvida)** o agendamento é de 2 min 30 s (`QUESTION_NUDGE_AFTER_MS`, 150.000 ms): sai uma vez "Parece que sua dúvida foi resolvida. Vamos continuar seu pedido?" seguido da pergunta da etapa, e o modo dúvida termina. O aviso não renova o TTL, não grava `reminder_sent` e reagenda o lembrete de 10 min para `lastInboundAt + 600.000 ms`. Também não sai com handoff `queued` ou `active`. Linha do tempo: resposta em t=0, aviso entre 150 e 180 s, lembrete aos 600 s, expiração aos 900 s.
 
 ## Handoff para atendente
 
@@ -202,14 +203,15 @@ Código em `flow/free-text.ts` e `flow/intent.ts`; o serviço de IA fica em `src
 | Situação | Comportamento |
 | --- | --- |
 | Botão, lista ou palavra-chave que a etapa entende | Igual antes. Sem IA |
-| Comandos globais (emergência, palavrão, cancelar, atendente, desconto) | Antes de tudo. Sem IA |
+| Comandos globais (emergência, palavrão, cancelar, agradecimento, pausa, atendente, desconto) | Antes de tudo. Sem IA |
 | Etapa de botão recebe texto que não entende | IA |
 | `askName` | Texto com dígito, palavra de pedido ou `?` → IA; convite para perguntar ("tenho dúvidas") ou pergunta sobre os assuntos ("me resume o que você sabe") → resposta fixa, sem IA; senão, a IA lê o nome (`readName`, ver abaixo); sem IA, validação de nome de sempre |
 | `askCpf`, `askQuantity`, `askChangeAmount` | Primeiro a validação de sempre; se falhar e o texto não for só números e pontuação, mas tiver ao menos 2 letras seguidas → IA; senão, o erro de sempre |
 | `confirmCpf` | Validação do CPF; respostas fixas sem IA; o resto repete o pedido do CPF. Nunca IA |
 | Primeira mensagem (sem estado) | Só cumprimento (`oi`, `ola`, `bom dia`, `boa tarde`, `boa noite`, `opa`, `eai`, `e ai`, `menu`) → `start` sem IA; convite para perguntar ou pergunta sobre os assuntos → resposta fixa, sem IA; texto com 2 letras seguidas → IA antes do `start` |
 | Qualquer texto que iria para a IA e é só um convite para perguntar | Convite, sem IA (ver [Dúvidas, preço e guard rails](#dúvidas-preço-e-guard-rails)) |
-| `askNewAddress`, `askAddressField`, `searchProduct` | Sem mudança (já recebem texto livre) |
+| `askNewAddress`, `askAddressField` | Nunca chamam `interpret`. Antes de gravar o campo ou chamar `addressFromText`, checam dúvida sem IA (ver [Modo dúvida](#modo-dúvida)): sinal forte → resposta fixa; sinal fraco → botões "É uma dúvida" / "É meu endereço"; senão, o caminho de sempre |
+| `searchProduct` | Sem mudança (já recebe texto livre) |
 | `creatingSale`, `saleFailed` | Nunca chama a IA |
 
 O que a IA devolve e como vira pedido:
@@ -227,8 +229,14 @@ O que a IA devolve e como vira pedido:
 
 ### Dúvidas, preço e guard rails
 
-`routeIntent` (`flow/intent.ts`) responde pela intenção. Com pedido em andamento, a resposta vem
-seguida da pergunta da etapa, e o estado não muda. Sem pedido, a resposta sai numa única mensagem
+`routeIntent` (`flow/intent.ts`) responde pela intenção. Com pedido em andamento, a resposta a uma
+**dúvida** (`invite`, `capabilities`, `hours`, `payments`, `general`, `price`, `delivery_fee`) sai
+sozinha com o botão "Continuar pedido" (id `order:start`), sem a pergunta da etapa, e o pedido entra no
+[modo dúvida](#modo-dúvida); se a resposta oferece atendente, os botões são "Falar com atendente" e
+"Continuar pedido"; se passa de 1024 caracteres, vai em texto e os botões seguem em "Quando quiser, é só
+continuar o pedido.". As demais respostas (fora do assunto, ofensa, `handoff` só da IA, produto que não
+vendemos) continuam seguidas da pergunta da etapa, assim como desconto, agradecimento, status e "Não
+entendi". Sem pedido, a resposta sai numa única mensagem
 com o botão "Fazer pedido" (id `order:start`); nenhum pedido é criado nem lembrete agendado. Se a
 resposta passa de 1024 caracteres (limite do corpo de botões do WhatsApp, por exemplo uma lista de
 preços longa), ela vai em texto e os botões seguem numa mensagem curta ("Quer fazer um pedido?", ou
@@ -238,8 +246,8 @@ preços longa), ela vai em texto e os botões seguem numa mensagem curta ("Quer 
 | --- | --- | --- |
 | `question`, assunto `hours` | "Nosso horário de atendimento: ..." + "Estamos abertos agora." ou "Estamos fechados agora." Sem `SERVICE_HOURS`: "Não tenho o horário..." + oferta de atendente | Código (`SERVICE_HOURS`), nunca a IA nem a base |
 | `question`, assunto `payments` | "Aceitamos: Pix, Dinheiro e Cartão de crédito." (formas ativas na RevGás) | Código |
-| `question`, assunto `invite` (o cliente só avisa que tem uma dúvida: "tenho dúvidas", "posso perguntar uma coisa?", "quero que você tire dúvidas comigo") | "Claro! Pode perguntar. Consigo te ajudar com horário, entrega, formas de pagamento, vale-gás, troca de botijão e segurança." Não busca na base nem oferece atendente | Texto fixo. Detectado pelo código (`flow/question-invite.ts`, frase inteira, sem IA) ou pela IA (`topic: 'invite'`) |
-| `question`, assunto `capabilities` (o cliente pergunta o que o bot sabe responder: "quais dúvidas posso tirar?", "me resume o que você sabe") | "Posso tirar dúvidas sobre:" + uma linha por assunto + "É só perguntar." Os assuntos são os que o código responde (Horário de atendimento, Formas de pagamento, Preços dos produtos) e os títulos das seções da base (`KnowledgeService.topics()`), que mudam junto com a base depois do `pnpm kb:ingest`. Não passa pela busca nem pelo corte de relevância | Código + títulos da base. Detectado pelo código (`flow/capabilities.ts`, sem IA) ou pela IA (`topic: 'capabilities'`) |
+| `question`, assunto `invite` (o cliente só avisa que tem uma dúvida: "tenho dúvidas", "posso perguntar uma coisa?", "quero que você tire dúvidas comigo") | "Claro! Pode perguntar. Consigo te ajudar com horário, entrega, formas de pagamento, vale-gás, troca de botijão e segurança." Não busca na base nem oferece atendente | Texto fixo. Detectado pelo código (`flow/question-invite.ts`, frase inteira, sem IA; aceita interjeição antes, como "mano," ou "meu deus,", as formas "tira/tire/tirar" e até 1 erro de digitação nas palavras-chave) ou pela IA (`topic: 'invite'`) |
+| `question`, assunto `capabilities` (o cliente pergunta o que o bot sabe responder: "quais dúvidas posso tirar?", "me resume o que você sabe") | "Posso tirar dúvidas sobre:" + uma linha por assunto + "É só perguntar." Os assuntos são os que o código responde (Horário de atendimento, Formas de pagamento, Preços dos produtos) e os títulos das seções da base (`KnowledgeService.topics()`), que mudam junto com a base depois do `pnpm kb:ingest`. Não passa pela busca nem pelo corte de relevância | Código + títulos da base. Detectado pelo código (`flow/capabilities.ts`, sem IA, com até 1 erro de digitação nas palavras-chave: "Quias dúbidas...") ou pela IA (`topic: 'capabilities'`) |
 | `question`, assunto `general` | Resposta a partir da base de conhecimento ([knowledge.md](../guides/modules/knowledge.md)), no formato que o cliente pedir: lista, resumo, tópicos, passo a passo, comparação ("diferença entre P13 e P45"), juntando várias seções ("o que preciso saber antes de pedir?"); pedido de lista ou resumo pode ter até 1200 caracteres, o resto até 600. Sem resposta: "Não tenho essa informação. Quer falar com um atendente?" + botão "Falar com atendente" | Base + IA, com checagens de saída |
 | `price` | "Preços de hoje:" + uma linha por produto (`- P13: R$ 110,00` ou `- P13: a partir de R$ 105,00`) + "O total aparece no resumo do pedido." Se o cliente citou produtos do catálogo, só eles. Sem preço: "Não consegui consultar os preços agora..." + oferta | Código, só acordo base da RevGás (nunca o acordo do cliente); a IA só classifica |
 | `price`, assunto `delivery_fee` (taxa de entrega, frete, valor da entrega) | "Não tenho o valor da entrega por aqui. O resumo do pedido mostra o total antes de você confirmar. Quer falar com um atendente?" + botão "Falar com atendente". A cotação da RevGás (`Quote`: preço unitário e total) não tem taxa de entrega, então o bot não informa valor | Texto fixo; a IA só classifica |
@@ -248,12 +256,46 @@ preços longa), ela vai em texto e os botões seguem numa mensagem curta ("Quer 
 | `offense` | 1ª vez: "Vamos manter a conversa respeitosa. Posso te ajudar com seu pedido de gás." Da 2ª em diante, o mesmo texto com o botão "Falar com atendente" | Texto fixo |
 | `order` com produto que não vendemos | "Não temos {item}. Temos: P13, P45, Água 20L." (só letras, números, espaço e hífen, até 30 caracteres). Se outro produto da mesma mensagem foi aceito ("quero P13 e carvão"), o pedido segue e o aviso vem antes: "Não temos carvão. Anotado: Botijão P13." | Código |
 
-- **Oferta de atendente:** o botão "Falar com atendente" (`handoff:request`) vem junto da resposta, antes da pergunta da etapa. Só o toque no botão aceita; "sim" digitado não.
+- **Oferta de atendente:** o botão "Falar com atendente" (`handoff:request`) vem junto da resposta (com "Continuar pedido" nas dúvidas com pedido aberto; antes da pergunta da etapa nas demais). Só o toque no botão aceita; "sim" digitado não.
 - **Cliente travado:** 3 "Não entendi" seguidos viram "Não estou conseguindo entender. Quer falar com um atendente?" com o botão. O contador fica no Redis (TTL 15 min), fora do pedido, e zera quando uma mensagem é entendida.
 - **Ofensas:** contador por telefone no Redis (TTL 1 h), fora do pedido. Vale para o palavrão pego pelo código ([Palavrões](#palavrões)) e para a ofensa da IA.
 - **Texto guiado:** quando a IA não entende em `askCpf`, `askQuantity` ou `askChangeAmount`, o bot mostra o texto de ajuda da etapa (por exemplo, "Mande a quantidade...") em vez de "Não entendi.", até chegar ao 3º seguido.
 - **Limite de IA por telefone:** `AI_CALLS_PER_PHONE_HOUR` (padrão 30 por hora). `interpret` custa 1, ler o nome (`readName`) custa 1, ler endereço em texto livre (`addressFromText`) custa 1 e responder dúvida custa 2; a lista de assuntos não usa IA. Passou do limite ou se o contador falhar, a chamada de IA é bloqueada e o bot continua sem IA com os botões do fluxo (no endereço, pede o endereço de novo). Ver [environment.md](../guides/conventions/environment.md).
 - **A base nunca informa** preço, porcentagem, horário de funcionamento nem formas de pagamento; essas respostas vêm do código.
+
+### Modo dúvida
+
+O pedido fica guardado (`questionModeSince` no estado do Redis) enquanto o cliente tira dúvidas; o bot
+não pede dados da etapa até o cliente retomar ou ficar 2 min 30 s em silêncio. Detecção em
+`flow/question-signal.ts`, sem IA (INV-10, ADR 0022).
+
+- **Entra** quando o bot responde uma dúvida com pedido aberto, quando o cliente toca "É uma dúvida" ou
+  com uma frase de pausa como mensagem inteira: "vamos voltar", "voltar", "volta", "pera", "peraí",
+  "espera", "calma", "pausa", com "esquece," opcional antes ("esquece, vamos voltar"). A pausa responde
+  "Tudo bem, seu pedido fica guardado. Pode perguntar o que quiser." com "Continuar pedido" e não
+  descarta nada. Vem depois de cancelar/desistir e agradecimento e antes de atendente. "esquece" ou
+  "deixa pra lá" sozinhos continuam descartando o rascunho, inclusive no modo dúvida.
+- **Nova dúvida** responde igual e reinicia os 2 min 30 s.
+- **Sai** com o toque em "Continuar pedido" (repete a pergunta da etapa com os botões dela), com o aviso
+  dos 2 min 30 s ([Lembrete](#lembrete-de-pedido-parado)), sempre que o bot repete a pergunta da etapa
+  (agradecimento, desconto, "Não entendi"...) e quando a etapa aceita uma resposta: botão da etapa, CEP
+  válido em `askNewAddress`, número ou S/N quando falta o número, ou texto que o `freeText` aplica ao
+  pedido.
+- **Endereço digitado** (`askNewAddress`, `askAddressField`): antes de gravar o campo ou chamar
+  `addressFromText`, o texto é classificado.
+  - Sinal forte (convite para perguntar ou pergunta sobre os assuntos, com interjeição e até 1 erro por
+    palavra-chave): resposta fixa e modo dúvida. Nada vai ao `draftAddress`, à IA de endereço nem ao
+    `interpret`.
+  - Sinal fraco (termina com "?", começa com quais/qual/como/quanto/quando/onde/vocês/vcs/posso, ou
+    tem "dúvida"/"pergunta") e, no modo dúvida, qualquer texto sem sinal forte ("Rua das Flores"):
+    "Não entendi se isso é uma dúvida ou parte do endereço. Qual dos dois?" com "É uma dúvida"
+    (`ambiguous:question`) e "É meu endereço" (`ambiguous:address`). O texto fica em `ambiguousText`
+    no pedido, nunca em log, evento, Chatwoot ou prompt antes do toque.
+  - "É meu endereço" aplica o texto ao campo pendente (ou ao `addressFromText` em `askNewAddress`),
+    como antes. "É uma dúvida" responde o texto pelo `routeIntent` (base de conhecimento, que pode usar
+    IA); com a IA fora, cai no "não sei" com oferta de atendente e o pedido fica intacto.
+  - Endereço comum fora do modo dúvida ("Rua das Flores", "Av. Frei Serafim, 910", CEP, "S/N") é
+    gravado como sempre.
 
 **Primeira mensagem só com dúvida.** Se a primeira mensagem é uma dúvida (ou preço, convite para perguntar, pergunta sobre os assuntos, fora do assunto etc.), o bot responde e mostra o botão "Fazer pedido". Não cria pedido nem pede identificação até o cliente tocar. Vale mesmo com palavra de pedido: o prompt manda classificar dúvida, problema ou condição sobre o serviço como `question` ("quero trocar o casco do botijão mas ele está danificado"), e só `order` inicia o cadastro com os dados extraídos.
 
@@ -271,7 +313,7 @@ cliente fica conhecido, o produto guardado é conferido de novo com a lista dele
 - **Pedido de atendente:** de qualquer estado, entra na fila do Chatwoot (ver [Handoff para atendente](#handoff-para-atendente)); o pedido em andamento não muda. Em `saleFailed` o motivo é `sale_failed`; nas demais, `customer_request`.
 - **Falha ao criar a venda (`saleFailed`):** dois botões, "Tentar de novo" e "Falar com atendente". Se a venda foi criada mas o registro posterior no Redis falha, a confirmação com o número da venda ainda é enviada.
 - **Pedido de desconto:** resposta fixa ("o preço é o da tabela"); o estado não muda.
-- **Dúvida no meio do fluxo:** respondida pela base ou pelo código e a pergunta da etapa é repetida; o estado não muda (ver [Dúvidas, preço e guard rails](#dúvidas-preço-e-guard-rails)). Sem resposta, oferece o atendente.
+- **Dúvida no meio do fluxo:** respondida pela base ou pelo código com o botão "Continuar pedido", sem repetir a pergunta da etapa; o pedido fica guardado no [modo dúvida](#modo-dúvida) (ver [Dúvidas, preço e guard rails](#dúvidas-preço-e-guard-rails)). Sem resposta, oferece o atendente.
 - **Emergência de gás:** texto de segurança e fila do atendente, em qualquer etapa; com o atendente no controle (`active`), só repasse e nota interna (ver [Emergência de gás](#emergência-de-gás)).
 - **Expiração e lembrete:** o estado no Redis tem TTL de 15 min; se o cliente sumir, o carrinho expira. Aos 10 min sem mensagem, o bot manda um lembrete (ver [Lembrete de pedido parado](#lembrete-de-pedido-parado)).
 - **Fallback da IA:** se a IA falhar, demorar, passar do limite por telefone ou não entender, o bot diz "Não entendi." e repete a pergunta com os botões do estado atual (3 seguidos oferecem o atendente).
