@@ -19,11 +19,11 @@ export function text(body: string): Reply {
 }
 
 export function buttons(body: string, options: Option[]): Reply {
-  return {
-    type: 'buttons',
-    body: clip(body, BUTTONS_BODY_LIMIT),
-    buttons: options.map(option => ({ id: option.id, title: clip(option.title, BUTTON_TITLE) })),
-  };
+  const titled = options.map(option => ({ id: option.id, title: clip(option.title, BUTTON_TITLE) }));
+  if (new Set(titled.map(option => option.title)).size !== titled.length) {
+    throw new Error('Botões com título repetido');
+  }
+  return { type: 'buttons', body: clip(body, BUTTONS_BODY_LIMIT), buttons: titled };
 }
 
 export function list(

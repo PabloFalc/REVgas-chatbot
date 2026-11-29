@@ -177,6 +177,7 @@ export const msg = {
   chooseAddress: 'Para onde vai o gás?',
   viewAddresses: 'Ver endereços',
   otherAddress: 'Outro endereço',
+  addressOption: (n: number) => `Endereço ${n}`,
   askNewAddress: 'Qual o endereço de entrega? Mande o CEP ou o endereço completo.',
   cepNotFound: 'Não achei esse CEP. Pode mandar de novo ou me passar o endereço completo?',
   askStreet: 'Qual é a rua?',
