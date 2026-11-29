@@ -360,3 +360,97 @@ describe('confirmAddress com produto oferecido', () => {
     expect(result?.state?.quantity).toBeUndefined();
   });
 });
+
+describe('endereço digitado, sem IA', () => {
+  const single: OrderState = { ...known, addresses: [a1] };
+  const interprets = (tools: ReturnType<typeof createFakeTools>) =>
+    tools.calls.filter(call => call.name === 'interpret');
+
+  it.each(['sim', 'esse', 'esse mesmo', 'meu endereço', 'o de sempre', '1', 'pode ser'])(
+    '"%s" seleciona o único endereço salvo sem chamar o LLM',
+    async raw => {
+      const tools = createFakeTools();
+      const result = await handlers.chooseAddress?.(single, say(raw), tools);
+      expect(result?.state?.address).toEqual(a1);
+      expect(result?.state?.step).not.toBe('chooseAddress');
+      expect(interprets(tools)).toEqual([]);
+    },
+  );
+
+  it('com dois endereços, o número escolhe', async () => {
+    const tools = createFakeTools();
+    const result = await handlers.chooseAddress?.(known, say('2'), tools);
+    expect(result?.state?.address).toEqual(a2);
+    expect(interprets(tools)).toEqual([]);
+  });
+
+  it('com dois endereços, "sim" não escolhe e pergunta de novo sem LLM', async () => {
+    const tools = createFakeTools();
+    const result = await handlers.chooseAddress?.(known, say('sim'), tools);
+    expect(result?.state?.address).toBeUndefined();
+    expect(result?.state?.step).toBe('chooseAddress');
+    expect(result?.replies[0]).toEqual(text(msg.ambiguousChoice));
+    expect(interprets(tools)).toEqual([]);
+  });
+
+  it.each(['outro endereço', 'outro', 'novo endereço', 'não'])(
+    '"%s" abre o cadastro de novo endereço',
+    async raw => {
+      const tools = createFakeTools();
+      const result = await handlers.chooseAddress?.(known, say(raw), tools);
+      expect(result?.state?.step).toBe('askNewAddress');
+      expect(interprets(tools)).toEqual([]);
+    },
+  );
+
+  it('"2" com um só endereço não escolhe por posição', async () => {
+    const tools = createFakeTools();
+    const result = await handlers.chooseAddress?.(single, say('2'), tools);
+    expect(result?.state?.address).toBeUndefined();
+  });
+
+  it('frase com produto e "para meu endereço" não repete a pergunta do endereço', async () => {
+    const tools = createFakeTools({
+      interpret: async () => ({
+        intent: 'order',
+        products: ['Botijão P13'],
+        quantity: 1,
+        confidence: 0.9,
+      }),
+    });
+    const result = await handlers.chooseAddress?.(
+      single,
+      say('quero um p13 para meu endereço'),
+      tools,
+    );
+    expect(result?.state?.address).toEqual(a1);
+    expect(result?.state?.step).not.toBe('chooseAddress');
+    expect(result?.state?.product).toMatchObject({ name: 'Botijão P13' });
+  });
+
+  it('frase com "meu endereço" que o LLM não aplica ainda seleciona o único endereço', async () => {
+    const tools = createFakeTools();
+    const result = await handlers.chooseAddress?.(
+      single,
+      say('pode mandar no meu endereço, tá?'),
+      tools,
+    );
+    expect(result?.state?.address).toEqual(a1);
+  });
+
+  it('confirmAddress: "sim" confirma e "corrigir" digita de novo, sem LLM', async () => {
+    const draft: OrderState = {
+      step: 'confirmAddress',
+      customer: { id: 1, name: 'Maria da Silva', tagId: null },
+      draftAddress: a3,
+    };
+    const tools = createFakeTools();
+    const ok = await handlers.confirmAddress?.(draft, say('sim'), tools);
+    expect(ok?.state?.address).toEqual(a3);
+    const retype = await handlers.confirmAddress?.(draft, say('corrigir'), tools);
+    expect(retype?.state?.step).toBe('askNewAddress');
+    const no = await handlers.confirmAddress?.(draft, say('não'), tools);
+    expect(no?.state?.step).toBe('askNewAddress');
+    expect(interprets(tools)).toEqual([]);
+  });
+});

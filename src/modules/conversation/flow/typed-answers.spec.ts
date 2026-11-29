@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { isSkip, mentionsOwnAddress, parseQuantity, yesNo } from './typed-answers';
+import {
+  isOwnAddressAnswer,
+  isSkip,
+  mentionsOwnAddress,
+  parseQuantity,
+  yesNo,
+} from './typed-answers';
 
 describe('yesNo', () => {
   it.each([
@@ -103,4 +109,30 @@ describe('mentionsOwnAddress', () => {
       expect(mentionsOwnAddress(raw)).toBe(false);
     },
   );
+});
+
+describe('isOwnAddressAnswer', () => {
+  it.each([
+    'esse',
+    'esse mesmo',
+    'meu endereço',
+    'o de sempre',
+    'no meu endereço mesmo',
+    'pode ser o mesmo',
+    'sim, esse mesmo',
+    'minha casa',
+  ])('true: %s', raw => {
+    expect(isOwnAddressAnswer(raw)).toBe(true);
+  });
+
+  it.each([
+    'quero p13 para meu endereço',
+    'outro endereço',
+    'esse não, outro',
+    'sim',
+    'rua das flores',
+    '',
+  ])('false: %s', raw => {
+    expect(isOwnAddressAnswer(raw)).toBe(false);
+  });
 });

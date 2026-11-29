@@ -7,6 +7,8 @@ import {
   CpfTakenError,
   CustomerRejectedError,
 } from 'src/modules/customer/contracts/customer.types';
+import { matchOption } from 'src/utils/option-match';
+import { normalizeText } from 'src/utils/text';
 import {
   type AskFn,
   type FlowTools,
@@ -16,12 +18,13 @@ import {
   type StepResult,
   ToolError,
 } from '../flow.types';
-import { freeText, keepOfferedProduct } from '../free-text';
+import { freeText, keepOfferedProduct, reaskAmbiguous } from '../free-text';
 import { identityHandoff } from '../handoff';
 import { choiceOf, textOf } from '../input';
 import { msg } from '../messages';
 import { nextStep } from '../next-step';
 import { buttons, list, text } from '../replies';
+import { isOwnAddressAnswer, mentionsOwnAddress, yesNo } from '../typed-answers';
 
 const CEP_PATTERN = /^\s*\d{5}-?\d{3}\s*$/;
 const NUMBER_PATTERN = /^(\d+[a-zA-Z]?)\s*[,-]?\s*(.*)$/;
@@ -118,6 +121,52 @@ async function continueDraft(
   return field ? askField(next, field) : confirmAddress(next, tools);
 }
 
+function typedAddress(raw: string, addresses: Address[]) {
+  return matchOption(raw, [
+    ...addresses.map((address, index) => ({
+      id: String(index),
+      labels: [msg.addressLabel(address)],
+    })),
+    {
+      id: 'new',
+      labels: [msg.otherAddress, 'novo endereco', 'endereco diferente', 'diferente', 'nenhum'],
+      ordinal: false,
+    },
+  ]);
+}
+
+async function readTypedAddress(
+  state: OrderState,
+  raw: string,
+  tools: FlowTools,
+): Promise<StepResult> {
+  const addresses = state.addresses ?? [];
+  const only = addresses.length === 1 ? addresses[0] : null;
+  const answer = yesNo(raw);
+  if (only && (answer === 'yes' || isOwnAddressAnswer(raw))) {
+    return nextStep({ ...state, address: only }, tools);
+  }
+  if (answer === 'no') return askNewAddress(state, tools);
+  const typed = typedAddress(raw, addresses);
+  if (typed.kind === 'match') {
+    if (typed.id === 'new') return askNewAddress(state, tools);
+    const address = addresses[Number(typed.id)];
+    if (address) return nextStep({ ...state, address }, tools);
+  }
+  if (typed.kind === 'ambiguous' || answer === 'yes' || isOwnAddressAnswer(raw)) {
+    return reaskAmbiguous(state, tools);
+  }
+  if (only && mentionsOwnAddress(raw)) {
+    const withAddress = { ...state, address: only };
+    const useIt = () => nextStep(withAddress, tools);
+    return freeText(withAddress, raw, tools, {
+      whenNothingApplied: useIt,
+      whenNotUnderstood: useIt,
+    });
+  }
+  return freeText(state, raw, tools);
+}
+
 const handleChooseAddress: HandleFn = async (state, input, tools) => {
   const choice = choiceOf(input, 'address');
   if (choice === 'new') return askNewAddress(state, tools);
@@ -126,7 +175,7 @@ const handleChooseAddress: HandleFn = async (state, input, tools) => {
     if (address) return nextStep({ ...state, address }, tools);
   }
   const raw = textOf(input);
-  if (raw !== null) return freeText(state, raw, tools);
+  if (raw !== null) return readTypedAddress(state, raw, tools);
   return chooseAddress(state, tools);
 };
 
@@ -183,8 +232,15 @@ const handleConfirmAddress: HandleFn = async (state, input, tools) => {
   const choice = choiceOf(input, 'address');
   if (choice === 'retype') return askNewAddress(withoutDraft(state), tools);
   const raw = textOf(input);
-  if (raw !== null) return freeText(state, raw, tools);
-  if (choice !== 'ok' || !state.draftAddress) return confirmAddress(state, tools);
+  if (raw !== null) {
+    const answer = yesNo(raw);
+    if (answer === 'no' || /\bcorrig|\bdigit/.test(normalizeText(raw))) {
+      return askNewAddress(withoutDraft(state), tools);
+    }
+    if (answer !== 'yes' || !state.draftAddress) return freeText(state, raw, tools);
+  } else if (choice !== 'ok' || !state.draftAddress) {
+    return confirmAddress(state, tools);
+  }
 
   const address = state.draftAddress as Address;
   let customer = state.customer;
