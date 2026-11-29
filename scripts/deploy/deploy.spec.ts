@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { embedBlock, extractBlock } from './compose-sync.lib.mjs';
 import {
   assertSecureUrl,
@@ -253,5 +253,42 @@ describe('compose.prod.yaml', () => {
       .filter(line => /^(GRANT|ALTER ROLE metrics_reader SET)/.test(line));
     expect(grants.length).toBeGreaterThan(3);
     for (const line of grants) expect(block).toContain(line);
+  });
+
+  it('kb-ingest recebe o bastante para o schema de env passar em produção live', async () => {
+    const block = compose.match(/^ {2}kb-ingest:\n([\s\S]*?)(?=^ {2}\S)/m)?.[1] ?? '';
+    const envBlock = block.match(/^ {4}environment:\n((?: {6}.*\n)+)/m)?.[1] ?? '';
+    const keys = [...envBlock.matchAll(/^ {6}([A-Z0-9_]+):/gm)].map(match => match[1]);
+    expect(keys).toContain('REVGAS_MODE');
+
+    const fake: Record<string, string> = {
+      NODE_ENV: 'production',
+      CORS_ORIGIN: 'https://exemplo.test',
+      DATABASE_URL: 'postgresql://u:p@postgres:5432/db',
+      REDIS_PASSWORD: 'x',
+      REVGAS_MODE: 'live',
+      REVGAS_ALLOW_LIVE_SALES: 'true',
+      WHATSAPP_ALLOWED_SENDERS: '5586999990000',
+      LLM_MODE: 'live',
+      LLM_API_URL: 'https://llm.test/v1',
+      LLM_API_KEY: 'x',
+      EMBEDDING_API_URL: 'https://llm.test/v1',
+      EMBEDDING_API_KEY: 'x',
+      EMBEDDING_MODEL: 'm',
+      EMBEDDING_DIMENSIONS: '768',
+    };
+    vi.resetModules();
+    vi.unstubAllEnvs();
+    const saved = { ...process.env };
+    for (const name of Object.keys(process.env)) delete process.env[name];
+    process.env.DOTENV_CONFIG_PATH = '/nonexistent';
+    for (const key of keys) process.env[key] = fake[key] ?? 'x';
+    try {
+      const { envConfigSchema } = await import('../../src/config/env.js');
+      expect(envConfigSchema.safeParse(process.env).success).toBe(true);
+    } finally {
+      for (const name of Object.keys(process.env)) delete process.env[name];
+      Object.assign(process.env, saved);
+    }
   });
 });
