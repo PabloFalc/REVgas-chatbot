@@ -17,6 +17,21 @@ describe('pagination schema', () => {
     expect(result.data?.data).toEqual([]);
   });
 
+  it('pageSchema recusa resposta sem data com total_count maior que zero', () => {
+    const result = pageSchema(z.object({ id: z.number() })).safeParse({
+      pagination: { page: 1, count: 1, total_count: 1 },
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it('pageSchema recusa data null', () => {
+    const result = pageSchema(z.object({ id: z.number() })).safeParse({
+      data: null,
+      pagination: { page: 1, count: 0, total_count: 0 },
+    });
+    expect(result.success).toBe(false);
+  });
+
   it('pageSchema recusa resposta sem pagination', () => {
     expect(pageSchema(z.object({ id: z.number() })).safeParse({ data: [] }).success).toBe(false);
   });

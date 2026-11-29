@@ -1,6 +1,8 @@
 import { RevgasUnavailableError, RevgasValidationError } from 'src/core/erros/revgas/revgas.errors';
 import type { RevgasClient } from 'src/integrations/revgas/revgas.client';
+import { SalesHttp } from 'src/integrations/revgas/sales/sales.http';
 import type { RevgasSale } from 'src/integrations/revgas/sales/sales.schemas';
+import { pagination, setupHttp } from 'src/integrations/revgas/testing/http.testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type SaleOrder, SaleRejectedError } from './contracts/order.types';
 import { OrderRepository } from './order.repository';
@@ -45,6 +47,14 @@ const build = (sales: RevgasSale[] = []) => {
   }));
   const client = { sales: { create, list } } as unknown as RevgasClient;
   return { repository: new OrderRepository(client), create, list };
+};
+
+const buildHttp = () => {
+  const { http, fetchMock } = setupHttp([
+    { body: { pagination: pagination({ count: 0, total_count: 0 }) } },
+  ]);
+  const client = { sales: new SalesHttp(http, 2580) } as unknown as RevgasClient;
+  return { repository: new OrderRepository(client), fetchMock };
 };
 
 describe('OrderRepository', () => {
@@ -140,6 +150,10 @@ describe('OrderRepository', () => {
       await expect(
         build([recent(1, { status: 'CANCEL' })]).repository.latestOrderStatus(7, now),
       ).resolves.toBeNull();
+    });
+
+    it('devolve null quando a API omite data', async () => {
+      await expect(buildHttp().repository.latestOrderStatus(7, now)).resolves.toBeNull();
     });
 
     it('propaga falha da RevGás sem repetir a chamada', async () => {
@@ -304,6 +318,12 @@ describe('OrderRepository', () => {
     it('returns null when nothing matches', async () => {
       const { repository } = build([sale(1, 150, '2026-10-21T15:01:00.000Z')]);
       expect(await repository.findRecentSale(order, since)).toBeNull();
+    });
+
+    it('devolve null quando a API omite data', async () => {
+      const { repository, fetchMock } = buildHttp();
+      expect(await repository.findRecentSale(order, since)).toBeNull();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
     });
   });
 });
