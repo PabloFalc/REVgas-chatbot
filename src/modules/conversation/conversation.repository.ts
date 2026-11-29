@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { RedisService } from 'src/infra/cache/redis.service';
 import { maskPhone } from 'src/utils/mask';
+import type { SaleNotice } from './contracts/conversation.types';
 import { MAX_CPF_ATTEMPTS, type OrderState } from './flow/flow.types';
 
 export const INBOUND_PREFIX = 'whatsapp:inbound';
@@ -13,6 +14,7 @@ export const CPF_ATTEMPTS_PREFIX = 'conversation:cpf-attempts';
 export const BLOCKED_PREFIX = 'conversation:cpf-blocked';
 export const MISUNDERSTOOD_PREFIX = 'conversation:misunderstood';
 export const OFFENSE_PREFIX = 'conversation:offense';
+export const SALE_NOTICE_PREFIX = 'conversation:sale-notice';
 export const REMINDER_SET = 'conversation:reminders';
 export { MAX_CPF_ATTEMPTS };
 
@@ -23,6 +25,7 @@ const MISUNDERSTOOD_TTL_SECONDS = 900;
 const OFFENSE_TTL_SECONDS = 3_600;
 const INBOUND_TTL_SECONDS = 24 * 60 * 60;
 const ORDER_TTL_SECONDS = 900;
+const SALE_NOTICE_TTL_SECONDS = 24 * 60 * 60;
 const LOCK_TTL_SECONDS = 120;
 const LOCK_RETRY_MS = 250;
 const LOCK_MAX_WAIT_MS = 120_000;
@@ -83,6 +86,23 @@ export class ConversationRepository {
 
   async clearOrder(phone: string): Promise<void> {
     await this.cache.delete({ prefix: ORDER_PREFIX, key: phone });
+  }
+
+  async saveSaleNotice(phone: string, notice: SaleNotice): Promise<void> {
+    await this.cache.set({
+      prefix: SALE_NOTICE_PREFIX,
+      key: phone,
+      value: notice,
+      ttl: SALE_NOTICE_TTL_SECONDS,
+    });
+  }
+
+  loadSaleNotice(phone: string): Promise<SaleNotice | null> {
+    return this.cache.get<SaleNotice>({ prefix: SALE_NOTICE_PREFIX, key: phone });
+  }
+
+  async clearSaleNotice(phone: string): Promise<void> {
+    await this.cache.delete({ prefix: SALE_NOTICE_PREFIX, key: phone });
   }
 
   async saveOrderKeepingTtl(phone: string, state: OrderState): Promise<void> {

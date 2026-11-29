@@ -123,6 +123,23 @@ describe('ConversationRepository (pedido em andamento)', () => {
     await expect(repository.loadOrder('5586999991234')).resolves.toBeNull();
   });
 
+  it('saveSaleNotice grava o aviso da venda por 24 h; load e clear usam o mesmo prefixo', async () => {
+    const { repository, cache } = setupStore();
+    const notice = { saleId: 55, replies: [{ type: 'text' as const, text: 'Pedido nº 55' }] };
+
+    await repository.saveSaleNotice('5586999991234', notice);
+    expect(cache.set).toHaveBeenCalledWith({
+      prefix: 'conversation:sale-notice',
+      key: '5586999991234',
+      value: notice,
+      ttl: 86_400,
+    });
+    await expect(repository.loadSaleNotice('5586999991234')).resolves.toEqual(notice);
+
+    await repository.clearSaleNotice('5586999991234');
+    await expect(repository.loadSaleNotice('5586999991234')).resolves.toBeNull();
+  });
+
   it('withPhoneLock serializa duas chamadas simultâneas do mesmo telefone', async () => {
     const { repository } = setupStore();
     const events: string[] = [];

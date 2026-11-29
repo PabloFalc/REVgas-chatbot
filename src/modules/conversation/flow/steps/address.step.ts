@@ -58,7 +58,7 @@ const chooseAddress: AskFn = async state => {
   if (addresses.length <= BUTTON_LIMIT) {
     const options = addresses.map((address, index) => ({
       id: `address:${index}`,
-      title: msg.addressLabel(address),
+      title: msg.addressOption(index + 1),
     }));
     const body = `${msg.chooseAddress}\n${numbered(addresses)}`;
     return {
@@ -125,7 +125,7 @@ function typedAddress(raw: string, addresses: Address[]) {
   return matchOption(raw, [
     ...addresses.map((address, index) => ({
       id: String(index),
-      labels: [msg.addressLabel(address)],
+      labels: [msg.addressLabel(address), msg.addressOption(index + 1)],
     })),
     {
       id: 'new',

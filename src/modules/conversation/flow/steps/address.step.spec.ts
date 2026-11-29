@@ -88,6 +88,46 @@ describe('chooseAddress', () => {
   });
 });
 
+describe('chooseAddress com rua igual', () => {
+  const longStreet = {
+    street: 'Rua Desembargador Freitas',
+    number: '100',
+    neighborhood: 'Centro',
+    city: 'Teresina',
+    state: 'PI',
+  };
+  const sameStreet = { ...longStreet, number: '250', neighborhood: 'Fátima' };
+  const twins: OrderState = { ...known, addresses: [longStreet, sameStreet] };
+
+  it('botões de endereço têm títulos únicos mesmo com rua igual', async () => {
+    const result = await asks.chooseAddress?.(twins, createFakeTools());
+    const reply = result?.replies[0];
+    expect(reply?.type).toBe('buttons');
+    if (reply?.type !== 'buttons') return;
+    expect(reply.buttons).toEqual([
+      { id: 'address:0', title: 'Endereço 1' },
+      { id: 'address:1', title: 'Endereço 2' },
+      { id: 'address:new', title: msg.otherAddress },
+    ]);
+    expect(reply.body).toContain(`1. ${msg.addressFull(longStreet)}`);
+    expect(reply.body).toContain(`2. ${msg.addressFull(sameStreet)}`);
+  });
+
+  it("resposta '2' escolhe o segundo endereço", async () => {
+    const result = await handlers.chooseAddress?.(twins, say('2'), createFakeTools());
+    expect(result?.state?.address).toEqual(sameStreet);
+  });
+
+  it.each([
+    ['Endereço 2', 1],
+    ['endereco 1', 0],
+    ['Rua Desembargador Freitas, 250 – Fátima', 1],
+  ])('resposta digitada "%s" escolhe o endereço certo', async (raw, index) => {
+    const result = await handlers.chooseAddress?.(twins, say(raw), createFakeTools());
+    expect(result?.state?.address).toEqual(twins.addresses?.[index]);
+  });
+});
+
 describe('askNewAddress', () => {
   const state: OrderState = { ...known, step: 'askNewAddress' };
 

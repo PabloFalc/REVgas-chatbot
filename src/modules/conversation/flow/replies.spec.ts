@@ -32,3 +32,23 @@ describe('corpo das respostas', () => {
     });
   });
 });
+
+describe('títulos dos botões', () => {
+  it('buttons recusa títulos repetidos depois do corte', () => {
+    expect(() =>
+      buttons('Para onde vai o gás?', [
+        { id: 'address:0', title: 'Rua Desembargador Freitas, 100 – Centro' },
+        { id: 'address:1', title: 'Rua Desembargador Freitas, 250 – Fátima' },
+      ]),
+    ).toThrow();
+  });
+
+  it('buttons aceita títulos diferentes depois do corte', () => {
+    expect(
+      buttons('Para onde vai o gás?', [
+        { id: 'address:0', title: 'Endereço 1' },
+        { id: 'address:1', title: 'Endereço 2' },
+      ]).type,
+    ).toBe('buttons');
+  });
+});
