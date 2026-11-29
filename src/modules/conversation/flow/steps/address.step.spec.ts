@@ -708,6 +708,17 @@ describe('confirmAddress: recusa e reenvio do cadastro', () => {
     expect(retype?.state?.draftAddress).toBeUndefined();
   });
 
+  it.each(['corrigir o endereço', 'quero corrigir o endereço', 'corrige endereço'])(
+    '"%s" depois da recusa refaz o endereço em vez de voltar ao nome',
+    async raw => {
+      const afterRejection = { ...newCustomer, registerAttempts: 1 };
+      const result = await handlers.confirmAddress?.(afterRejection, say(raw), createFakeTools());
+      expect(result?.state?.step).toBe('askNewAddress');
+      expect(result?.state?.draftAddress).toBeUndefined();
+      expect(result?.state?.customer).toEqual(newCustomer.customer);
+    },
+  );
+
   it('register:fix com cliente já verificado é ignorado', async () => {
     const tools = createFakeTools();
     const verified: OrderState = {

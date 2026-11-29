@@ -404,6 +404,13 @@ function wantsToFixData(state: OrderState, input: FlowInput, raw: string | null)
 
 const handleConfirmAddress: HandleFn = async (state, input, tools) => {
   const raw = textOf(input);
+  if (
+    raw !== null &&
+    /\bcorrig/.test(normalizeText(raw)) &&
+    /\bendereco/.test(normalizeText(raw))
+  ) {
+    return askNewAddress(withoutDraft(state), tools);
+  }
   if (wantsToFixData(state, input, raw)) {
     const { registerPending: _pending, ...rest } = state;
     return { state: { ...rest, step: 'askName', customer: {} }, replies: [text(msg.askName)] };
