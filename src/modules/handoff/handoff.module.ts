@@ -6,8 +6,11 @@ import { MetricsModule } from 'src/modules/metrics/metrics.module';
 import { parseServiceHours } from 'src/utils/service-hours';
 import { DeskGateway } from './desk.gateway';
 import { DeskMirrorService } from './desk-mirror.service';
+import { DeskNoticesService } from './desk-notices.service';
 import { HandoffRepository } from './handoff.repository';
-import { HANDOFF_CLOCK, HandoffService, SERVICE_HOURS } from './handoff.service';
+import { HandoffService } from './handoff.service';
+import { HANDOFF_CLOCK, SERVICE_HOURS } from './handoff.tokens';
+import { HandoffActiveStateService } from './handoff-active-state.service';
 import { QueueSnapshotScheduler } from './queue-snapshot.scheduler';
 
 @Module({
@@ -17,10 +20,12 @@ import { QueueSnapshotScheduler } from './queue-snapshot.scheduler';
     HandoffRepository,
     DeskGateway,
     DeskMirrorService,
+    DeskNoticesService,
+    HandoffActiveStateService,
     QueueSnapshotScheduler,
     { provide: HANDOFF_CLOCK, useValue: { now: () => new Date() } },
     { provide: SERVICE_HOURS, useFactory: () => parseServiceHours(env.SERVICE_HOURS ?? '') },
   ],
-  exports: [HandoffService],
+  exports: [HandoffService, DeskMirrorService],
 })
 export class HandoffModule {}

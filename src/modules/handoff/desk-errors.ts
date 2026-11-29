@@ -1,4 +1,6 @@
+import type { PinoLogger } from 'nestjs-pino';
 import { ChatwootError } from 'src/core/erros/chatwoot/chatwoot.errors';
+import { maskPhone } from 'src/utils/mask';
 
 export function errorKind(error: unknown): string {
   if (error instanceof ChatwootError) return error.kind;
@@ -7,4 +9,8 @@ export function errorKind(error: unknown): string {
 
 export function isGone(error: unknown): boolean {
   return error instanceof ChatwootError && error.kind === 'not_found';
+}
+
+export function warnDesk(logger: PinoLogger, phone: string, error: unknown, message: string): void {
+  logger.warn({ component: 'handoff', from: maskPhone(phone), error: errorKind(error) }, message);
 }

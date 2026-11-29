@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { HIDDEN_CPF, hideCpfs } from 'src/utils/cpf';
-import { maskPhone } from 'src/utils/mask';
-import type { DeskInbound, HandoffState } from './contracts/handoff.types';
+import type { DeskInbound } from './contracts/handoff.types';
 import { DeskGateway } from './desk.gateway';
-import { errorKind, isGone } from './desk-errors';
+import { isGone, warnDesk } from './desk-errors';
 import { HandoffRepository } from './handoff.repository';
+import { HandoffActiveStateService } from './handoff-active-state.service';
 
 export interface TurnRecord {
   phone: string;
@@ -17,8 +17,6 @@ export interface TurnRecord {
   ended: boolean;
   saleId?: number;
 }
-
-export type ActiveStateLoader = (phone: string) => Promise<HandoffState | null>;
 
 const UNSUPPORTED_LABELS: Record<string, string> = {
   audio: 'áudio',
@@ -48,19 +46,16 @@ export class DeskMirrorService {
   constructor(
     private readonly repo: HandoffRepository,
     private readonly desk: DeskGateway,
+    private readonly active: HandoffActiveStateService,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(DeskMirrorService.name);
   }
 
-  async forwardToAgent(
-    phone: string,
-    inbound: DeskInbound,
-    activeState: ActiveStateLoader,
-  ): Promise<void> {
+  async forwardToAgent(phone: string, inbound: DeskInbound): Promise<void> {
     if (!this.desk.enabled) return;
     try {
-      const state = await activeState(phone);
+      const state = await this.active.load(phone);
       if (!state) return;
       await this.desk.postIncoming(state.conversationId, deskText(inbound, false));
     } catch (error) {
@@ -69,10 +64,10 @@ export class DeskMirrorService {
     }
   }
 
-  async recordTurn(turn: TurnRecord, activeState: ActiveStateLoader): Promise<void> {
+  async recordTurn(turn: TurnRecord): Promise<void> {
     if (!this.desk.enabled) return;
     try {
-      await this.retryIfGone(turn.phone, () => this.mirrorTurn(turn, activeState));
+      await this.retryIfGone(turn.phone, () => this.mirrorTurn(turn));
     } catch (error) {
       this.warn(turn.phone, error, 'Falha ao espelhar a conversa no Chatwoot');
     }
@@ -125,16 +120,13 @@ export class DeskMirrorService {
     );
   }
 
-  warn(phone: string, error: unknown, message: string): void {
-    this.logger.warn(
-      { component: 'handoff', from: maskPhone(phone), error: errorKind(error) },
-      message,
-    );
+  private warn(phone: string, error: unknown, message: string): void {
+    warnDesk(this.logger, phone, error, message);
   }
 
-  private async mirrorTurn(turn: TurnRecord, activeState: ActiveStateLoader): Promise<void> {
+  private async mirrorTurn(turn: TurnRecord): Promise<void> {
     const { phone } = turn;
-    const state = await activeState(phone);
+    const state = await this.active.load(phone);
     if (!state && turn.newCycle) await this.resolveStaleThread(phone);
     const conversationId = state?.conversationId ?? (await this.ensureThread(phone, turn.name));
     await this.desk.postIncoming(conversationId, deskText(turn.inbound, turn.sensitive));

@@ -1,4 +1,5 @@
 import type { HandoffReason, HandoffState } from './contracts/handoff.types';
+import { isLeavableReason } from './contracts/queue-exit';
 
 const HOUR_MS = 3_600_000;
 export const ACTIVE_EXPIRY_MS = 24 * HOUR_MS;
@@ -50,4 +51,8 @@ export function toActive(state: HandoffState, now: Date, handoffId: string): Han
 
 export function withQueueReply(state: HandoffState): HandoffState {
   return { ...state, queueReplies: (state.queueReplies ?? 0) + 1 };
+}
+
+export function canLeave(state: HandoffState): boolean {
+  return !state.emergency && isLeavableReason(state.reason);
 }

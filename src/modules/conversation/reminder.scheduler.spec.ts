@@ -2,6 +2,7 @@ import type { PinoLogger } from 'nestjs-pino';
 import type { RedisService } from 'src/infra/cache/redis.service';
 import { createFakeCache } from 'src/infra/cache/testing/fake-cache';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { DeskMirrorService } from '../handoff/desk-mirror.service';
 import type { HandoffService } from '../handoff/handoff.service';
 import type { BotEventsRepository } from '../metrics/bot-events.repository';
 import { ConversationRepository, ORDER_PREFIX } from './conversation.repository';
@@ -39,8 +40,8 @@ function setup(phones = [PHONE], conversations?: ConversationRepository) {
   const flowTools = { forPhone: vi.fn(() => createFakeTools()) };
   const handoff = {
     routeFor: vi.fn(async () => 'bot' as 'bot' | 'queued' | 'agent'),
-    mirrorOutgoing: vi.fn(async () => undefined),
   };
+  const mirror = { mirrorOutgoing: vi.fn(async () => undefined) };
   const events = { record: vi.fn() };
   const logger = {
     setContext: vi.fn(),
@@ -54,10 +55,11 @@ function setup(phones = [PHONE], conversations?: ConversationRepository) {
     messaging as unknown as MessagingGateway,
     flowTools as unknown as FlowToolsService,
     handoff as unknown as HandoffService,
+    mirror as unknown as DeskMirrorService,
     logger as unknown as PinoLogger,
     events as unknown as BotEventsRepository,
   );
-  return { events, scheduler, repository, messaging, flowTools, handoff, logger };
+  return { events, scheduler, repository, messaging, flowTools, handoff, mirror, logger };
 }
 
 afterEach(() => {
@@ -102,16 +104,16 @@ describe('ReminderScheduler.tick', () => {
   });
 
   it('espelha o texto do lembrete no atendimento depois de enviar', async () => {
-    const { scheduler, messaging, handoff } = setup();
+    const { scheduler, messaging, mirror } = setup();
     let sentWhenMirrored = -1;
-    handoff.mirrorOutgoing.mockImplementationOnce(async () => {
+    mirror.mirrorOutgoing.mockImplementationOnce(async () => {
       sentWhenMirrored = messaging.send.mock.calls.length;
     });
 
     await scheduler.tick();
 
     expect(sentWhenMirrored).toBe(2);
-    expect(handoff.mirrorOutgoing).toHaveBeenCalledWith(PHONE, [
+    expect(mirror.mirrorOutgoing).toHaveBeenCalledWith(PHONE, [
       'Ainda está aí? Seu pedido fica guardado por mais 5 minutos.',
       expect.any(String),
     ]);
@@ -187,7 +189,7 @@ describe('ReminderScheduler.tick', () => {
   it.each(['queued', 'agent'] as const)(
     'não envia lembrete quando existe handoff aberto (%s)',
     async route => {
-      const { scheduler, repository, messaging, handoff, events, logger } = setup();
+      const { scheduler, repository, messaging, handoff, events, logger, mirror } = setup();
       handoff.routeFor.mockResolvedValueOnce(route);
 
       await scheduler.tick();
@@ -196,7 +198,7 @@ describe('ReminderScheduler.tick', () => {
       expect(messaging.send).not.toHaveBeenCalled();
       expect(events.record).not.toHaveBeenCalled();
       expect(repository.saveOrderKeepingTtl).not.toHaveBeenCalled();
-      expect(handoff.mirrorOutgoing).not.toHaveBeenCalled();
+      expect(mirror.mirrorOutgoing).not.toHaveBeenCalled();
       expect(logger.debug).toHaveBeenCalledWith(
         expect.objectContaining({ reason: 'handoff' }),
         'Lembrete ignorado',
@@ -214,14 +216,14 @@ describe('ReminderScheduler.tick', () => {
   });
 
   it('falha ao consultar o handoff não envia e não impede o próximo telefone', async () => {
-    const { scheduler, messaging, handoff, events, logger } = setup([PHONE, OTHER]);
+    const { scheduler, messaging, handoff, events, logger, mirror } = setup([PHONE, OTHER]);
     handoff.routeFor.mockRejectedValueOnce(new Error('redis fora'));
 
     await expect(scheduler.tick()).resolves.toBeUndefined();
 
     expect(messaging.send.mock.calls.some(([to]) => to === PHONE)).toBe(false);
     expect(messaging.send.mock.calls.some(([to]) => to === OTHER)).toBe(true);
-    expect(handoff.mirrorOutgoing).not.toHaveBeenCalledWith(PHONE, expect.anything());
+    expect(mirror.mirrorOutgoing).not.toHaveBeenCalledWith(PHONE, expect.anything());
     expect(events.record).toHaveBeenCalledTimes(1);
     expect(logger.error).toHaveBeenCalledOnce();
     expect(JSON.stringify(logger.error.mock.calls)).not.toContain(PHONE);

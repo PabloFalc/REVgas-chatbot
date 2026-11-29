@@ -9,12 +9,13 @@ import {
   SaleAlreadyRegisteredError,
   type SaleAttemptStatus,
   SaleAttemptStoreError,
+  type SaleOrder,
   SaleRejectedError,
   SaleUncertainError,
 } from 'src/modules/order/contracts/order.types';
 import { describe, expect, it, vi } from 'vitest';
 import { runFlow } from '../flow';
-import { type FlowInput, type OrderState, ToolError } from '../flow.types';
+import { type FlowInput, type FlowTools, type OrderState, ToolError } from '../flow.types';
 import { msg } from '../messages';
 import { text } from '../replies';
 import { createFakeTools, FAKE_NOW, FAKE_PHONE } from '../testing/fake-tools';
@@ -62,6 +63,31 @@ const order = {
   paymentType: 'PIX',
   total: 110,
 };
+
+function recording(overrides: Partial<FlowTools> = {}) {
+  const sales: { order: SaleOrder; checkpointsBefore: number }[] = [];
+  const checkpoints: OrderState[] = [];
+  const quoteOptions: unknown[] = [];
+  const tools = createFakeTools({
+    quote: async (_customer, _productId, _paymentType, quantity, options) => {
+      quoteOptions.push(options);
+      return { unitPrice: 110, total: 110 * quantity };
+    },
+    checkpoint: async state => {
+      checkpoints.push(state);
+    },
+    createSale: async order => {
+      sales.push({ order, checkpointsBefore: checkpoints.length });
+      return 4521;
+    },
+    ...overrides,
+  });
+  return { tools, sales, checkpoints, quoteOptions };
+}
+
+function trackedEvents(tools: { calls: { name: string; args: unknown[] }[] }): unknown[] {
+  return tools.calls.filter(call => call.name === 'track').map(call => call.args[0]);
+}
 
 function callNames(calls: { name: string }[]): string[] {
   return calls.map(call => call.name);
@@ -231,13 +257,13 @@ describe('summary', () => {
       if (!shownYesterday) throw new Error('expected summary');
       const oldButton = confirmButton(shownYesterday);
       const today: OrderState = { ...base, cycleId: TODAY };
-      const tools = createFakeTools();
+      const { tools, sales, checkpoints } = recording();
       const result = await handlers.summary?.(today, pick(oldButton), tools);
-      expect(callNames(tools.calls)).toEqual(['track']);
-      expect(tools.calls[0].args[0]).toEqual({
-        name: 'summary_confirmation_rejected',
-        reason: 'stale_revision',
-      });
+      expect(sales).toEqual([]);
+      expect(checkpoints).toEqual([]);
+      expect(trackedEvents(tools)).toEqual([
+        { name: 'summary_confirmation_rejected', reason: 'stale_revision' },
+      ]);
       expect(result?.saleId).toBeUndefined();
       expect(result?.state).toEqual(today);
       expect(result?.replies[0]).toEqual(text(msg.staleConfirmation));
@@ -254,10 +280,10 @@ describe('summary', () => {
       const shown = await asks.summary?.({ ...base, cycleId: TODAY }, createFakeTools());
       if (!shown?.state) throw new Error('expected summary');
       expect(confirmButton(shown)).toBe('summary:confirm:1:9f0c1d2e');
-      const tools = createFakeTools();
+      const { tools, sales } = recording();
       const result = await handlers.summary?.(shown.state, pick(confirmButton(shown)), tools);
       expect(result?.saleId).toBe(4521);
-      expect(callNames(tools.calls)).toEqual(['quote', 'checkpoint', 'createSale']);
+      expect(sales.map(sale => sale.order)).toEqual([order]);
     });
 
     it('botão sem a marca do ciclo atual não confirma', async () => {
@@ -268,9 +294,12 @@ describe('summary', () => {
         'summary:confirm:1:1b4e28ba',
         'summary:confirm:1:9f0c1d2e:1',
       ]) {
-        const tools = createFakeTools();
+        const { tools, sales } = recording();
         const result = await handlers.summary?.(today, pick(id), tools);
-        expect(callNames(tools.calls), id).toEqual(['track']);
+        expect(sales, id).toEqual([]);
+        expect(trackedEvents(tools), id).toEqual([
+          { name: 'summary_confirmation_rejected', reason: 'stale_revision' },
+        ]);
         expect(result?.saleId, id).toBeUndefined();
         expect(result?.replies[0], id).toEqual(text(msg.staleConfirmation));
       }
@@ -288,7 +317,7 @@ describe('summary', () => {
   });
 
   it('corrigir incrementa a revisão e confirmar com o botão novo vende', async () => {
-    const tools = createFakeTools();
+    const { tools, sales } = recording();
     const fixing = await handlers.summary?.(base, pick('summary:fix'), tools);
     const choosing = await handlers.chooseCorrection?.(
       fixing?.state as OrderState,
@@ -300,14 +329,14 @@ describe('summary', () => {
       pick('address:0'),
       tools,
     );
-    tools.calls.length = 0;
+    expect(sales).toEqual([]);
     const done = await handlers.summary?.(
       next?.state as OrderState,
       pick('summary:confirm:2'),
       tools,
     );
     expect(done?.saleId).toBe(4521);
-    expect(tools.calls.map(call => call.name)).toEqual(['quote', 'checkpoint', 'createSale']);
+    expect(sales).toHaveLength(1);
   });
 
   describe('texto livre depois do resumo', () => {
@@ -350,11 +379,12 @@ describe('summary', () => {
     });
 
     it('botão da revisão anterior não vende depois da mudança por texto', async () => {
-      const tools = reading({ quantity: 2 });
+      const { tools, sales } = recording({
+        interpret: async () => ({ intent: 'order', confidence: 0.9, quantity: 2 }),
+      });
       const changed = await handlers.summary?.(base, typed('quero 2'), tools);
-      tools.calls.length = 0;
       const result = await handlers.summary?.(changed?.state as OrderState, pick(CONFIRM), tools);
-      expect(tools.calls.map(call => call.name)).not.toContain('createSale');
+      expect(sales).toEqual([]);
       expect(result?.saleId).toBeUndefined();
       expect(result?.replies[0]).toEqual(text(msg.staleConfirmation));
     });
@@ -395,7 +425,14 @@ describe('summary', () => {
 
     it('botão anterior só vende o troco do resumo em que foi tocado', async () => {
       const state: OrderState = { ...base, revision: 3, payment: money, changeFor: 150 };
-      const tools = reading({ payment: 'MONEY' });
+      const sales: SaleOrder[] = [];
+      const tools = createFakeTools({
+        interpret: async () => ({ intent: 'order', confidence: 0.9, payment: 'MONEY' }),
+        createSale: async sale => {
+          sales.push(sale);
+          return 4521;
+        },
+      });
       const answer = async (current: OrderState, input: FlowInput) => {
         const handle = handlers[current.step];
         if (!handle) throw new Error(`sem handler para ${current.step}`);
@@ -407,10 +444,7 @@ describe('summary', () => {
       current = await answer(current, pick('change:yes'));
       current = await answer(current, typed('200'));
       await handlers.summary?.(current, pick('summary:confirm:3'), tools);
-      const sold = tools.calls
-        .filter(call => call.name === 'createSale')
-        .map(call => (call.args[0] as { observation?: string }).observation);
-      expect(sold).toEqual(['Troco para R$ 150,00']);
+      expect(sales.map(sale => sale.observation)).toEqual(['Troco para R$ 150,00']);
     });
 
     it('texto irrelevante não incrementa a revisão nem altera o pedido', async () => {
@@ -468,7 +502,7 @@ describe('summary', () => {
   });
 
   it('confirmar salva o checkpoint antes de criar a venda e encerra', async () => {
-    const tools = createFakeTools();
+    const { tools, sales, checkpoints, quoteOptions } = recording();
     const result = await handlers.summary?.(base, pick(CONFIRM), tools);
     expect(result).toEqual({
       state: null,
@@ -478,13 +512,13 @@ describe('summary', () => {
     expect(msg.saleCreated(4521, 110)).toBe(
       'Pedido nº 4521 registrado na revenda. Total: R$ 110,00.',
     );
-    expect(tools.calls.map(c => c.name)).toEqual(['quote', 'checkpoint', 'createSale']);
-    expect(tools.calls[0].args.at(-1)).toEqual({ live: true });
-    expect(tools.calls[1].args[0]).toMatchObject({
+    expect(quoteOptions).toEqual([{ live: true }]);
+    expect(checkpoints).toHaveLength(1);
+    expect(checkpoints[0]).toMatchObject({
       step: 'creatingSale',
       saleAttemptAt: FAKE_NOW.toISOString(),
     });
-    expect(tools.calls[2].args[0]).toEqual(order);
+    expect(sales).toEqual([{ order, checkpointsBefore: 1 }]);
   });
 
   it('mesmo preço no confirmar cria a venda', async () => {

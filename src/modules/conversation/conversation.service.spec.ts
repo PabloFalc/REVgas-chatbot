@@ -9,6 +9,7 @@ import {
 import { FakeWhatsappClient } from 'src/integrations/whatsapp/fake-whatsapp.client';
 import { textWebhook, webhookPayload } from 'src/integrations/whatsapp/testing/webhook.testing';
 import { parseWebhook } from 'src/integrations/whatsapp/webhook/webhook.parser';
+import type { DeskMirrorService } from 'src/modules/handoff/desk-mirror.service';
 import type { HandoffService } from 'src/modules/handoff/handoff.service';
 import { mockOf } from 'src/testing/mock-of';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -86,14 +87,16 @@ function setup(whatsapp = new FakeWhatsappClient()) {
   const flowTools = mockOf<FlowToolsService>()({ forPhone: vi.fn(() => createFakeTools()) });
   const handoff = mockOf<HandoffService>()({
     routeFor: vi.fn(async () => 'bot' as 'bot' | 'queued' | 'agent'),
-    forwardToAgent: vi.fn(async () => undefined),
     flagEmergency: vi.fn(async () => undefined),
-    recordTurn: vi.fn(async () => undefined),
     registerQueueReply: vi.fn(async () => 1),
     canLeaveQueue: vi.fn(async () => true),
     leaveQueue: vi.fn(async () => 'left' as 'left' | 'kept' | 'not_queued'),
     noteWindowClosedFor: vi.fn(async () => undefined),
     notePendingSale: vi.fn(async () => true),
+  });
+  const mirror = mockOf<DeskMirrorService>()({
+    forwardToAgent: vi.fn(async () => undefined),
+    recordTurn: vi.fn(async () => undefined),
     mirrorOutgoing: vi.fn(async () => undefined),
   });
   const events = mockOf<BotEventsRepository>()({ record: vi.fn() });
@@ -109,10 +112,22 @@ function setup(whatsapp = new FakeWhatsappClient()) {
     new MessagingGateway(whatsapp),
     flowTools,
     handoff,
+    mirror,
     logger,
     events,
   );
-  return { events, service, repository, flowTools, whatsapp, logger, handoff, orders, reminders };
+  return {
+    events,
+    service,
+    repository,
+    flowTools,
+    whatsapp,
+    logger,
+    handoff,
+    mirror,
+    orders,
+    reminders,
+  };
 }
 
 describe('ConversationService.handle', () => {
@@ -290,14 +305,14 @@ describe('ConversationService.handle', () => {
   });
 
   it('falha ao ler o pedido não trata a mensagem como conversa nova e avisa a instabilidade', async () => {
-    const { service, repository, whatsapp, logger, handoff, orders } = setup();
+    const { service, repository, whatsapp, logger, orders, mirror } = setup();
     repository.loadOrder.mockRejectedValueOnce(new Error('ECONNREFUSED'));
 
     await service.handle(parseWebhook(textWebhook('oi', 'wamid.LO')));
 
     expect(runFlowMock).not.toHaveBeenCalled();
     expect(orders.size).toBe(0);
-    expect(handoff.recordTurn).not.toHaveBeenCalled();
+    expect(mirror.recordTurn).not.toHaveBeenCalled();
     expect(whatsapp.sent).toHaveLength(1);
     expect(JSON.stringify(whatsapp.sent[0].body)).toContain(msg.unavailable);
     expect(logger.error).toHaveBeenCalledWith(
@@ -307,14 +322,14 @@ describe('ConversationService.handle', () => {
   });
 
   it('falha ao consultar o handoff não devolve o cliente ao bot e avisa a instabilidade', async () => {
-    const { service, repository, whatsapp, logger, handoff } = setup();
+    const { service, repository, whatsapp, logger, handoff, mirror } = setup();
     handoff.routeFor.mockRejectedValueOnce(new Error('ECONNREFUSED'));
 
     await service.handle(parseWebhook(textWebhook('oi', 'wamid.RF')));
 
     expect(runFlowMock).not.toHaveBeenCalled();
     expect(repository.loadOrder).not.toHaveBeenCalled();
-    expect(handoff.forwardToAgent).not.toHaveBeenCalled();
+    expect(mirror.forwardToAgent).not.toHaveBeenCalled();
     expect(whatsapp.sent).toHaveLength(1);
     expect(JSON.stringify(whatsapp.sent[0].body)).toContain(msg.unavailable);
     expect(logger.error).toHaveBeenCalledOnce();
@@ -548,7 +563,7 @@ describe('ConversationService venda criada', () => {
   });
 
   it('venda criada é confirmada ao cliente mesmo se cancelar o lembrete falhar', async () => {
-    const { service, repository, whatsapp, logger, handoff } = setup();
+    const { service, repository, whatsapp, logger, mirror } = setup();
     repository.cancelReminder.mockRejectedValueOnce(new Error('ECONNREFUSED'));
     runFlowMock.mockResolvedValueOnce(saleResult);
 
@@ -556,7 +571,7 @@ describe('ConversationService venda criada', () => {
 
     expect(whatsapp.sent).toHaveLength(1);
     expect(JSON.stringify(whatsapp.sent[0].body)).toContain('Pedido nº 55 confirmado');
-    expect(handoff.recordTurn).toHaveBeenCalledWith(expect.objectContaining({ saleId: 55 }));
+    expect(mirror.recordTurn).toHaveBeenCalledWith(expect.objectContaining({ saleId: 55 }));
     expect(logger.error).toHaveBeenCalledWith(
       expect.objectContaining({ messageId: 'wamid.V5', from: '*******1234' }),
       'Falha ao atualizar o lembrete',
@@ -694,7 +709,7 @@ describe('ConversationService lembrete', () => {
 
 describe('ConversationService fila de atendimento', () => {
   it('não roteia para o fluxo comercial enquanto o handoff está na fila', async () => {
-    const { service, repository, flowTools, handoff, orders, reminders } = setup();
+    const { service, repository, flowTools, handoff, orders, reminders, mirror } = setup();
     handoff.routeFor.mockResolvedValueOnce('queued');
 
     await service.handle(parseWebhook(textWebhook('quero 2 botijões', 'wamid.Q1')));
@@ -706,18 +721,18 @@ describe('ConversationService fila de atendimento', () => {
     expect(repository.clearOrder).not.toHaveBeenCalled();
     expect(reminders.size).toBe(0);
     expect(repository.cancelReminder).not.toHaveBeenCalled();
-    expect(handoff.forwardToAgent).not.toHaveBeenCalled();
+    expect(mirror.forwardToAgent).not.toHaveBeenCalled();
   });
 
   it('responde apenas a mensagem de espera durante handoff queued', async () => {
-    const { service, whatsapp, handoff } = setup();
+    const { service, whatsapp, handoff, mirror } = setup();
     handoff.routeFor.mockResolvedValueOnce('queued');
 
     await service.handle(parseWebhook(textWebhook('12345678909', 'wamid.Q2')));
 
     expect(whatsapp.sent).toHaveLength(1);
     expect(JSON.stringify(whatsapp.sent[0].body)).toContain(msg.handoffQueued);
-    expect(handoff.recordTurn).toHaveBeenCalledExactlyOnceWith({
+    expect(mirror.recordTurn).toHaveBeenCalledExactlyOnceWith({
       phone: '5586999991234',
       name: 'Cliente Teste',
       inbound: { type: 'text', text: '12345678909' },
@@ -854,7 +869,8 @@ describe('ConversationService fila de atendimento', () => {
   });
 
   it('botão de resposta na fila não chama fluxo, ferramentas nem pedido', async () => {
-    const { service, whatsapp, handoff, repository, flowTools, orders, reminders } = setup();
+    const { service, whatsapp, handoff, repository, flowTools, orders, reminders, mirror } =
+      setup();
     handoff.routeFor.mockResolvedValue('queued');
 
     await service.handle(
@@ -883,19 +899,19 @@ describe('ConversationService fila de atendimento', () => {
     expect(repository.loadOrder).not.toHaveBeenCalled();
     expect(orders.size).toBe(0);
     expect(reminders.size).toBe(0);
-    expect(handoff.forwardToAgent).not.toHaveBeenCalled();
+    expect(mirror.forwardToAgent).not.toHaveBeenCalled();
   });
 });
 
 describe('ConversationService atendente', () => {
   it('rota agent: repassa ao atendente sem fluxo, pedido, lembrete nem resposta', async () => {
-    const { service, repository, whatsapp, handoff, logger, orders, reminders } = setup();
+    const { service, repository, whatsapp, handoff, logger, orders, reminders, mirror } = setup();
     handoff.routeFor.mockResolvedValueOnce('agent');
 
     await service.handle(parseWebhook(textWebhook('preciso de ajuda', 'wamid.A1')));
 
     expect(whatsapp.read).toEqual(['wamid.A1']);
-    expect(handoff.forwardToAgent).toHaveBeenCalledWith('5586999991234', {
+    expect(mirror.forwardToAgent).toHaveBeenCalledWith('5586999991234', {
       type: 'text',
       text: 'preciso de ajuda',
     });
@@ -904,12 +920,12 @@ describe('ConversationService atendente', () => {
     expect(orders.size).toBe(0);
     expect(repository.clearOrder).not.toHaveBeenCalled();
     expect(reminders.size).toBe(0);
-    expect(handoff.recordTurn).not.toHaveBeenCalled();
+    expect(mirror.recordTurn).not.toHaveBeenCalled();
     expect(JSON.stringify(logger.info.mock.calls)).not.toContain('preciso de ajuda');
   });
 
   it('rota agent com vazamento envia a instrução de segurança e marca urgente', async () => {
-    const { service, whatsapp, handoff, repository, logger } = setup();
+    const { service, whatsapp, handoff, repository, logger, mirror } = setup();
     handoff.routeFor.mockResolvedValueOnce('agent');
 
     await service.handle(parseWebhook(textWebhook('tem cheiro de gás aqui', 'wamid.E1')));
@@ -918,19 +934,19 @@ describe('ConversationService atendente', () => {
     expect(whatsapp.sent).toHaveLength(1);
     expect(whatsapp.sent[0]).toMatchObject({ type: 'text', to: '5586999991234' });
     expect(JSON.stringify(whatsapp.sent[0].body)).toContain(msg.emergency);
-    expect(handoff.mirrorOutgoing).toHaveBeenCalledWith('5586999991234', [msg.emergency]);
-    expect(handoff.forwardToAgent).toHaveBeenCalledWith('5586999991234', {
+    expect(mirror.mirrorOutgoing).toHaveBeenCalledWith('5586999991234', [msg.emergency]);
+    expect(mirror.forwardToAgent).toHaveBeenCalledWith('5586999991234', {
       type: 'text',
       text: 'tem cheiro de gás aqui',
     });
     expect(handoff.flagEmergency).toHaveBeenCalledWith('5586999991234');
-    expect(handoff.recordTurn).not.toHaveBeenCalled();
+    expect(mirror.recordTurn).not.toHaveBeenCalled();
     expect(runFlowMock).not.toHaveBeenCalled();
     expect(JSON.stringify(logger.info.mock.calls)).not.toContain('cheiro');
   });
 
   it('rota agent com vazamento repetido em 10 min não repete a instrução', async () => {
-    const { service, whatsapp, handoff, repository } = setup();
+    const { service, whatsapp, handoff, repository, mirror } = setup();
     handoff.routeFor.mockResolvedValue('agent');
     repository.claimEmergencyNotice.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
 
@@ -938,34 +954,34 @@ describe('ConversationService atendente', () => {
     await service.handle(parseWebhook(textWebhook('socorro, vazando gás', 'wamid.E4')));
 
     expect(whatsapp.sent).toHaveLength(1);
-    expect(handoff.mirrorOutgoing).toHaveBeenCalledOnce();
-    expect(handoff.forwardToAgent).toHaveBeenCalledTimes(2);
+    expect(mirror.mirrorOutgoing).toHaveBeenCalledOnce();
+    expect(mirror.forwardToAgent).toHaveBeenCalledTimes(2);
     expect(handoff.flagEmergency).toHaveBeenCalledTimes(2);
   });
 
   it('rota agent: falha do WhatsApp na instrução não impede repasse, nota e prioridade', async () => {
     const whatsapp = new FakeWhatsappClient();
     vi.spyOn(whatsapp, 'sendText').mockRejectedValue(new WhatsappRejectedError('recusado'));
-    const { service, handoff } = setup(whatsapp);
+    const { service, handoff, mirror } = setup(whatsapp);
     handoff.routeFor.mockResolvedValueOnce('agent');
 
     await service.handle(parseWebhook(textWebhook('tem cheiro de gás aqui', 'wamid.E5')));
 
-    expect(handoff.forwardToAgent).toHaveBeenCalledOnce();
+    expect(mirror.forwardToAgent).toHaveBeenCalledOnce();
     expect(handoff.flagEmergency).toHaveBeenCalledOnce();
   });
 
   it('rota agent: envio da instrução falhando libera a chave, não espelha e segue o repasse', async () => {
     const whatsapp = new FakeWhatsappClient();
     vi.spyOn(whatsapp, 'sendText').mockRejectedValue(new WhatsappRejectedError('recusado'));
-    const { service, handoff, repository } = setup(whatsapp);
+    const { service, handoff, repository, mirror } = setup(whatsapp);
     handoff.routeFor.mockResolvedValueOnce('agent');
 
     await service.handle(parseWebhook(textWebhook('tem cheiro de gás aqui', 'wamid.E8')));
 
     expect(repository.releaseEmergencyNotice).toHaveBeenCalledWith('5586999991234');
-    expect(handoff.mirrorOutgoing).not.toHaveBeenCalled();
-    expect(handoff.forwardToAgent).toHaveBeenCalledOnce();
+    expect(mirror.mirrorOutgoing).not.toHaveBeenCalled();
+    expect(mirror.forwardToAgent).toHaveBeenCalledOnce();
     expect(handoff.flagEmergency).toHaveBeenCalledOnce();
   });
 
@@ -974,7 +990,7 @@ describe('ConversationService atendente', () => {
     const sendText = vi
       .spyOn(whatsapp, 'sendText')
       .mockRejectedValueOnce(new WhatsappRejectedError('recusado'));
-    const { service, handoff, repository } = setup(whatsapp);
+    const { service, handoff, repository, mirror } = setup(whatsapp);
     const held = new Set<string>();
     repository.claimEmergencyNotice.mockImplementation(async (phone: string) => {
       if (held.has(phone)) return false;
@@ -991,44 +1007,44 @@ describe('ConversationService atendente', () => {
 
     expect(sendText).toHaveBeenCalledTimes(2);
     expect(whatsapp.sent).toHaveLength(1);
-    expect(handoff.mirrorOutgoing).toHaveBeenCalledOnce();
+    expect(mirror.mirrorOutgoing).toHaveBeenCalledOnce();
   });
 
   it('rota agent: falha ao espelhar a instrução no ticket é logada e não impede o resto', async () => {
-    const { service, handoff, logger } = setup();
+    const { service, handoff, logger, mirror } = setup();
     handoff.routeFor.mockResolvedValueOnce('agent');
-    handoff.mirrorOutgoing.mockRejectedValueOnce(new Error('chatwoot fora'));
+    mirror.mirrorOutgoing.mockRejectedValueOnce(new Error('chatwoot fora'));
 
     await service.handle(parseWebhook(textWebhook('tem cheiro de gás aqui', 'wamid.E6')));
 
     expect(logger.warn).toHaveBeenCalled();
-    expect(handoff.forwardToAgent).toHaveBeenCalledOnce();
+    expect(mirror.forwardToAgent).toHaveBeenCalledOnce();
     expect(handoff.flagEmergency).toHaveBeenCalledOnce();
   });
 
   it('rota agent com texto comum não deixa nota de emergência', async () => {
-    const { service, handoff } = setup();
+    const { service, handoff, mirror } = setup();
     handoff.routeFor.mockResolvedValueOnce('agent');
 
     await service.handle(parseWebhook(textWebhook('pode ser amanhã?', 'wamid.E2')));
 
-    expect(handoff.forwardToAgent).toHaveBeenCalledOnce();
+    expect(mirror.forwardToAgent).toHaveBeenCalledOnce();
     expect(handoff.flagEmergency).not.toHaveBeenCalled();
   });
 
   it('rota agent sem emergência continua sem resposta do bot', async () => {
-    const { service, whatsapp, handoff, repository } = setup();
+    const { service, whatsapp, handoff, repository, mirror } = setup();
     handoff.routeFor.mockResolvedValueOnce('agent');
 
     await service.handle(parseWebhook(textWebhook('pode ser amanhã?', 'wamid.E7')));
 
     expect(whatsapp.sent).toEqual([]);
     expect(repository.claimEmergencyNotice).not.toHaveBeenCalled();
-    expect(handoff.mirrorOutgoing).not.toHaveBeenCalled();
+    expect(mirror.mirrorOutgoing).not.toHaveBeenCalled();
   });
 
   it('flagEmergency rejeitando é logado e não lança', async () => {
-    const { service, whatsapp, handoff, logger } = setup();
+    const { service, whatsapp, handoff, logger, mirror } = setup();
     handoff.routeFor.mockResolvedValueOnce('agent');
     handoff.flagEmergency.mockRejectedValueOnce(new Error('desk fora'));
 
@@ -1036,16 +1052,16 @@ describe('ConversationService atendente', () => {
       service.handle(parseWebhook(textWebhook('o botijão tá vazando', 'wamid.E3'))),
     ).resolves.toBeUndefined();
 
-    expect(handoff.forwardToAgent).toHaveBeenCalledOnce();
+    expect(mirror.forwardToAgent).toHaveBeenCalledOnce();
     expect(whatsapp.sent).toHaveLength(1);
     expect(logger.warn).toHaveBeenCalled();
     expect(logger.error).not.toHaveBeenCalled();
   });
 
   it('forwardToAgent rejeitando é logado e não lança', async () => {
-    const { service, handoff, logger } = setup();
+    const { service, handoff, logger, mirror } = setup();
     handoff.routeFor.mockResolvedValueOnce('agent');
-    handoff.forwardToAgent.mockRejectedValueOnce(new Error('desk fora'));
+    mirror.forwardToAgent.mockRejectedValueOnce(new Error('desk fora'));
 
     await expect(
       service.handle(parseWebhook(textWebhook('oi', 'wamid.A2'))),
@@ -1056,16 +1072,16 @@ describe('ConversationService atendente', () => {
   });
 
   it('turno normal: recordTurn roda depois do envio, com ciclo novo e respostas em texto', async () => {
-    const { service, whatsapp, handoff } = setup();
+    const { service, whatsapp, mirror } = setup();
     let sentWhenRecorded = -1;
-    handoff.recordTurn.mockImplementationOnce(async () => {
+    mirror.recordTurn.mockImplementationOnce(async () => {
       sentWhenRecorded = whatsapp.sent.length;
     });
 
     await service.handle(parseWebhook(textWebhook('oi', 'wamid.A3')));
 
     expect(sentWhenRecorded).toBe(1);
-    expect(handoff.recordTurn).toHaveBeenCalledWith({
+    expect(mirror.recordTurn).toHaveBeenCalledWith({
       phone: '5586999991234',
       name: expect.anything(),
       inbound: { type: 'text', text: 'oi' },
@@ -1078,27 +1094,27 @@ describe('ConversationService atendente', () => {
   });
 
   it('pedido em askCpf marca o turno como sensível e não é ciclo novo', async () => {
-    const { service, repository, handoff } = setup();
+    const { service, repository, mirror } = setup();
     repository.loadOrder.mockResolvedValueOnce({ step: 'askCpf', customer: {} });
 
     await service.handle(parseWebhook(textWebhook('12345678909', 'wamid.A4')));
 
-    expect(handoff.recordTurn).toHaveBeenCalledWith(
+    expect(mirror.recordTurn).toHaveBeenCalledWith(
       expect.objectContaining({ sensitive: true, newCycle: false }),
     );
   });
 
   it.each(CPF_STEPS)('pedido em %s marca o turno como sensível', async step => {
-    const { service, repository, handoff } = setup();
+    const { service, repository, mirror } = setup();
     repository.loadOrder.mockResolvedValueOnce({ step, customer: {} } as OrderState);
 
     await service.handle(parseWebhook(textWebhook('123', 'wamid.CPF')));
 
-    expect(handoff.recordTurn).toHaveBeenCalledWith(expect.objectContaining({ sensitive: true }));
+    expect(mirror.recordTurn).toHaveBeenCalledWith(expect.objectContaining({ sensitive: true }));
   });
 
   it('nome digitado em askName é espelhado normalmente', async () => {
-    const { service, repository, handoff } = setup();
+    const { service, repository, mirror } = setup();
     repository.loadOrder.mockResolvedValueOnce({ step: 'askName', customer: {} });
     runFlowMock.mockResolvedValueOnce({
       state: { step: 'askCpf', customer: { name: 'Joana Lima' } },
@@ -1107,7 +1123,7 @@ describe('ConversationService atendente', () => {
 
     await service.handle(parseWebhook(textWebhook('Joana Lima', 'wamid.NAME')));
 
-    expect(handoff.recordTurn).toHaveBeenCalledWith(
+    expect(mirror.recordTurn).toHaveBeenCalledWith(
       expect.objectContaining({
         inbound: { type: 'text', text: 'Joana Lima' },
         sensitive: false,
@@ -1118,36 +1134,36 @@ describe('ConversationService atendente', () => {
   it.each(['123', '123.456.789-09'])(
     'só dígitos sem pedido em andamento marcam o turno como sensível (%s)',
     async digits => {
-      const { service, handoff } = setup();
+      const { service, mirror } = setup();
 
       await service.handle(parseWebhook(textWebhook(digits, `wamid.D${digits}`)));
 
-      expect(handoff.recordTurn).toHaveBeenCalledWith(expect.objectContaining({ sensitive: true }));
+      expect(mirror.recordTurn).toHaveBeenCalledWith(expect.objectContaining({ sensitive: true }));
     },
   );
 
   it('texto comum sem pedido em andamento não é sensível', async () => {
-    const { service, handoff } = setup();
+    const { service, mirror } = setup();
 
     await service.handle(parseWebhook(textWebhook('quero 2 botijões', 'wamid.D2')));
 
-    expect(handoff.recordTurn).toHaveBeenCalledWith(expect.objectContaining({ sensitive: false }));
+    expect(mirror.recordTurn).toHaveBeenCalledWith(expect.objectContaining({ sensitive: false }));
   });
 
   it('fim do pedido e venda seguem para o espelho', async () => {
-    const { service, handoff } = setup();
+    const { service, mirror } = setup();
     runFlowMock.mockResolvedValueOnce({ state: null, replies: [text('ok')], saleId: 9 });
 
     await service.handle(parseWebhook(textWebhook('confirmar', 'wamid.A5')));
 
-    expect(handoff.recordTurn).toHaveBeenCalledWith(
+    expect(mirror.recordTurn).toHaveBeenCalledWith(
       expect.objectContaining({ ended: true, saleId: 9 }),
     );
   });
 
   it('recordTurn rejeitando não impede o envio nem lança', async () => {
-    const { service, whatsapp, handoff, logger } = setup();
-    handoff.recordTurn.mockRejectedValueOnce(new Error('desk fora'));
+    const { service, whatsapp, logger, mirror } = setup();
+    mirror.recordTurn.mockRejectedValueOnce(new Error('desk fora'));
 
     await expect(
       service.handle(parseWebhook(textWebhook('oi', 'wamid.A6'))),
@@ -1373,7 +1389,7 @@ describe('ConversationService nova tentativa de envio', () => {
   });
 
   it('aviso pendente entregue vai para o espelho do Chatwoot', async () => {
-    const { service, repository, whatsapp, handoff } = setup();
+    const { service, repository, whatsapp, mirror } = setup();
     await repository.saveSaleNotice('5586999991234', {
       saleId: 58,
       replies: [text('Pedido nº 58 confirmado')],
@@ -1382,7 +1398,7 @@ describe('ConversationService nova tentativa de envio', () => {
     await handleWithTimers(service, 'wamid.V41', 'oi');
 
     expect(JSON.stringify(whatsapp.sent[0].body)).toContain('Pedido nº 58 confirmado');
-    expect(handoff.mirrorOutgoing).toHaveBeenCalledWith('5586999991234', [
+    expect(mirror.mirrorOutgoing).toHaveBeenCalledWith('5586999991234', [
       'Pedido nº 58 confirmado',
     ]);
   });
@@ -1500,12 +1516,12 @@ describe('ConversationService sair da fila', () => {
   });
 
   it('espelha a mensagem real do cliente no desk, não a escolha interna', async () => {
-    const { service, handoff } = setup();
+    const { service, handoff, mirror } = setup();
     handoff.routeFor.mockResolvedValueOnce('queued');
 
     await service.handle(parseWebhook(textWebhook('sair da fila', 'wamid.L4')));
 
-    expect(handoff.recordTurn).toHaveBeenCalledWith(
+    expect(mirror.recordTurn).toHaveBeenCalledWith(
       expect.objectContaining({
         inbound: { type: 'text', text: 'sair da fila' },
         newCycle: true,
@@ -1557,13 +1573,13 @@ describe('ConversationService sair da fila', () => {
   });
 
   it('com atendente ativo a frase segue para o atendente e não sai', async () => {
-    const { service, handoff, whatsapp } = setup();
+    const { service, handoff, whatsapp, mirror } = setup();
     handoff.routeFor.mockResolvedValueOnce('agent');
 
     await service.handle(parseWebhook(textWebhook('sair da fila', 'wamid.L8')));
 
     expect(handoff.leaveQueue).not.toHaveBeenCalled();
-    expect(handoff.forwardToAgent).toHaveBeenCalledOnce();
+    expect(mirror.forwardToAgent).toHaveBeenCalledOnce();
     expect(whatsapp.sent).toHaveLength(0);
   });
 
@@ -1619,7 +1635,7 @@ describe('ConversationService aceno depois da venda', () => {
   it.each(['ok', 'blz', 'beleza', 'certo', 'show', 'perfeito', 'top', 'fechou', '👍', '🙏'])(
     '"%s" dentro da janela responde o encerramento e não abre pedido',
     async word => {
-      const { service, repository, whatsapp, handoff, events } = setup();
+      const { service, repository, whatsapp, events, mirror } = setup();
       repository.hasRecentSale.mockResolvedValueOnce(true);
 
       await service.handle(parseWebhook(textWebhook(word, 'wamid.R4')));
@@ -1627,7 +1643,7 @@ describe('ConversationService aceno depois da venda', () => {
       expect(runFlowMock).not.toHaveBeenCalled();
       expect(repository.saveOrder).not.toHaveBeenCalled();
       expect(repository.scheduleReminder).not.toHaveBeenCalled();
-      expect(handoff.recordTurn).toHaveBeenCalledExactlyOnceWith({
+      expect(mirror.recordTurn).toHaveBeenCalledExactlyOnceWith({
         phone: '5586999991234',
         name: expect.anything(),
         inbound: { type: 'text', text: word },
@@ -1718,13 +1734,13 @@ describe('ConversationService aceno depois da venda', () => {
   });
 
   it('na fila ou com atendente o aceno não é interceptado', async () => {
-    const { service, repository, handoff } = setup();
+    const { service, repository, handoff, mirror } = setup();
     repository.hasRecentSale.mockResolvedValue(true);
     handoff.routeFor.mockResolvedValueOnce('agent');
 
     await service.handle(parseWebhook(textWebhook('ok', 'wamid.R11')));
 
-    expect(handoff.forwardToAgent).toHaveBeenCalledOnce();
+    expect(mirror.forwardToAgent).toHaveBeenCalledOnce();
     expect(repository.hasRecentSale).not.toHaveBeenCalled();
   });
 });

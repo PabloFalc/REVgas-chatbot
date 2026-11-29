@@ -64,7 +64,12 @@ function setup() {
     topics: vi.fn(async () => ['Troco']),
   });
   const aiUsage = mockOf<AiUsageRepository>()({ consume: vi.fn(async () => true) });
-  const events = mockOf<BotEventsRepository>()({ record: vi.fn() });
+  const recorded: unknown[] = [];
+  const events = mockOf<BotEventsRepository>()({
+    record: event => {
+      recorded.push(event);
+    },
+  });
   const logger = mockOf<PinoLogger>()({ setContext: vi.fn(), warn: vi.fn(), error: vi.fn() });
   const handoff = mockOf<HandoffService>()({
     requestHandoff: vi.fn(async () => ({
@@ -89,7 +94,7 @@ function setup() {
   );
   return {
     service,
-    events,
+    recorded,
     customers,
     catalog,
     orders,
@@ -313,7 +318,7 @@ const saleOrder = {
 
 describe('FlowToolsService métricas', () => {
   it('createSale delega ao OrderService com o ciclo e o track da conversa', async () => {
-    const { service, events, orders } = setup();
+    const { service, recorded, orders } = setup();
     orders.createSale.mockImplementationOnce((async (
       _order: unknown,
       _attempt: unknown,
@@ -331,22 +336,22 @@ describe('FlowToolsService métricas', () => {
       { cycleId: 'cycle', segment: 'recurring' },
       expect.any(Function),
     );
-    expect(events.record).toHaveBeenCalledWith({
+    expect(recorded).toContainEqual({
       name: 'sale',
       cycleId: 'cycle',
       outcome: 'created',
       reason: 'direct',
     });
-    expect(events.record).toHaveBeenLastCalledWith({
+    expect(recorded.at(-1)).toEqual({
       name: 'conversation_resolved',
       cycleId: 'cycle',
       outcome: 'registered',
     });
-    expect(events.record).toHaveBeenCalledTimes(2);
+    expect(recorded).toHaveLength(2);
   });
 
   it('findRecentSale, saleAttemptStatus e markAttemptStale delegam com o ciclo e o track da conversa', async () => {
-    const { service, events, orders } = setup();
+    const { service, recorded, orders } = setup();
     orders.findRecentSale.mockImplementationOnce((async (
       _order: unknown,
       _since: unknown,
@@ -370,13 +375,13 @@ describe('FlowToolsService métricas', () => {
     );
     expect(orders.attemptStatus).toHaveBeenCalledExactlyOnceWith(CYCLE);
     expect(orders.markAttemptStale).toHaveBeenCalledExactlyOnceWith(CYCLE, expect.any(Function));
-    expect(events.record).toHaveBeenCalledWith({
+    expect(recorded).toContainEqual({
       name: 'sale',
       cycleId: CYCLE,
       outcome: 'created',
       reason: 'recovered',
     });
-    expect(events.record).toHaveBeenLastCalledWith({
+    expect(recorded.at(-1)).toEqual({
       name: 'conversation_resolved',
       cycleId: CYCLE,
       outcome: 'registered',
@@ -404,7 +409,7 @@ describe('FlowToolsService métricas', () => {
   });
 
   it('createCustomer grava a métrica de cadastro sem dados do cliente', async () => {
-    const { service, events, customers, logger } = setup();
+    const { service, recorded, customers, logger } = setup();
     const tools = service.forPhone(PHONE, async () => undefined, CYCLE);
     const input = {
       phone: PHONE,
@@ -420,7 +425,7 @@ describe('FlowToolsService métricas', () => {
     };
     customers.create.mockResolvedValueOnce({ id: 9, name: 'Ana Souza', cpf: null, tagId: null });
     await expect(tools.createCustomer(input)).resolves.toMatchObject({ id: 9 });
-    expect(events.record).toHaveBeenCalledWith({
+    expect(recorded).toContainEqual({
       name: 'customer_registration',
       cycleId: CYCLE,
       outcome: 'created',
@@ -435,14 +440,14 @@ describe('FlowToolsService métricas', () => {
     for (const [error, outcome, reason] of cases) {
       customers.create.mockRejectedValueOnce(error);
       await expect(tools.createCustomer(input)).rejects.toBe(error);
-      expect(events.record).toHaveBeenCalledWith({
+      expect(recorded).toContainEqual({
         name: 'customer_registration',
         cycleId: CYCLE,
         outcome,
         ...(reason ? { reason } : {}),
       });
     }
-    const logged = JSON.stringify([events.record.mock.calls, logger.warn.mock.calls]);
+    const logged = JSON.stringify([recorded, logger.warn.mock.calls]);
     expect(logged).not.toContain('12345678909');
     expect(logged).not.toContain('Ana');
     expect(logged).not.toContain(PHONE);
@@ -450,7 +455,7 @@ describe('FlowToolsService métricas', () => {
   });
 
   it('registra CPF, ofertas, handoff, RAG e uso de IA', async () => {
-    const { service, events, conversations, aiUsage, knowledge } = setup();
+    const { service, recorded, conversations, aiUsage, knowledge } = setup();
     const tools = service.forPhone(PHONE, async () => undefined);
     conversations.registerCpfMismatch.mockResolvedValueOnce(3);
     conversations.isBlocked.mockResolvedValueOnce(true);
@@ -481,14 +486,14 @@ describe('FlowToolsService métricas', () => {
       { name: 'ai_call', outcome: 'allowed', reason: 'question', amount: 2 },
       { name: 'ai_call', outcome: 'limited', reason: 'question', amount: 2 },
     ])
-      expect(events.record).toHaveBeenCalledWith(expect.objectContaining(event));
+      expect(recorded).toContainEqual(expect.objectContaining(event));
   });
 
   it('order_cancelled herda o ciclo como os demais eventos do fluxo', () => {
-    const { service, events } = setup();
+    const { service, recorded } = setup();
     service.forPhone(PHONE, async () => undefined, 'cycle').track({ name: 'order_cancelled' });
-    expect(events.record).toHaveBeenCalledWith({ name: 'order_cancelled', cycleId: 'cycle' });
-    expect(events.record).toHaveBeenLastCalledWith({
+    expect(recorded).toContainEqual({ name: 'order_cancelled', cycleId: 'cycle' });
+    expect(recorded.at(-1)).toEqual({
       name: 'conversation_resolved',
       cycleId: 'cycle',
       outcome: 'cancelled',
@@ -497,7 +502,7 @@ describe('FlowToolsService métricas', () => {
 });
 
 it('registra resultado de consulta de pedido e mantém o valor', async () => {
-  const { service, events, orders } = setup();
+  const { service, recorded, orders } = setup();
   const status = { saleId: 7, status: 'DELIVERED' };
   Object.assign(orders, {
     latestOrderStatus: vi.fn().mockResolvedValueOnce(status).mockResolvedValueOnce(null),
@@ -505,16 +510,16 @@ it('registra resultado de consulta de pedido e mantém o valor', async () => {
   const tools = service.forPhone(PHONE, async () => undefined);
   await expect(tools.latestOrderStatus(1, new Date())).resolves.toBe(status);
   await expect(tools.latestOrderStatus(1, new Date())).resolves.toBeNull();
-  expect(events.record).toHaveBeenCalledWith(
+  expect(recorded).toContainEqual(
     expect.objectContaining({ name: 'order_status', outcome: 'found' }),
   );
-  expect(events.record).toHaveBeenCalledWith(
+  expect(recorded).toContainEqual(
     expect.objectContaining({ name: 'order_status', outcome: 'none' }),
   );
 });
 
 it('identifica o custo de cada chamada de IA', async () => {
-  const { service, events } = setup();
+  const { service, recorded } = setup();
   const tools = service.forPhone(PHONE, async () => undefined);
   await tools.interpret('oi', { products: [], payments: [] });
   await tools.readName('Ana');
@@ -526,7 +531,7 @@ it('identifica o custo de cada chamada de IA', async () => {
     ['address', 1],
     ['question', 2],
   ]) {
-    expect(events.record).toHaveBeenCalledWith(
+    expect(recorded).toContainEqual(
       expect.objectContaining({ name: 'ai_call', outcome: 'allowed', reason, amount }),
     );
   }
