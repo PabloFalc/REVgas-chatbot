@@ -185,6 +185,8 @@ export const msg = {
     'Não consegui consultar o CEP agora. Me manda o endereço por extenso, com rua, número e bairro?',
   askStreet: 'Qual é a rua?',
   askNumber: 'Qual é o número? Se não tiver, mande S/N.',
+  askNumberAfterUnit: (unit: string) =>
+    `Anotei "${unit}" como complemento. Qual é o número do prédio na rua? Se não tiver, mande S/N.`,
   askNeighborhood: 'Qual é o bairro?',
   didNotUnderstandAddress: 'Não consegui entender. Me manda o CEP?',
   confirmAddress: (address: Address) => `É esse o endereço?\n${addressFull(address)}`,
