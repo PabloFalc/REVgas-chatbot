@@ -112,14 +112,14 @@ describe('FlowToolsService.forPhone', () => {
 
     await tools.findCustomers('5586999991234');
     await tools.listProducts(customer);
-    await tools.quote(customer, 3, 'PIX', 2);
+    await tools.quote(customer, 3, 'PIX', 2, { live: true });
     await tools.addressFromCep('64000000');
     await tools.addressFromText('rua x');
     await expect(tools.createSale({} as never, { segment: 'recurring' })).resolves.toBe(7);
     await tools.findRecentSale({} as never, new Date());
 
     expect(customers.findAllByPhone).toHaveBeenCalledWith('5586999991234');
-    expect(catalog.quote).toHaveBeenCalledWith(customer, 3, 'PIX', 2);
+    expect(catalog.quote).toHaveBeenCalledWith(customer, 3, 'PIX', 2, { live: true });
     expect(addresses.fromCep).toHaveBeenCalledWith('64000000');
     expect(addresses.fromText).toHaveBeenCalledWith('rua x');
     expect(orders.findRecentSale).toHaveBeenCalledOnce();

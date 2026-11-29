@@ -14,6 +14,7 @@ import type {
   PriceCustomer,
   Product,
   Quote,
+  QuoteOptions,
 } from 'src/modules/catalog/contracts/catalog.types';
 import type {
   Customer,
@@ -159,6 +160,7 @@ export interface FlowTools {
     productId: number,
     paymentType: string,
     quantity: number,
+    options?: QuoteOptions,
   ): Promise<Quote | null>;
   latestOrderStatus(customerId: number, now: Date): Promise<OrderStatus | null>;
   createSale(order: SaleOrder, attempt: { segment: CustomerSegment }): Promise<number>;
