@@ -18,6 +18,7 @@ import {
   EMERGENCY_NOTE,
   EXPIRED_NOTE,
   handoffNote,
+  pendingSaleNote,
   WINDOW_CLOSED_NOTE,
 } from './contracts/handoff-note';
 import { DeskGateway } from './desk.gateway';
@@ -338,6 +339,20 @@ export class HandoffService {
     } catch (error) {
       await this.forgetIfGone(phone, error);
       this.warn(phone, error, 'Falha ao avisar a janela de 24 h');
+    }
+  }
+
+  async notePendingSale(phone: string, saleId: number): Promise<boolean> {
+    if (!this.desk.enabled) return false;
+    try {
+      const state = await this.repo.getState(phone);
+      if (!state) return false;
+      await this.desk.postNote(state.conversationId, pendingSaleNote(saleId));
+      return true;
+    } catch (error) {
+      await this.forgetIfGone(phone, error);
+      this.warn(phone, error, 'Falha ao avisar a venda pendente ao atendente');
+      return false;
     }
   }
 

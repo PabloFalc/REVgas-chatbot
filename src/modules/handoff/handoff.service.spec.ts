@@ -1192,6 +1192,42 @@ describe('HandoffService', () => {
       await expect(service.noteWindowClosedFor(PHONE)).resolves.toBeUndefined();
     });
 
+    it('notePendingSale posta nota privada com o número da venda e confirma', async () => {
+      const { service, client, states } = setup();
+      const { id } = await client.createConversation({
+        contactId: 1,
+        sourceId: 's',
+        status: 'open',
+      });
+      states.set(PHONE, {
+        status: 'active',
+        conversationId: id,
+        reason: 'customer_request',
+        since: minutesAgo(5),
+      });
+
+      expect(await service.notePendingSale(PHONE, 61)).toBe(true);
+
+      const [note] = client.conversations.get(id)?.messages ?? [];
+      expect(note?.private).toBe(true);
+      expect(note?.content).toContain('61');
+    });
+
+    it('notePendingSale devolve false sem handoff, com o desk desativado ou com falha', async () => {
+      const { service, client, states } = setup();
+      expect(await service.notePendingSale(PHONE, 62)).toBe(false);
+      states.set(PHONE, {
+        status: 'queued',
+        conversationId: 1,
+        reason: 'customer_request',
+        since: minutesAgo(5),
+      });
+      client.failNext();
+      expect(await service.notePendingSale(PHONE, 62)).toBe(false);
+      const off = setup({ disabled: true });
+      expect(await off.service.notePendingSale(PHONE, 62)).toBe(false);
+    });
+
     it('claimDeskMessage delega ao repositório', async () => {
       const { service } = setup();
       expect(await service.claimDeskMessage(1)).toBe(true);

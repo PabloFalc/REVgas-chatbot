@@ -73,6 +73,8 @@ function setup(whatsapp = new FakeWhatsappClient()) {
     recordTurn: vi.fn(async () => undefined),
     registerQueueReply: vi.fn(async () => 1),
     noteWindowClosedFor: vi.fn(async () => undefined),
+    notePendingSale: vi.fn(async () => true),
+    mirrorOutgoing: vi.fn(async () => undefined),
   };
   const events = { record: vi.fn() };
   const logger = {
@@ -1170,6 +1172,70 @@ describe('ConversationService nova tentativa de envio', () => {
     expect(JSON.stringify(whatsapp.sent[0].body)).toContain('olá');
     expect(JSON.stringify(whatsapp.sent[1].body)).toContain('Pedido nº 56 confirmado');
     expect(repository.clearSaleNotice).toHaveBeenCalledOnce();
+  });
+
+  it('erro definitivo que não é a janela de 24 h não guarda o aviso da venda', async () => {
+    const whatsapp = new FakeWhatsappClient();
+    vi.spyOn(whatsapp, 'sendText').mockRejectedValue(
+      new WhatsappRejectedError('inválida', 400, 100),
+    );
+    const { service, repository } = setup(whatsapp);
+    runFlowMock.mockResolvedValueOnce({
+      state: null,
+      replies: [text('Pedido nº 57 confirmado')],
+      saleId: 57,
+    });
+
+    await handleWithTimers(service, 'wamid.V40', 'confirmar');
+
+    expect(await repository.loadSaleNotice('5586999991234')).toBeNull();
+  });
+
+  it('aviso pendente entregue vai para o espelho do Chatwoot', async () => {
+    const { service, repository, whatsapp, handoff } = setup();
+    await repository.saveSaleNotice('5586999991234', {
+      saleId: 58,
+      replies: [text('Pedido nº 58 confirmado')],
+    });
+
+    await handleWithTimers(service, 'wamid.V41', 'oi');
+
+    expect(JSON.stringify(whatsapp.sent[0].body)).toContain('Pedido nº 58 confirmado');
+    expect(handoff.mirrorOutgoing).toHaveBeenCalledWith('5586999991234', [
+      'Pedido nº 58 confirmado',
+    ]);
+  });
+
+  it.each(['queued', 'agent'] as const)(
+    'aviso pendente não sai com a rota %s e vira nota para o atendente',
+    async route => {
+      const { service, repository, whatsapp, handoff } = setup();
+      handoff.routeFor.mockResolvedValue(route);
+      await repository.saveSaleNotice('5586999991234', {
+        saleId: 59,
+        replies: [text('Pedido nº 59 confirmado')],
+      });
+
+      await handleWithTimers(service, 'wamid.V42', 'oi');
+
+      expect(JSON.stringify(whatsapp.sent)).not.toContain('Pedido nº 59');
+      expect(handoff.notePendingSale).toHaveBeenCalledWith('5586999991234', 59);
+      expect(await repository.loadSaleNotice('5586999991234')).toBeNull();
+    },
+  );
+
+  it('aviso pendente continua guardado se a nota ao atendente não foi gravada', async () => {
+    const { service, repository, handoff } = setup();
+    handoff.routeFor.mockResolvedValue('agent');
+    handoff.notePendingSale.mockResolvedValueOnce(false);
+    await repository.saveSaleNotice('5586999991234', {
+      saleId: 60,
+      replies: [text('Pedido nº 60 confirmado')],
+    });
+
+    await handleWithTimers(service, 'wamid.V43', 'oi');
+
+    expect(await repository.loadSaleNotice('5586999991234')).toMatchObject({ saleId: 60 });
   });
 
   it('falha ao ler o aviso pendente não impede o turno', async () => {

@@ -67,7 +67,7 @@ const chooseAddress: AskFn = async state => {
   const addresses = state.addresses ?? [];
   const next = { ...state, step: 'chooseAddress' as Step };
   if (addresses.length <= BUTTON_LIMIT) {
-    const options = addresses.map((address, index) => ({
+    const options = addresses.map((_address, index) => ({
       id: `address:${index}`,
       title: msg.addressOption(index + 1),
     }));

@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
-import { RevgasError } from 'src/core/erros/revgas/revgas.errors';
 import { resolveRevgasConfig } from 'src/integrations/revgas/shared/revgas.config';
 import { maskPhone } from 'src/utils/mask';
 import { AddressService } from '../address/address.service';
@@ -10,6 +9,7 @@ import { AssistantService } from '../assistant/assistant.service';
 import { CatalogRepository } from '../catalog/catalog.repository';
 import { CpfTakenError, CustomerRejectedError } from '../customer/contracts/customer.types';
 import { CustomerRepository } from '../customer/customer.repository';
+import { registrationFailureReason } from '../customer/registration-failure';
 import { HandoffService } from '../handoff/handoff.service';
 import { KnowledgeService } from '../knowledge/knowledge.service';
 import { BotEventsRepository } from '../metrics/bot-events.repository';
@@ -163,7 +163,7 @@ export class FlowToolsService {
       track({ name: 'customer_registration', outcome: 'rejected' });
       return;
     }
-    const reason = error instanceof RevgasError ? error.kind : 'unexpected';
+    const reason = registrationFailureReason(error);
     track({ name: 'customer_registration', outcome: 'failed', reason });
     this.logger.warn(
       { component: 'customer', event: 'customer_registration_failed', reason },

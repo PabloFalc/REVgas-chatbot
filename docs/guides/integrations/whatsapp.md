@@ -169,9 +169,12 @@ a repetição aceita o risco de mensagem duplicada para não perder a resposta.
 
 Se a resposta ainda falhar, `sendAll` para (as respostas seguintes do turno não saem), loga
 `Falha ao responder no WhatsApp` e registra o evento `reply_failed`. Quando o turno criou venda
-(`saleId`), as respostas que não saíram ficam em `conversation:sale-notice:<telefone>` (TTL 24h)
-e são enviadas antes do fluxo na próxima mensagem do cliente; a chave só é apagada depois do
-envio. Botões com título repetido depois do corte em 20 caracteres são recusados em `buttons()`
+(`saleId`) e a falha pode passar (erro transitório ou `rejected` com `131047`), as respostas que
+não saíram ficam em `conversation:sale-notice:<telefone>` (TTL 24h). Outro erro definitivo não
+guarda o aviso, porque o mesmo envio falharia de novo. Na próxima mensagem do cliente, com a
+conversa no bot, o aviso sai antes do fluxo e é espelhado no Chatwoot. Com a conversa na fila ou
+com atendente (INV-09), o bot não envia: grava uma nota privada com o número da venda para o
+atendente informar. A chave só é apagada depois do envio ou da nota. Botões com título repetido depois do corte em 20 caracteres são recusados em `buttons()`
 (`flow/replies.ts`) antes de chegar à Meta.
 
 Códigos comuns da Meta: `131030` (destinatário fora da lista do número de teste), `131047` (fora
