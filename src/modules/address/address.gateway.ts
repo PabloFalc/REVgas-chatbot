@@ -43,6 +43,16 @@ function presentFields(parsed: ParsedAddress): AddressDraft {
   return draft;
 }
 
+function draftOf(found: ViacepAddress): AddressDraft {
+  return {
+    postalCode: found.postalCode,
+    street: found.street,
+    neighborhood: found.neighborhood,
+    city: found.city,
+    state: found.state,
+  };
+}
+
 @Injectable()
 export class AddressGateway {
   constructor(
@@ -50,13 +60,14 @@ export class AddressGateway {
     @Inject(LLM_CLIENT) private readonly llm: LlmClient,
   ) {}
 
-  lookupCep(cep: string): Promise<ViacepAddress | null> {
-    return this.viacep.lookup(cep);
+  async lookupCep(cep: string): Promise<AddressDraft | null> {
+    const found = await this.viacep.lookup(cep);
+    return found ? draftOf(found) : null;
   }
 
-  async findCep(cep: string): Promise<ViacepAddress | null> {
+  async findCep(cep: string): Promise<AddressDraft | null> {
     try {
-      return await this.viacep.lookup(cep);
+      return await this.lookupCep(cep);
     } catch (error) {
       if (error instanceof ViacepError) {
         return null;

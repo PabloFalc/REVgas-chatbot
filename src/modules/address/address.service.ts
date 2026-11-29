@@ -1,28 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { env } from '../../config/env';
-import type { ViacepAddress } from '../../integrations/viacep/viacep.client';
 import { AddressGateway } from './address.gateway';
 import type { AddressDraft } from './contracts/address.types';
 
 const UF_PATTERN = /^[A-Z]{2}$/;
-
-function draftOf(found: ViacepAddress): AddressDraft {
-  return {
-    postalCode: found.postalCode,
-    street: found.street,
-    neighborhood: found.neighborhood,
-    city: found.city,
-    state: found.state,
-  };
-}
 
 @Injectable()
 export class AddressService {
   constructor(private readonly gateway: AddressGateway) {}
 
   async fromCep(cep: string): Promise<AddressDraft | null> {
-    const found = await this.gateway.lookupCep(cep);
-    return found ? draftOf(found) : null;
+    return this.gateway.lookupCep(cep);
   }
 
   async fromText(text: string): Promise<AddressDraft | null> {
@@ -52,6 +40,6 @@ export class AddressService {
       return draft;
     }
     const found = await this.gateway.findCep(draft.postalCode);
-    return found ? { ...draftOf(found), ...draft } : draft;
+    return found ? { ...found, ...draft } : draft;
   }
 }
