@@ -105,6 +105,8 @@ export interface OrderState {
   saleAttemptAt?: string;
   lastInboundAt?: string;
   remindedFor?: string;
+  questionModeSince?: string;
+  ambiguousText?: string;
 }
 
 export interface FlowInput {

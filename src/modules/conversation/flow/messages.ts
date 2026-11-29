@@ -254,6 +254,13 @@ export const msg = {
   orderStart: 'Fazer pedido',
   wantToOrder: 'Quer fazer um pedido?',
   wantAgentOrOrder: 'Quer falar com um atendente ou fazer um pedido?',
+  resumeOrder: 'Continuar pedido',
+  pauseOrder: 'Tudo bem, seu pedido fica guardado. Pode perguntar o que quiser.',
+  askIfQuestion: 'Não entendi se isso é uma dúvida ou parte do endereço. Qual dos dois?',
+  isQuestion: 'É uma dúvida',
+  isAddress: 'É meu endereço',
+  afterLongAnswer: 'Quando quiser, é só continuar o pedido.',
+  questionNudge: 'Parece que sua dúvida foi resolvida. Vamos continuar seu pedido?',
   emergency:
     'Se você sente cheiro de gás ou suspeita de vazamento: feche o registro do botijão, não acenda fogo nem mexa em interruptores ou tomadas, abra portas e janelas, saia do local e ligue para os Bombeiros no 193.',
   handoffQueued:

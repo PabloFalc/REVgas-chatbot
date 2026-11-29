@@ -3,6 +3,7 @@ import type {
   AddressDraft,
   AddressField,
 } from 'src/modules/address/contracts/address.types';
+import type { Interpretation } from 'src/modules/assistant/contracts/assistant.types';
 import {
   CpfTakenError,
   CustomerRejectedError,
@@ -18,11 +19,14 @@ import {
   type StepResult,
   ToolError,
 } from '../flow.types';
-import { freeText, keepOfferedProduct, reaskAmbiguous } from '../free-text';
+import { fixedQuestion, freeText, keepOfferedProduct, reaskAmbiguous } from '../free-text';
 import { identityHandoff } from '../handoff';
 import { choiceOf, textOf } from '../input';
+import { routeIntent } from '../intent';
 import { msg } from '../messages';
 import { nextStep } from '../next-step';
+import { questionSignal } from '../question-signal';
+import { withoutQuestionMode } from '../repeat-question';
 import { buttons, list, text } from '../replies';
 import { isOwnAddressAnswer, mentionsOwnAddress, yesNo } from '../typed-answers';
 
@@ -32,6 +36,7 @@ const NO_NUMBER_PATTERN = /^\s*s\s*\/?\s*n\s*$/i;
 const BUTTON_LIMIT = 2;
 const LIST_ADDRESS_LIMIT = 9;
 const FIELD_ORDER: AddressField[] = ['street', 'number', 'neighborhood'];
+const KNOWLEDGE_QUESTION: Interpretation = { intent: 'question', confidence: 1 };
 
 const FIELD_QUESTIONS: Record<AddressField, string> = {
   street: msg.askStreet,
@@ -179,10 +184,51 @@ const handleChooseAddress: HandleFn = async (state, input, tools) => {
   return chooseAddress(state, tools);
 };
 
-const handleAskNewAddress: HandleFn = async (state, input, tools) => {
-  const raw = textOf(input);
-  if (raw === null) return askNewAddress(state, tools);
+function askIfQuestion(state: OrderState, raw: string): StepResult {
+  return {
+    state: { ...state, ambiguousText: raw },
+    replies: [
+      buttons(msg.askIfQuestion, [
+        { id: 'ambiguous:question', title: msg.isQuestion },
+        { id: 'ambiguous:address', title: msg.isAddress },
+      ]),
+    ],
+  };
+}
 
+async function questionInAddress(
+  state: OrderState,
+  raw: string,
+  tools: FlowTools,
+): Promise<StepResult | null> {
+  const fixed = fixedQuestion(raw);
+  if (fixed) return routeIntent(withoutQuestionMode(state), fixed, raw, tools);
+  if (state.questionModeSince || questionSignal(raw) === 'weak') return askIfQuestion(state, raw);
+  return null;
+}
+
+async function answerStoredQuestion(
+  state: OrderState,
+  tools: FlowTools,
+  reask: (state: OrderState) => Promise<StepResult> | StepResult,
+): Promise<StepResult> {
+  const stored = state.ambiguousText;
+  const current = withoutQuestionMode(state);
+  if (!stored) return reask(current);
+  const answered = await routeIntent(
+    current,
+    fixedQuestion(stored) ?? KNOWLEDGE_QUESTION,
+    stored,
+    tools,
+  );
+  return answered ?? reask(current);
+}
+
+async function readNewAddress(
+  state: OrderState,
+  raw: string,
+  tools: FlowTools,
+): Promise<StepResult> {
   if (CEP_PATTERN.test(raw)) {
     const fromCep = await tools.addressFromCep(raw.replace(/\D/g, ''));
     if (!fromCep) return { state, replies: [text(msg.cepNotFound)] };
@@ -192,6 +238,21 @@ const handleAskNewAddress: HandleFn = async (state, input, tools) => {
   const fromText = await tools.addressFromText(raw);
   if (!fromText) return { state, replies: [text(msg.didNotUnderstandAddress)] };
   return continueDraft(state, fromText, tools);
+}
+
+const handleAskNewAddress: HandleFn = async (state, input, tools) => {
+  const choice = choiceOf(input, 'ambiguous');
+  if (choice === 'question')
+    return answerStoredQuestion(state, tools, current => askNewAddress(current, tools));
+  const current = withoutQuestionMode(state);
+  if (choice === 'address' && state.ambiguousText) {
+    return readNewAddress(current, state.ambiguousText, tools);
+  }
+  const raw = textOf(input);
+  if (raw === null) return askNewAddress(current, tools);
+  if (CEP_PATTERN.test(raw)) return readNewAddress(current, raw, tools);
+  const question = await questionInAddress(state, raw, tools);
+  return question ?? readNewAddress(current, raw, tools);
 };
 
 function applyField(draft: AddressDraft, field: AddressField, raw: string): AddressDraft | null {
@@ -208,11 +269,23 @@ function applyField(draft: AddressDraft, field: AddressField, raw: string): Addr
 const handleAskAddressField: HandleFn = async (state, input, tools) => {
   const draft = state.draftAddress ?? {};
   const field = state.missingField ?? missingFieldOf(draft);
-  if (!field) return confirmAddress(state, tools);
-  const raw = textOf(input);
-  const updated = raw === null ? null : applyField(draft, field, raw);
-  if (!updated) return askField(state, field);
-  return continueDraft(state, updated, tools);
+  const current = withoutQuestionMode(state);
+  if (!field) return confirmAddress(current, tools);
+  const choice = choiceOf(input, 'ambiguous');
+  if (choice === 'question')
+    return answerStoredQuestion(state, tools, next => askField(next, field));
+  const raw = choice === 'address' ? (state.ambiguousText ?? null) : textOf(input);
+  if (raw === null) return askField(current, field);
+  if (choice !== 'address') {
+    const fixed = fixedQuestion(raw);
+    const number = field === 'number' && !fixed ? applyField(draft, field, raw) : null;
+    if (number) return continueDraft(current, number, tools);
+    const question = await questionInAddress(state, raw, tools);
+    if (question) return question;
+  }
+  const updated = applyField(draft, field, raw);
+  if (!updated) return askField(current, field);
+  return continueDraft(current, updated, tools);
 };
 
 async function markNewCustomerVerified(

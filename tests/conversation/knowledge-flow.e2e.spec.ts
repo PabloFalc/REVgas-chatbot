@@ -141,7 +141,7 @@ describe('Fluxo com dúvidas e proteções (e2e)', () => {
     expect(llm.calls).toHaveLength(0);
   });
 
-  it('dúvida no meio do pedido responde "não sei" com botão de atendente e repete a pergunta', async () => {
+  it('dúvida no meio do pedido responde "não sei" com atendente e Continuar pedido, sem repetir a pergunta', async () => {
     const phone = newPhone();
     await send('oi', phone);
     await vi.waitFor(() => expect(whatsapp.sent.length).toBeGreaterThan(0));
@@ -161,13 +161,21 @@ describe('Fluxo com dúvidas e proteções (e2e)', () => {
 
     await send('vocês entregam domingo?', phone);
 
-    await vi.waitFor(() => expect(whatsapp.sent.length).toBeGreaterThanOrEqual(2));
+    await vi.waitFor(() => expect(whatsapp.sent).toHaveLength(1));
+    await new Promise(resolve => setTimeout(resolve, 300));
+    expect(whatsapp.sent).toHaveLength(1);
     const first = bodyOf(whatsapp.sent[0]);
     expect(whatsapp.sent[0].type).toBe('buttons');
     expect(first).toContain(msg.notKnown);
     expect(first).toContain('handoff:request');
-    expect(whatsapp.sent.slice(1).map(bodyOf).join(' ')).toContain(msg.askCpf);
-    expect(await saved()).toEqual(before);
+    expect(first).toContain(msg.resumeOrder);
+    expect(first).not.toContain(msg.askCpf);
+    const { questionModeSince, ...after } = await saved();
+    expect(after).toEqual(before);
+    expect(typeof questionModeSince).toBe('string');
+    const nudgeAt = Number(await redis.zscore(REMINDER_SET, phone));
+    expect(nudgeAt - Date.parse(questionModeSince)).toBeLessThanOrEqual(150_000 + 5_000);
+    expect(nudgeAt - Date.parse(questionModeSince)).toBeGreaterThanOrEqual(150_000 - 5_000);
   });
 
   it('primeira mensagem que é dúvida oferece "Fazer pedido" e não salva pedido', async () => {

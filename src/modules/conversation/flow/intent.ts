@@ -4,9 +4,10 @@ import type {
 } from 'src/modules/assistant/contracts/assistant.types';
 import type { PriceCustomer, Product } from 'src/modules/catalog/contracts/catalog.types';
 import { normalizeText } from 'src/utils/text';
+import type { Reply, ReplyOption } from '../contracts/conversation.types';
 import type { FlowRoute } from '../contracts/flow-route';
 import type { FlowTools, OrderState, StepResult } from './flow.types';
-import { handoffButton, offer, orderStartButton } from './handoff';
+import { handoffButton, offer, orderStartButton, resumeOrderButton } from './handoff';
 import { msg } from './messages';
 import { orderStatus } from './order-status';
 import { repeatQuestion } from './repeat-question';
@@ -21,6 +22,16 @@ interface Answer {
   body: string;
   offer: boolean;
 }
+
+const ANSWER_ROUTES: FlowRoute[] = [
+  'invite',
+  'capabilities',
+  'hours',
+  'payments',
+  'knowledge',
+  'price',
+  'delivery_fee',
+];
 
 const plain = (body: string): Answer => ({ body, offer: false });
 const offering = (body: string): Answer => ({ body, offer: true });
@@ -169,13 +180,22 @@ export async function routeIntent(
   if (result.intent === 'order_status') return orderStatus(state, tools);
   const answer = await answerFor(state, result, raw, tools);
   if (!answer) return null;
-  if (state) {
+  if (state && !ANSWER_ROUTES.includes(intentRoute(result))) {
     return repeatQuestion(state, tools, answer.offer ? offer(answer.body) : text(answer.body));
   }
-  const options = answer.offer ? [handoffButton(), orderStartButton()] : [orderStartButton()];
-  if (answer.body.length <= BUTTONS_BODY_LIMIT) {
-    return { state: null, replies: [buttons(answer.body, options)] };
+  if (state) {
+    const options = answer.offer ? [handoffButton(), resumeOrderButton()] : [resumeOrderButton()];
+    return {
+      state: { ...state, questionModeSince: tools.now().toISOString() },
+      replies: answerReplies(answer.body, options, msg.afterLongAnswer),
+    };
   }
+  const options = answer.offer ? [handoffButton(), orderStartButton()] : [orderStartButton()];
   const prompt = answer.offer ? msg.wantAgentOrOrder : msg.wantToOrder;
-  return { state: null, replies: [text(answer.body), buttons(prompt, options)] };
+  return { state: null, replies: answerReplies(answer.body, options, prompt) };
+}
+
+function answerReplies(body: string, options: ReplyOption[], prompt: string): Reply[] {
+  if (body.length <= BUTTONS_BODY_LIMIT) return [buttons(body, options)];
+  return [text(body), buttons(prompt, options)];
 }

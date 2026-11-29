@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { type FlowInput, type OrderState, ToolError } from '../flow.types';
-import { offer } from '../handoff';
+import { HANDOFF_CHOICE, ORDER_START_CHOICE } from '../handoff';
 import { msg } from '../messages';
 import { buttons, text } from '../replies';
-import { createFakeTools, FAKE_PHONE } from '../testing/fake-tools';
+import { createFakeTools, FAKE_NOW, FAKE_PHONE } from '../testing/fake-tools';
 import { asks, handlers, start } from './customer.step';
 import './index';
 
@@ -132,24 +132,27 @@ describe('start', () => {
 
 describe('askName', () => {
   const state = { step: 'askName' as const, customer: {} };
+  const asking = { ...state, questionModeSince: FAKE_NOW.toISOString() };
+  const resumeBtn = { id: ORDER_START_CHOICE, title: msg.resumeOrder };
+  const agentBtn = { id: HANDOFF_CHOICE, title: msg.talkToAgent };
 
-  it('"tenho dúvidas" não vira nome: convite para perguntar e pede o nome de novo', async () => {
+  it('"tenho dúvidas" não vira nome: convite para perguntar com Continuar pedido', async () => {
     const tools = createFakeTools();
     const result = await handlers.askName?.(state, say('tenho dúvidas'), tools);
-    expect(result?.state).toEqual(state);
-    expect(result?.replies).toEqual([text(msg.questionInvite), text(msg.askName)]);
+    expect(result?.state).toEqual(asking);
+    expect(result?.replies).toEqual([buttons(msg.questionInvite, [resumeBtn])]);
     expect(tools.calls.map(call => call.name)).not.toContain('interpret');
   });
 
-  it('pergunta sobre os assuntos não vira nome: lista e pede o nome de novo', async () => {
+  it('pergunta sobre os assuntos não vira nome: lista com Continuar pedido', async () => {
     const tools = createFakeTools();
     const result = await handlers.askName?.(state, say('me resume o que você sabe'), tools);
-    expect(result?.state).toEqual(state);
+    expect(result?.state).toEqual(asking);
     expect(result?.replies).toEqual([
-      text(
+      buttons(
         msg.capabilities(['Horário de atendimento', 'Formas de pagamento', 'Preços dos produtos']),
+        [resumeBtn],
       ),
-      text(msg.askName),
     ]);
     expect(tools.calls.map(call => call.name)).not.toContain('readName');
   });
@@ -187,8 +190,8 @@ describe('askName', () => {
       interpret: async () => ({ intent: 'question', topic: 'general', confidence: 0.9 }),
     });
     const result = await handlers.askName?.(state, say('quero saber se entregam hoje'), tools);
-    expect(result?.state).toEqual(state);
-    expect(result?.replies).toEqual([offer(msg.notKnown), text(msg.askName)]);
+    expect(result?.state).toEqual(asking);
+    expect(result?.replies).toEqual([buttons(msg.notKnown, [agentBtn, resumeBtn])]);
   });
 
   it('texto com "?" sem palavra de pedido vai para a IA e não vira o nome', async () => {
@@ -203,10 +206,9 @@ describe('askName', () => {
     const spy = vi.spyOn(tools, 'interpret');
     const result = await handlers.askName?.(state, say('Vocês abrem segunda?'), tools);
     expect(spy).toHaveBeenCalledTimes(1);
-    expect(result?.state).toEqual(state);
+    expect(result?.state).toEqual(asking);
     expect(result?.replies).toEqual([
-      text(msg.serviceHours([{ day: 1, start: 480, end: 1080 }], true)),
-      text(msg.askName),
+      buttons(msg.serviceHours([{ day: 1, start: 480, end: 1080 }], true), [resumeBtn]),
     ]);
   });
 

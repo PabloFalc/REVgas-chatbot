@@ -15,12 +15,14 @@ import {
   seedFromInterpretation,
   shouldInterpret,
 } from './free-text';
-import { offer } from './handoff';
+import { HANDOFF_CHOICE, ORDER_START_CHOICE, offer } from './handoff';
 import { msg } from './messages';
 import { buttons, text } from './replies';
 import { handlers } from './steps';
-import { createFakeTools, type FakeTools } from './testing/fake-tools';
+import { createFakeTools, FAKE_NOW, type FakeTools } from './testing/fake-tools';
 
+const agentBtn = { id: HANDOFF_CHOICE, title: msg.talkToAgent };
+const resumeBtn = { id: ORDER_START_CHOICE, title: msg.resumeOrder };
 const p13 = { id: 1, name: 'Botijão P13' };
 const p45 = { id: 2, name: 'Botijão P45' };
 const water = { id: 3, name: 'Água mineral 20L' };
@@ -441,7 +443,7 @@ describe('freeText', () => {
     const out = await freeText(paying, 'tem entrega? quero 2', fake);
     expect(spy).toHaveBeenCalledWith('tem entrega? quero 2');
     expect(out.state?.quantity).toBe(1);
-    expect(out.replies).toEqual([offer(msg.notKnown), paymentButtons]);
+    expect(out.replies).toEqual([buttons(msg.notKnown, [agentBtn, resumeBtn])]);
     expect(out.misunderstood).toBeUndefined();
     expect(called(fake, 'registerMisunderstood')).toBe(0);
   });
@@ -453,10 +455,11 @@ describe('freeText', () => {
     });
     const withP45: OrderState = { ...paying, product: p45, paymentOptions: [pix, money, credit] };
     const out = await freeText(withP45, 'quanto tá o P13?', fake);
-    expect(out.state).toEqual(withP45);
+    expect(out.state).toEqual({ ...withP45, questionModeSince: FAKE_NOW.toISOString() });
     expect(out.replies).toEqual([
-      text('Preços de hoje:\n- Botijão P13: R$ 110,00\nO total aparece no resumo do pedido.'),
-      paymentButtons,
+      buttons('Preços de hoje:\n- Botijão P13: R$ 110,00\nO total aparece no resumo do pedido.', [
+        resumeBtn,
+      ]),
     ]);
   });
 
