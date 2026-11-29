@@ -83,6 +83,29 @@ describe('ConversationRepository.claimEmergencyNotice', () => {
   });
 });
 
+describe('ConversationRepository.releaseEmergencyNotice', () => {
+  it('apaga a chave de emergência do telefone', async () => {
+    const { repository, cache } = setup(async () => true);
+
+    await repository.releaseEmergencyNotice('5586999991234');
+
+    expect(cache.delete).toHaveBeenCalledWith({ prefix: EMERGENCY_PREFIX, key: '5586999991234' });
+  });
+
+  it('com o Redis fora, loga sem o telefone e não propaga o erro', async () => {
+    const { repository, logger } = setup(
+      async () => true,
+      async () => {
+        throw new Error('ECONNREFUSED');
+      },
+    );
+
+    await expect(repository.releaseEmergencyNotice('5586999991234')).resolves.toBeUndefined();
+    expect(logger.error).toHaveBeenCalledOnce();
+    expect(JSON.stringify(logger.error.mock.calls)).not.toContain('5586999991234');
+  });
+});
+
 describe('ConversationRepository.releaseMessage', () => {
   it('apaga a chave da mensagem com o prefixo de entrada', async () => {
     const { repository, cache } = setup(async () => true);

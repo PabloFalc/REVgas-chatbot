@@ -160,9 +160,10 @@ export class ConversationService {
         await this.settleSaleNotice(event.from, context.route, log);
         if (context.route === 'agent') {
           const emergency = inbound.type === 'text' && detectEmergency(inbound.text);
+          const claimed = emergency && (await this.conversations.claimEmergencyNotice(event.from));
           const instructed =
-            emergency && (await this.conversations.claimEmergencyNotice(event.from));
-          if (instructed) await this.sendAll(event.from, [text(msg.emergency)], log);
+            claimed && (await this.sendAll(event.from, [text(msg.emergency)], log));
+          if (claimed && !instructed) await this.conversations.releaseEmergencyNotice(event.from);
           await this.forward(event.from, inbound, log);
           if (instructed) await this.mirrorBotReplies(event.from, [text(msg.emergency)], log);
           if (emergency) {

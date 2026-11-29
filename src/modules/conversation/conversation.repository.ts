@@ -90,6 +90,17 @@ export class ConversationRepository {
     }
   }
 
+  async releaseEmergencyNotice(phone: string): Promise<void> {
+    try {
+      await this.cache.delete({ prefix: EMERGENCY_PREFIX, key: phone });
+    } catch (error) {
+      this.logger.error(
+        { component: 'conversation', from: maskPhone(phone), err: error },
+        'Falha ao liberar a instrução de emergência; o reenvio pode esperar a janela',
+      );
+    }
+  }
+
   loadOrder(phone: string): Promise<OrderState | null> {
     return this.cache.get<OrderState>({ prefix: ORDER_PREFIX, key: phone });
   }

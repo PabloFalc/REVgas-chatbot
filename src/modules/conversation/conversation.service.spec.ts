@@ -59,6 +59,7 @@ function setup(whatsapp = new FakeWhatsappClient()) {
       notices.delete(phone);
     }),
     claimEmergencyNotice: vi.fn(async (_phone: string) => true),
+    releaseEmergencyNotice: vi.fn(async (_phone: string) => undefined),
     withPhoneLock: vi.fn(
       async (_phone: string, work: () => Promise<unknown>): Promise<LockOutcome<unknown>> => ({
         ran: true,
@@ -866,6 +867,45 @@ describe('ConversationService atendente', () => {
 
     expect(handoff.forwardToAgent).toHaveBeenCalledOnce();
     expect(handoff.flagEmergency).toHaveBeenCalledOnce();
+  });
+
+  it('rota agent: envio da instrução falhando libera a chave, não espelha e segue o repasse', async () => {
+    const whatsapp = new FakeWhatsappClient();
+    vi.spyOn(whatsapp, 'sendText').mockRejectedValue(new WhatsappRejectedError('recusado'));
+    const { service, handoff, repository } = setup(whatsapp);
+    handoff.routeFor.mockResolvedValueOnce('agent');
+
+    await service.handle(parseWebhook(textWebhook('tem cheiro de gás aqui', 'wamid.E8')));
+
+    expect(repository.releaseEmergencyNotice).toHaveBeenCalledWith('5586999991234');
+    expect(handoff.mirrorOutgoing).not.toHaveBeenCalled();
+    expect(handoff.forwardToAgent).toHaveBeenCalledOnce();
+    expect(handoff.flagEmergency).toHaveBeenCalledOnce();
+  });
+
+  it('rota agent: emergência seguinte após falha no envio tenta a instrução de novo', async () => {
+    const whatsapp = new FakeWhatsappClient();
+    const sendText = vi
+      .spyOn(whatsapp, 'sendText')
+      .mockRejectedValueOnce(new WhatsappRejectedError('recusado'));
+    const { service, handoff, repository } = setup(whatsapp);
+    const held = new Set<string>();
+    repository.claimEmergencyNotice.mockImplementation(async (phone: string) => {
+      if (held.has(phone)) return false;
+      held.add(phone);
+      return true;
+    });
+    repository.releaseEmergencyNotice.mockImplementation(async (phone: string) => {
+      held.delete(phone);
+    });
+    handoff.routeFor.mockResolvedValue('agent');
+
+    await service.handle(parseWebhook(textWebhook('tem cheiro de gás aqui', 'wamid.E9')));
+    await service.handle(parseWebhook(textWebhook('socorro, vazando gás', 'wamid.E10')));
+
+    expect(sendText).toHaveBeenCalledTimes(2);
+    expect(whatsapp.sent).toHaveLength(1);
+    expect(handoff.mirrorOutgoing).toHaveBeenCalledOnce();
   });
 
   it('rota agent: falha ao espelhar a instrução no ticket é logada e não impede o resto', async () => {
