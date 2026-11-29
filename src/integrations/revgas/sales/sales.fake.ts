@@ -3,28 +3,35 @@ import type { CustomersFake } from '../customers/customers.fake';
 import { FAKE_ESTABLISHMENT } from '../establishments/establishments.fixtures';
 import { clone, FAKE_ID_START } from '../shared/fake';
 import { type Page, paginate } from '../shared/pagination';
+import { FailingFake } from '../testing/failure-queue';
 import type { ListSalesQuery, SalesApi } from './sales.api';
 import { parseSaleInput, type RevgasSale, type RevgasSaleInput } from './sales.schemas';
 
 const ACTIVE_AFTER_MS = 2 * 60_000;
 const CONFIRM_AFTER_MS = 10 * 60_000;
 
+export type SalesFakeOptions = { withoutTimestamps?: boolean };
+
 type StoredSale = { sale: RevgasSale; createdAt: number; cancelled: boolean };
 
-export class SalesFake implements SalesApi {
+export class SalesFake extends FailingFake implements SalesApi {
   private readonly sales = new Map<number, StoredSale>();
   private nextId = FAKE_ID_START + 1000;
 
   constructor(
     private readonly customers: CustomersFake,
     private readonly now: () => number = Date.now,
-  ) {}
+    private readonly options: SalesFakeOptions = {},
+  ) {
+    super();
+  }
 
   owns(id: number): boolean {
     return id >= FAKE_ID_START && this.sales.has(id);
   }
 
   async create(input: RevgasSaleInput): Promise<RevgasSale> {
+    this.failures.trip('write');
     const parsed = parseSaleInput(input);
     const createdAt = this.now();
     const customer = parsed.customer_id ? this.customers.peek(parsed.customer_id) : undefined;
@@ -35,8 +42,7 @@ export class SalesFake implements SalesApi {
       total: parsed.products.reduce((sum, item) => sum + item.quantity * item.value, 0),
       customer_id: parsed.customer_id,
       customer_name: customer?.name ?? undefined,
-      date: new Date(createdAt).toISOString(),
-      created_at: new Date(createdAt).toISOString(),
+      ...this.timestamps(createdAt),
       location: parsed.location,
       number: parsed.number,
       neighborhood: parsed.neighborhood,
@@ -54,10 +60,12 @@ export class SalesFake implements SalesApi {
   }
 
   async get(id: number): Promise<RevgasSale> {
+    this.failures.trip('read');
     return this.view(this.require(id));
   }
 
   async list(query: ListSalesQuery = {}): Promise<Page<RevgasSale>> {
+    if (this.failures.trip('read', 'list')) return paginate([], query);
     const { page, page_size, customer_id, channel, status } = query;
     const items = [...this.sales.values()]
       .sort((a, b) => b.createdAt - a.createdAt || b.sale.id - a.sale.id)
@@ -72,9 +80,18 @@ export class SalesFake implements SalesApi {
   }
 
   async cancel(id: number, _motiveCancelSaleId?: number | null): Promise<RevgasSale> {
+    this.failures.trip('write');
     const stored = this.require(id);
     stored.cancelled = true;
     return this.view(stored);
+  }
+
+  private timestamps(createdAt: number): Record<string, string> {
+    const iso = new Date(createdAt).toISOString();
+    if (this.options.withoutTimestamps) {
+      return { competence: iso.slice(0, 10) };
+    }
+    return { date: iso, created_at: iso };
   }
 
   private require(id: number): StoredSale {

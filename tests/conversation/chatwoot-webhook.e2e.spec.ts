@@ -18,6 +18,8 @@ import {
   LOCK_PREFIX,
   ORDER_PREFIX,
 } from 'src/modules/conversation/conversation.repository';
+import { ConversationService } from 'src/modules/conversation/conversation.service';
+import { DeskEventsService } from 'src/modules/conversation/desk-events.service';
 import { msg } from 'src/modules/conversation/flow/messages';
 import {
   CONTACT_PREFIX,
@@ -26,6 +28,7 @@ import {
   THREAD_PREFIX,
 } from 'src/modules/handoff/handoff.repository';
 import supertest from 'supertest';
+import { trackHandling } from '../handling';
 import { createApp } from '../setup-e2e';
 
 const WHATSAPP_SECRET = 'e2e-whatsapp-app-secret-0123456789';
@@ -82,10 +85,11 @@ describe('Webhook do Chatwoot (e2e)', () => {
     return raw === null ? null : (JSON.parse(raw) as { status: string }).status;
   };
 
-  const settle = () => new Promise(resolve => setTimeout(resolve, 200));
+  let settle: () => Promise<void>;
 
   beforeAll(async () => {
     app = await createApp();
+    settle = trackHandling([app.get(ConversationService), app.get(DeskEventsService)]).settle;
     request = supertest(app.getHttpServer());
     whatsapp = app.get(WHATSAPP_CLIENT);
     chatwoot = app.get(CHATWOOT_CLIENT);

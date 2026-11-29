@@ -14,6 +14,19 @@ export default defineConfig({
     alias: {
       src: resolve(__dirname, './src'),
     },
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.ts'],
+      exclude: ['src/**/*.spec.ts', 'src/**/testing/**', 'src/**/*.d.ts'],
+      reporter: ['text', 'text-summary', 'json-summary'],
+      thresholds: {
+        lines: 92,
+        branches: 89,
+        'src/modules/conversation/flow/**': { lines: 95 },
+        'src/modules/order/**': { lines: 85 },
+        'src/infra/cache/**': { lines: 85 },
+      },
+    },
   },
   plugins: [
     swc.vite({
