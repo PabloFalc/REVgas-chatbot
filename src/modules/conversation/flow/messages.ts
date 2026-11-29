@@ -274,5 +274,10 @@ export const msg = {
   reminder: 'Ainda está aí? Seu pedido fica guardado por mais 5 minutos.',
   addressLabel,
   addressFull,
+  farewell: 'Por nada! Quando precisar de gás, é só chamar por aqui.',
+  thanksResume: 'Por nada! Seu pedido continua aberto, vamos seguir de onde paramos.',
+  giveUpIdle: 'Tudo bem. Quando quiser pedir, é só mandar mensagem.',
+  handoffQueuedAgain:
+    'Continuo por aqui. Você segue na fila e o atendente já foi avisado, é só aguardar.',
   busy: 'Ainda estou cuidando da sua mensagem anterior. Manda essa de novo em instantes.',
 };

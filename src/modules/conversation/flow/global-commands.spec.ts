@@ -371,4 +371,61 @@ describe('globalCommand', () => {
       expect(await globalCommand(state, say('Rua Fodor Cunha'), createFakeTools())).toBeNull();
     });
   });
+
+  describe('compreensão tolerante', () => {
+    it('"quero pedir não" com pedido em andamento cancela com cordialidade', async () => {
+      const tools = createFakeTools();
+      const result = await globalCommand(state, say('quero pedir não'), tools);
+      expect(result).toEqual({ state: null, replies: [text(msg.draftDiscarded)] });
+      expect(tools.calls.filter(call => call.name === 'interpret')).toEqual([]);
+    });
+
+    it('desistência sem pedido responde cordial e não inicia fluxo', async () => {
+      const result = await globalCommand(null, say('deixa pra lá'), createFakeTools());
+      expect(result).toEqual({ state: null, replies: [text(msg.giveUpIdle)] });
+    });
+
+    it.each(['quero cancelar o último pedido', 'cancelar o pedido que fiz ontem'])(
+      '"%s" vai para atendente sem cancelar e sem virar status',
+      async raw => {
+        const tools = createFakeTools();
+        const result = await globalCommand(null, say(raw), tools);
+        expect(result?.replies[0]).toEqual(text(msg.cancellationForwarded));
+        expect(tools.calls).toContainEqual({
+          name: 'requestHandoff',
+          args: [{ phone: FAKE_PHONE, reason: 'sale_cancellation', summary: null }],
+        });
+        expect(tools.calls.map(call => call.name)).not.toContain('orderStatus');
+      },
+    );
+
+    it('"cancelar meu pedido" sem pedido em andamento encaminha direto ao atendente', async () => {
+      const tools = createFakeTools();
+      const result = await globalCommand(null, say('cancelar meu pedido'), tools);
+      expect(result?.replies[0]).toEqual(text(msg.cancellationForwarded));
+    });
+
+    it('cancelar o último pedido com rascunho aberto não descarta o rascunho', async () => {
+      const tools = createFakeTools();
+      const result = await globalCommand(state, say('quero cancelar o último pedido'), tools);
+      expect(result?.state).toEqual(state);
+      expect(result?.replies[0]).toEqual(text(msg.cancellationForwarded));
+    });
+
+    it.each(['show valeu', 'obrigado', 'brigado', 'tchau', 'blz obrigado'])(
+      '"%s" sem pedido encerra cordial, sem LLM e sem oferecer repetir',
+      async raw => {
+        const tools = createFakeTools();
+        const result = await globalCommand(null, say(raw), tools);
+        expect(result).toEqual({ state: null, replies: [text(msg.farewell)] });
+        expect(tools.calls).toEqual([]);
+      },
+    );
+
+    it('agradecimento com pedido em andamento lembra onde parou', async () => {
+      asks.askName = async () => ({ state, replies: [question] });
+      const result = await globalCommand(state, say('obrigado'), createFakeTools());
+      expect(result).toEqual({ state, replies: [text(msg.thanksResume), question] });
+    });
+  });
 });

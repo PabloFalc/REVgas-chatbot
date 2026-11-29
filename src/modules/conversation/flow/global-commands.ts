@@ -1,6 +1,7 @@
 import type { Interpretation } from 'src/modules/assistant/contracts/assistant.types';
 import { hasProfanity } from 'src/utils/profanity';
 import { normalizeText } from 'src/utils/text';
+import { cancelKind, isGiveUp, isThanks } from './closing';
 import { detectEmergency } from './emergency';
 import type { FlowInput, FlowTools, OrderState, StepResult } from './flow.types';
 import {
@@ -24,7 +25,6 @@ import { buttons, text as textReply } from './replies';
 import { asks, start } from './steps';
 import { cancelAfterFailedSale, checkSaleAttempt, discardDraft } from './steps/summary.step';
 
-const CANCEL = ['cancelar', 'cancela', 'cancelar pedido'];
 const DISCOUNT = ['desconto', 'promocao', 'mais barato'];
 const OFFENSE: Interpretation = { intent: 'offense', confidence: 1 };
 
@@ -55,14 +55,7 @@ export async function globalCommand(
   }
 
   if (!state && input.content.type === 'choice' && input.content.id === CANCELLATION_CHOICE) {
-    const outcome = await tools.requestHandoff({
-      phone: input.phone,
-      reason: 'sale_cancellation',
-      summary: handoffSummary(state),
-    });
-    const reply = handoffReply(outcome, tools);
-    if (outcome.status === 'unavailable') return { state, replies: [reply] };
-    return { state, replies: [textReply(msg.cancellationForwarded), reply] };
+    return forwardCancellation(state, input.phone, tools);
   }
 
   if (input.content.type === 'choice' && input.content.id === ORDER_START_CHOICE) {
@@ -75,13 +68,24 @@ export async function globalCommand(
   if (raw === null) return null;
   const text = normalizeText(raw);
 
-  if (CANCEL.includes(text)) {
+  const kind = cancelKind(raw);
+  const gaveUp = isGiveUp(raw);
+  if (kind !== null || gaveUp) {
     if (state?.step === 'creatingSale') return checkSaleAttempt(state, tools);
     if (state?.step === 'saleFailed') return cancelAfterFailedSale(state, tools);
+    if (kind === 'placed' || (kind === 'order' && !state)) {
+      return forwardCancellation(state, input.phone, tools);
+    }
     if (!state) {
+      if (gaveUp) return { state: null, replies: [textReply(msg.giveUpIdle)] };
       return { state: null, replies: [buttons(msg.cancelNeedsAgent, [cancellationButton()])] };
     }
     return discardDraft(tools);
+  }
+
+  if (isThanks(raw)) {
+    if (!state) return { state: null, replies: [textReply(msg.farewell)] };
+    return repeatQuestion(state, tools, textReply(msg.thanksResume));
   }
 
   if (asksForAgent(raw)) {
@@ -96,4 +100,19 @@ export async function globalCommand(
   }
 
   return null;
+}
+
+async function forwardCancellation(
+  state: OrderState | null,
+  phone: string,
+  tools: FlowTools,
+): Promise<StepResult> {
+  const outcome = await tools.requestHandoff({
+    phone,
+    reason: 'sale_cancellation',
+    summary: handoffSummary(state),
+  });
+  const reply = handoffReply(outcome, tools);
+  if (outcome.status === 'unavailable') return { state, replies: [reply] };
+  return { state, replies: [textReply(msg.cancellationForwarded), reply] };
 }
