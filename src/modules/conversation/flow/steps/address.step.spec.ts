@@ -6,6 +6,7 @@ import { handoffNote } from 'src/modules/handoff/contracts/handoff-note';
 import type { KnowledgeAnswer } from 'src/modules/knowledge/contracts/knowledge.types';
 import { describe, expect, it, vi } from 'vitest';
 import { type FlowInput, type OrderState, ToolError } from '../flow.types';
+import { handoffButton } from '../handoff';
 import { msg } from '../messages';
 import { buttons, text } from '../replies';
 import { createFakeTools, FAKE_NOW, FAKE_PHONE } from '../testing/fake-tools';
@@ -332,7 +333,8 @@ describe('confirmAddress', () => {
     const createCustomer = async () => {
       throw new ToolError(new CpfTakenError());
     };
-    const tools = createFakeTools({ createCustomer });
+    const findCustomers = async () => [];
+    const tools = createFakeTools({ createCustomer, findCustomers });
     const result = await handlers.confirmAddress?.(newCustomer, pick('address:ok'), tools);
     expect(result).toEqual({
       state: null,
@@ -355,6 +357,7 @@ describe('confirmAddress', () => {
 
     const offline = createFakeTools({
       createCustomer,
+      findCustomers,
       requestHandoff: async () => ({ status: 'unavailable', open: true, nextOpening: null }),
     });
     const fallback = await handlers.confirmAddress?.(newCustomer, pick('address:ok'), offline);
@@ -370,6 +373,7 @@ describe('confirmAddress', () => {
       createCustomer: async () => {
         throw new CpfTakenError();
       },
+      findCustomers: async () => [],
     });
     const result = await handlers.confirmAddress?.(newCustomer, pick('address:ok'), tools);
     expect(result?.state).toBeNull();
@@ -402,21 +406,138 @@ describe('confirmAddress', () => {
       createCustomer: async () => {
         throw new ToolError(new CpfTakenError());
       },
+      findCustomers: async () => [],
     });
     await handlers.confirmAddress?.(newCustomer, pick('address:ok'), tools);
     expect(tools.calls.map(call => call.name)).not.toContain('markVerified');
   });
+});
 
-  it('cadastro recusado volta para o nome', async () => {
+describe('confirmAddress: recusa e reenvio do cadastro', () => {
+  const newCustomer: OrderState = {
+    step: 'confirmAddress',
+    customer: { name: 'Joana Lima', cpf: '12345678909' },
+    draftAddress: a1,
+  };
+  const rejected = async () => {
+    throw new ToolError(new CustomerRejectedError());
+  };
+  const taken = async () => {
+    throw new ToolError(new CpfTakenError());
+  };
+  const sameCpf = { id: 7, name: 'Joana Lima', cpf: '12345678909', tagId: 3 };
+  const otherCpf = { id: 8, name: 'Pessoa Ficticia', cpf: '11144477735', tagId: null };
+  const leaks = ['12345678909', '123.456', '11144477735', 'Pessoa Ficticia'];
+
+  it('cadastro recusado mantém o endereço e oferece atendente', async () => {
+    const tools = createFakeTools({ createCustomer: rejected });
+    const result = await handlers.confirmAddress?.(newCustomer, pick('address:ok'), tools);
+    expect(result?.state).toMatchObject({
+      step: 'confirmAddress',
+      customer: { name: 'Joana Lima', cpf: '12345678909' },
+      draftAddress: a1,
+      registerAttempts: 1,
+    });
+    expect(result?.replies).toEqual([
+      buttons(msg.registerFailed, [
+        { id: 'register:fix', title: 'Corrigir dados' },
+        handoffButton(),
+      ]),
+    ]);
+    expect(JSON.stringify(result?.replies)).not.toContain('12345678909');
+    expect(tools.calls.map(call => call.name)).not.toContain('requestHandoff');
+
+    const fix = await handlers.confirmAddress?.(
+      result?.state as OrderState,
+      pick('register:fix'),
+      tools,
+    );
+    expect(fix?.state).toMatchObject({ step: 'askName', draftAddress: a1, registerAttempts: 1 });
+    expect(fix?.replies).toEqual([text(msg.askName)]);
+  });
+
+  it('segunda recusa abre handoff de identidade sem CPF', async () => {
+    const tools = createFakeTools({ createCustomer: rejected });
+    const first = await handlers.confirmAddress?.(newCustomer, pick('address:ok'), tools);
+    const second = await handlers.confirmAddress?.(
+      first?.state as OrderState,
+      pick('address:ok'),
+      tools,
+    );
+    expect(second).toEqual({
+      state: null,
+      replies: [text(msg.identityHandoff), text(msg.handoffQueued)],
+    });
+    const requests = tools.calls.filter(call => call.name === 'requestHandoff');
+    expect(requests).toHaveLength(1);
+    const request = requests[0].args[0] as Parameters<typeof tools.requestHandoff>[0];
+    expect(request.reason).toBe('identity_failure');
+    const note = handoffNote(request.reason, request.summary);
+    for (const leaked of [...leaks, 'Joana']) {
+      expect(JSON.stringify(request)).not.toContain(leaked);
+      expect(note).not.toContain(leaked);
+      expect(JSON.stringify(second?.replies)).not.toContain(leaked);
+    }
+  });
+
+  it('409 depois de timeout recupera o cadastro pelo CPF completo e segue o pedido', async () => {
     const tools = createFakeTools({
-      createCustomer: async () => {
-        throw new ToolError(new CustomerRejectedError());
+      createCustomer: taken,
+      findCustomers: async phone => {
+        tools.calls.push({ name: 'findCustomers', args: [phone] });
+        return [sameCpf];
       },
     });
     const result = await handlers.confirmAddress?.(newCustomer, pick('address:ok'), tools);
-    expect(result?.state?.step).toBe('askName');
-    expect(result?.state?.customer).toEqual({});
-    expect(result?.replies).toEqual([text(msg.registerFailed)]);
+    const names = tools.calls.map(call => call.name);
+    expect(names).not.toContain('requestHandoff');
+    expect(names).not.toContain('registerCpfMismatch');
+    expect(tools.calls).toContainEqual({ name: 'findCustomers', args: [FAKE_PHONE] });
+    expect(tools.calls).toContainEqual({ name: 'markVerified', args: [FAKE_PHONE, 7] });
+    expect(result?.state).toMatchObject({
+      step: 'chooseProduct',
+      customer: { id: 7, name: 'Joana Lima', tagId: 3 },
+      address: a1,
+    });
+    expect(result?.state?.draftAddress).toBeUndefined();
+  });
+
+  it('409 com CPF de outro cadastro continua no handoff neutro', async () => {
+    for (const found of [[otherCpf], [sameCpf, { ...sameCpf, id: 9 }], []]) {
+      const tools = createFakeTools({ createCustomer: taken, findCustomers: async () => found });
+      const result = await handlers.confirmAddress?.(newCustomer, pick('address:ok'), tools);
+      expect(result).toEqual({
+        state: null,
+        replies: [text(msg.identityHandoff), text(msg.handoffQueued)],
+      });
+      const names = tools.calls.map(call => call.name);
+      expect(names).not.toContain('markVerified');
+      expect(names).not.toContain('registerCpfMismatch');
+      expect(tools.calls.filter(call => call.name === 'requestHandoff')).toEqual([
+        {
+          name: 'requestHandoff',
+          args: [{ phone: FAKE_PHONE, reason: 'identity_failure', summary: null }],
+        },
+      ]);
+      const said = JSON.stringify(result?.replies);
+      for (const leaked of leaks) expect(said).not.toContain(leaked);
+      expect(said).not.toMatch(/cadastr|outro telefone|já tem/i);
+    }
+  });
+
+  it('busca do cadastro fora do ar depois do 409 avisa indisponível sem handoff', async () => {
+    const tools = createFakeTools({
+      createCustomer: taken,
+      findCustomers: async () => {
+        throw new ToolError(new Error('fora'));
+      },
+    });
+    await expect(
+      handlers.confirmAddress?.(newCustomer, pick('address:ok'), tools),
+    ).rejects.toBeInstanceOf(ToolError);
+    const names = tools.calls.map(call => call.name);
+    expect(names).not.toContain('requestHandoff');
+    expect(names).not.toContain('markVerified');
   });
 });
 

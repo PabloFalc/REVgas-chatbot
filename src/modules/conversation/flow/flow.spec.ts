@@ -426,6 +426,7 @@ describe('cadastro sob runFlow', () => {
       createCustomer: async () => {
         throw new CpfTakenError();
       },
+      findCustomers: async () => [],
     });
     const result = await runFlow(confirming(), pick('address:ok'), tools);
     expect(result).toEqual({
@@ -457,15 +458,21 @@ describe('cadastro sob runFlow', () => {
     expect(tools.calls.filter(call => call.name === 'createCustomer')).toHaveLength(1);
   });
 
-  it('CustomerRejectedError do createCustomer volta para o nome', async () => {
+  it('CustomerRejectedError do createCustomer mantém o endereço e oferece atendente', async () => {
     const tools = createFakeTools({
       createCustomer: async () => {
         throw new CustomerRejectedError();
       },
     });
     const result = await runFlow(confirming(), pick('address:ok'), tools);
-    expect(result.state?.step).toBe('askName');
-    expect(result.replies).toEqual([text(msg.registerFailed)]);
+    expect(result.state?.step).toBe('confirmAddress');
+    expect(result.state?.draftAddress).toEqual(confirming().draftAddress);
+    expect(result.replies).toEqual([
+      buttons(msg.registerFailed, [
+        { id: 'register:fix', title: msg.fixData },
+        { id: HANDOFF_CHOICE, title: msg.talkToAgent },
+      ]),
+    ]);
   });
 });
 

@@ -107,6 +107,7 @@ export interface OrderState {
   remindedFor?: string;
   questionModeSince?: string;
   ambiguousText?: string;
+  registerAttempts?: number;
 }
 
 export interface FlowInput {

@@ -394,7 +394,7 @@ describe('caminho live com fetch mockado', () => {
       );
     });
 
-    it('422 no POST /customers: pede o nome de novo, sem afirmar cadastro, com métrica rejected', async () => {
+    it('422 no POST /customers: oferece corrigir ou atendente, sem afirmar cadastro, com métrica rejected', async () => {
       const chat = setup({
         ...baseRoutes(),
         'POST /customers': { status: 422, body: { message: 'Dados inválidos' } },
@@ -402,7 +402,7 @@ describe('caminho live com fetch mockado', () => {
       await reachAddressConfirmation(chat);
       const result = await chat.pick('address:ok');
 
-      expect(result.state?.step).toBe('askName');
+      expect(result.state?.step).toBe('confirmAddress');
       expect(repliesText(result)).toContain(msg.registerFailed);
       expect(chat.events).toContainEqual(
         expect.objectContaining({ name: 'customer_registration', outcome: 'rejected' }),
