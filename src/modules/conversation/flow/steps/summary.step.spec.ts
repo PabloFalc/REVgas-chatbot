@@ -1000,6 +1000,53 @@ describe('saleFailed', () => {
     expect(tools.calls.map(c => c.name)).not.toContain('createSale');
   });
 
+  describe('tentar de novo digitado', () => {
+    const typedRetry = (raw: string): FlowInput => ({
+      phone: FAKE_PHONE,
+      content: { type: 'text', text: raw },
+    });
+
+    it.each(['sim', 'Sim', 'tenta de novo', 'tentar de novo', 'pode tentar', 'tenta', 'pode'])(
+      '"%s" faz o mesmo que o botão e cria a venda uma vez',
+      async raw => {
+        const tools = createFakeTools({
+          saleAttemptStatus: async () => 'failed',
+          quote: async () => ({ unitPrice: 110, total: 110 }),
+        });
+        const result = await handlers.saleFailed?.(state, typedRetry(raw), tools);
+        expect(result?.saleId).toBe(4521);
+        expect(callNames(tools.calls)).toEqual(['findRecentSale', 'checkpoint', 'createSale']);
+      },
+    );
+
+    it('"sim" com venda recente já registrada não cria outra', async () => {
+      const tools = createFakeTools({ findRecentSale: async () => 777 });
+      const result = await handlers.saleFailed?.(state, typedRetry('sim'), tools);
+      expect(result?.saleId).toBe(777);
+      expect(callNames(tools.calls)).not.toContain('createSale');
+    });
+
+    it('"sim" com tentativa pendente ou incerta não cria venda', async () => {
+      const pending = createFakeTools({ saleAttemptStatus: async () => 'pending' });
+      await handlers.saleFailed?.(
+        { ...state, saleAttemptAt: new Date().toISOString() },
+        typedRetry('sim'),
+        pending,
+      );
+      const uncertain = createFakeTools({ saleAttemptStatus: async () => 'uncertain' });
+      await handlers.saleFailed?.(state, typedRetry('sim'), uncertain);
+      expect(callNames(pending.calls)).not.toContain('createSale');
+      expect(callNames(uncertain.calls)).not.toContain('createSale');
+    });
+
+    it.each(['não', 'não tenta', 'oi'])('"%s" não cria venda', async raw => {
+      const tools = createFakeTools();
+      const result = await handlers.saleFailed?.(state, typedRetry(raw), tools);
+      expect(result?.state?.step).toBe('saleFailed');
+      expect(tools.calls).toEqual([]);
+    });
+  });
+
   it('erro ao consultar venda recente mantém saleFailed e não cria venda', async () => {
     const findRecentSale = vi.fn(async () => {
       throw new Error('fora');
