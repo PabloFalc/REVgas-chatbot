@@ -130,6 +130,7 @@ export type HandleFn = (
 export interface FlowTools {
   track(event: MetricEvent): void;
   phone: string;
+  cycleId?: string;
   findCustomers(phone: string): Promise<CustomerCandidate[]>;
   createCustomer(input: NewCustomer): Promise<Customer>;
   customerHistory(customerId: number): Promise<CustomerHistory>;

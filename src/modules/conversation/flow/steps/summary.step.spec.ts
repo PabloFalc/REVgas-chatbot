@@ -214,6 +214,79 @@ describe('summary', () => {
     }
   });
 
+  describe('ciclo no botão de confirmar', () => {
+    const YESTERDAY = '1b4e28ba-2fa1-41d2-883f-0016d3cca427';
+    const TODAY = '9f0c1d2e-3a4b-4c5d-8e6f-7a8b9c0d1e2f';
+    const confirmButton = (result: Awaited<ReturnType<NonNullable<typeof asks.summary>>>) => {
+      const reply = result.replies[0];
+      if (reply?.type !== 'buttons') throw new Error('expected buttons');
+      return reply.buttons[0].id;
+    };
+
+    it('confirmar com a revisão certa de outro ciclo não cria venda', async () => {
+      const shownYesterday = await asks.summary?.(
+        { ...base, cycleId: YESTERDAY },
+        createFakeTools(),
+      );
+      if (!shownYesterday) throw new Error('expected summary');
+      const oldButton = confirmButton(shownYesterday);
+      const today: OrderState = { ...base, cycleId: TODAY };
+      const tools = createFakeTools();
+      const result = await handlers.summary?.(today, pick(oldButton), tools);
+      expect(callNames(tools.calls)).toEqual(['track']);
+      expect(tools.calls[0].args[0]).toEqual({
+        name: 'summary_confirmation_rejected',
+        reason: 'stale_revision',
+      });
+      expect(result?.saleId).toBeUndefined();
+      expect(result?.state).toEqual(today);
+      expect(result?.replies[0]).toEqual(text(msg.staleConfirmation));
+      const reply = result?.replies[1];
+      if (reply?.type !== 'buttons') throw new Error('expected buttons');
+      expect(reply.buttons.map(b => b.id)).toEqual([
+        'summary:confirm:1:9f0c1d2e',
+        'summary:fix',
+        'summary:cancel',
+      ]);
+    });
+
+    it('confirmar do ciclo atual continua criando a venda', async () => {
+      const shown = await asks.summary?.({ ...base, cycleId: TODAY }, createFakeTools());
+      if (!shown?.state) throw new Error('expected summary');
+      expect(confirmButton(shown)).toBe('summary:confirm:1:9f0c1d2e');
+      const tools = createFakeTools();
+      const result = await handlers.summary?.(shown.state, pick(confirmButton(shown)), tools);
+      expect(result?.saleId).toBe(4521);
+      expect(callNames(tools.calls)).toEqual(['quote', 'checkpoint', 'createSale']);
+    });
+
+    it('botão sem a marca do ciclo atual não confirma', async () => {
+      const today: OrderState = { ...base, cycleId: TODAY };
+      for (const id of [
+        'summary:confirm:1',
+        'summary:confirm:1:',
+        'summary:confirm:1:1b4e28ba',
+        'summary:confirm:1:9f0c1d2e:1',
+      ]) {
+        const tools = createFakeTools();
+        const result = await handlers.summary?.(today, pick(id), tools);
+        expect(callNames(tools.calls), id).toEqual(['track']);
+        expect(result?.saleId, id).toBeUndefined();
+        expect(result?.replies[0], id).toEqual(text(msg.staleConfirmation));
+      }
+    });
+
+    it('primeiro resumo do ciclo, antes de o estado ter o ciclo, já leva a marca', async () => {
+      const shown = await asks.summary?.(base, createFakeTools({ cycleId: TODAY }));
+      if (!shown?.state) throw new Error('expected summary');
+      expect(confirmButton(shown)).toBe('summary:confirm:1:9f0c1d2e');
+      const saved: OrderState = { ...shown.state, cycleId: TODAY };
+      const tools = createFakeTools({ cycleId: TODAY });
+      const result = await handlers.summary?.(saved, pick(confirmButton(shown)), tools);
+      expect(result?.saleId).toBe(4521);
+    });
+  });
+
   it('corrigir incrementa a revisão e confirmar com o botão novo vende', async () => {
     const tools = createFakeTools();
     const fixing = await handlers.summary?.(base, pick('summary:fix'), tools);

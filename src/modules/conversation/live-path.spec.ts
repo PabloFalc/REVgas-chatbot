@@ -274,7 +274,7 @@ describe('caminho live com fetch mockado', () => {
       const payment = await chat.pick('pay:PIX');
       expect(payment.state?.step).toBe('summary');
 
-      const done = await chat.pick('summary:confirm:1');
+      const done = await chat.pick('summary:confirm:1:6f1c2b8e');
       expect(chat.requestsTo('POST', '/sales')).toHaveLength(1);
       expect(chat.requestsTo('POST', '/sales')[0].body).toEqual({
         location: 'Rua das Flores',
@@ -430,7 +430,7 @@ describe('caminho live com fetch mockado', () => {
         'POST /sales': route,
       });
       await reachSummary(chat);
-      const result = await chat.pick('summary:confirm:1');
+      const result = await chat.pick('summary:confirm:1:6f1c2b8e');
       return { chat, result };
     };
 
@@ -514,7 +514,7 @@ describe('caminho live com fetch mockado', () => {
         }),
       });
       await reachSummary(chat);
-      await chat.pick('summary:confirm:1');
+      await chat.pick('summary:confirm:1:6f1c2b8e');
       expect(chat.state?.step).toBe('saleFailed');
 
       const retry = await chat.pick('retry:sale');
@@ -532,7 +532,7 @@ describe('caminho live com fetch mockado', () => {
         'POST /sales': { status: 201, body: { id: 5, status: 'OPEN' } },
       });
       await reachSummary(chat);
-      const summary = await chat.pick('summary:confirm:1');
+      const summary = await chat.pick('summary:confirm:1:6f1c2b8e');
 
       expect(repliesText(summary)).not.toContain(msg.demoSaleCreated(5, 220));
       expect(repliesText(summary)).not.toMatch(/demonstra/i);

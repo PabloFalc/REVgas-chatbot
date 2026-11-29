@@ -49,10 +49,10 @@ O estado do pedido (`OrderState.step`) vive no Redis por 15 min. Os valores de `
 | `choosePayment` | Formas de pagamento com preço para o produto e o cliente (≤ 3 em botões) | Botão / lista (`pay:<TYPE>`) |
 | `askNeedsChange` | Dinheiro: precisa de troco? | Botão (`change:no\|yes`) |
 | `askChangeAmount` | Dinheiro: troco para quanto (acima do total; um valor só, "200 300" não vale) | Texto numérico |
-| `summary` | Itens, endereço, pagamento e total vindo da API | Botão (`summary:confirm\|fix\|cancel`) |
+| `summary` | Itens, endereço, pagamento e total vindo da API. O id de confirmar leva a revisão do resumo e os 8 primeiros caracteres do `cycleId` (`summary:confirm:<revisão>:<ciclo>`); botão de outra revisão, de outro ciclo ou sem a marca do ciclo não confirma e repete o resumo atual | Botão (`summary:confirm:<revisão>:<ciclo>`, `summary:fix`, `summary:cancel`) |
 | `chooseCorrection` | O que corrigir | Botão (`fix:product\|address\|payment`) |
 | `creatingSale` | Cria a venda (único POST, sem retry automático) | — |
-| `saleFailed` | Falha ao criar: avisa e oferece "Tentar de novo" | Botão (`retry:sale`) |
+| `saleFailed` | Falha ao criar: avisa e oferece "Tentar de novo", que recota como o confirmar do resumo (preço igual envia; preço diferente mostra o resumo novo; sem preço volta ao pagamento) | Botão (`retry:sale`) |
 
 Ao concluir, o estado é apagado e o bot envia o número da venda. O status pode ser consultado depois (F05); a API não tem tempo estimado.
 
