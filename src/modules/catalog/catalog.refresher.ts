@@ -1,9 +1,9 @@
 import { Injectable, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
-import { CACHE_TTL_SECONDS, CatalogRepository } from './catalog.repository';
+import { CatalogRepository } from './catalog.repository';
 
-export const REFRESH_INTERVAL_MS = (CACHE_TTL_SECONDS * 1000) / 2;
+export const REFRESH_INTERVAL_MS = 30 * 60 * 1000;
 
 @Injectable()
 export class CatalogRefresher implements OnApplicationBootstrap, OnModuleDestroy {
