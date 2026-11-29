@@ -539,6 +539,48 @@ describe('confirmAddress: recusa e reenvio do cadastro', () => {
     expect(names).not.toContain('requestHandoff');
     expect(names).not.toContain('markVerified');
   });
+
+  it('texto "corrigir dados" depois da recusa leva ao nome e, sem recusa, refaz o endereço', async () => {
+    const tools = createFakeTools();
+    const afterRejection = { ...newCustomer, registerAttempts: 1 };
+    const fix = await handlers.confirmAddress?.(afterRejection, say('corrigir dados'), tools);
+    expect(fix?.state).toMatchObject({ step: 'askName', draftAddress: a1, registerAttempts: 1 });
+    expect(fix?.replies).toEqual([text(msg.askName)]);
+
+    const retype = await handlers.confirmAddress?.(newCustomer, say('corrigir dados'), tools);
+    expect(retype?.state?.step).toBe('askNewAddress');
+    expect(retype?.state?.draftAddress).toBeUndefined();
+  });
+
+  it('register:fix com cliente já verificado é ignorado', async () => {
+    const tools = createFakeTools();
+    const verified: OrderState = {
+      ...known,
+      step: 'confirmAddress',
+      draftAddress: a3,
+      registerAttempts: 1,
+    };
+    const result = await handlers.confirmAddress?.(verified, pick('register:fix'), tools);
+    expect(result?.state?.step).toBe('confirmAddress');
+    expect(result?.state?.customer).toEqual(known.customer);
+    expect(tools.calls).toEqual([]);
+  });
+
+  it('segunda recusa com atendimento indisponível passa o contato da loja', async () => {
+    const tools = createFakeTools({
+      createCustomer: rejected,
+      requestHandoff: async () => ({ status: 'unavailable', open: true, nextOpening: null }),
+    });
+    const result = await handlers.confirmAddress?.(
+      { ...newCustomer, registerAttempts: 1 },
+      pick('address:ok'),
+      tools,
+    );
+    expect(result).toEqual({
+      state: null,
+      replies: [text(msg.identityContactStore(tools.storePhone))],
+    });
+  });
 });
 
 describe('confirmAddress com produto oferecido', () => {

@@ -13,6 +13,7 @@ import { matchOption } from 'src/utils/option-match';
 import { normalizeText } from 'src/utils/text';
 import {
   type AskFn,
+  type FlowInput,
   type FlowTools,
   type HandleFn,
   type OrderState,
@@ -349,13 +350,19 @@ async function registeredBefore(
   return { id: matches[0].id, name: state.customer.name, tagId: matches[0].tagId };
 }
 
+function wantsToFixData(state: OrderState, input: FlowInput, raw: string | null): boolean {
+  if (state.customer.id !== undefined || state.registerAttempts === undefined) return false;
+  if (choiceOf(input, 'register') === 'fix') return true;
+  return raw !== null && /\bcorrig/.test(normalizeText(raw));
+}
+
 const handleConfirmAddress: HandleFn = async (state, input, tools) => {
-  if (choiceOf(input, 'register') === 'fix') {
+  const raw = textOf(input);
+  if (wantsToFixData(state, input, raw)) {
     return { state: { ...state, step: 'askName', customer: {} }, replies: [text(msg.askName)] };
   }
   const choice = choiceOf(input, 'address');
   if (choice === 'retype') return askNewAddress(withoutDraft(state), tools);
-  const raw = textOf(input);
   if (raw !== null) {
     const answer = yesNo(raw);
     if (answer === 'no' || /\bcorrig|\bdigit/.test(normalizeText(raw))) {

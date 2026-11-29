@@ -474,6 +474,35 @@ describe('cadastro sob runFlow', () => {
       ]),
     ]);
   });
+
+  it('corrigir dados, refazer nome e CPF e ser recusado de novo preserva o endereço e abre handoff', async () => {
+    let attempts = 0;
+    const tools = createFakeTools({
+      createCustomer: async () => {
+        attempts += 1;
+        throw new CustomerRejectedError();
+      },
+    });
+    const first = await runFlow(confirming(), pick('address:ok'), tools);
+    const fix = await runFlow(first.state, pick('register:fix'), tools);
+    expect(fix.state?.step).toBe('askName');
+    const named = await runFlow(fix.state, say('Maria da Silva'), tools);
+    expect(named.state?.step).toBe('askCpf');
+    const typed = await runFlow(named.state, say('12345678909'), tools);
+    expect(typed.state).toMatchObject({
+      step: 'confirmAddress',
+      draftAddress: confirming().draftAddress,
+      registerAttempts: 1,
+      customer: { name: 'Maria da Silva', cpf: '12345678909' },
+    });
+    const second = await runFlow(typed.state, pick('address:ok'), tools);
+    expect(second).toEqual({
+      state: null,
+      replies: [text(msg.identityHandoff), text(msg.handoffQueued)],
+    });
+    expect(attempts).toBe(2);
+    expect(tools.calls.filter(call => call.name === 'requestHandoff')).toHaveLength(1);
+  });
 });
 
 describe('primeira mensagem com pedido', () => {
