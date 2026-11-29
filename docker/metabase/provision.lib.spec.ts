@@ -82,12 +82,12 @@ describe('buildTemplateTags', () => {
     });
   });
 
-  it('incluir_simulados é texto, obrigatória, padrão nao', () => {
+  it('incluir_simulados é texto, obrigatória, padrão sim', () => {
     expect(tags.incluir_simulados).toMatchObject({
       name: 'incluir_simulados',
       type: 'text',
       required: true,
-      default: 'nao',
+      default: 'sim',
     });
   });
 
@@ -118,7 +118,7 @@ describe('buildParameters', () => {
     expect(porSlug.incluir_simulados).toMatchObject({
       type: 'string/=',
       required: true,
-      default: ['nao'],
+      default: ['sim'],
       values_query_type: 'list',
       values_source_type: 'static-list',
       values_source_config: {
@@ -181,6 +181,17 @@ describe('planCard', () => {
     const lido = lerComoApi(desired);
     const tags = lido.dataset_query.stages[0]['template-tags'] as { default: string }[];
     tags[0].default = '7';
+    expect(planCard(lido, desired)).toBe('update');
+  });
+
+  it('padrão antigo de simulados (nao) no card manda atualizar', () => {
+    const lido = lerComoApi(desired);
+    const tags = lido.dataset_query.stages[0]['template-tags'] as {
+      name: string;
+      default: string;
+    }[];
+    const tag = tags.find(candidate => candidate.name === 'incluir_simulados');
+    if (tag) tag.default = 'nao';
     expect(planCard(lido, desired)).toBe('update');
   });
 
@@ -360,7 +371,7 @@ describe('dashboard', () => {
       name: 'Incluir dados simulados',
       slug: 'incluir_simulados',
       type: 'string/=',
-      default: ['nao'],
+      default: ['sim'],
       values_source_type: 'static-list',
       values_source_config: {
         values: [
@@ -437,6 +448,13 @@ describe('dashboard', () => {
   it('mapeamento perdido manda atualizar', () => {
     const lido = lerDashboard(desired);
     lido.dashcards[0].parameter_mappings.pop();
+    expect(planDashboard(lido, desired)).toBe('update');
+  });
+
+  it('padrão antigo de simulados (nao) no dashboard manda atualizar', () => {
+    const lido = lerDashboard(desired);
+    const simulados = lido.parameters.find(parameter => parameter.slug === 'incluir_simulados');
+    if (simulados) simulados.default = ['nao'];
     expect(planDashboard(lido, desired)).toBe('update');
   });
 
