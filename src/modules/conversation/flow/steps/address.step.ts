@@ -39,7 +39,11 @@ import { buttons, list, text } from '../replies';
 import { isOwnAddressAnswer, mentionsOwnAddress, yesNo } from '../typed-answers';
 
 const CEP_PATTERN = /^\s*\d{5}-?\d{3}\s*$/;
-const NUMBER_PATTERN = /^(\d+[a-zA-Z]?)\s*[,-]?\s*(.*)$/;
+const NUMBER_PATTERN = /^(\d{1,5}(?!\d)[a-zA-Z]?)\s*[,-]?\s*(.*)$/;
+const NUMBER_PREFIX = /^(?:n[º°o]?\.?|num\.?|n[uú]mero|é|eh)\s*:?\s*(?=\d)/i;
+const NUMBER_LABEL = /^(casa|lote)\s+(?=\d)/i;
+const UNIT_LABEL = /^(?:apto|apartamento|ap)\.?\s+(?=\d)/i;
+const MAX_NUMBER_DIGITS = 7;
 const WORD_PATTERN = /[\p{L}\p{N}]/u;
 const NO_NUMBER_PATTERN = /^\s*s\s*\/?\s*n\s*$/i;
 const BUTTON_LIMIT = 2;
@@ -270,8 +274,12 @@ const handleAskNewAddress: HandleFn = async (state, input, tools) => {
 };
 
 function splitNumber(value: string): { number: string; complement: string } | null {
-  const match = NUMBER_PATTERN.exec(value);
+  if (value.replace(/\D/g, '').length > MAX_NUMBER_DIGITS) return null;
+  const unit = UNIT_LABEL.test(value) ? value.replace(/\s+/g, ' ') : null;
+  const bare = value.replace(NUMBER_PREFIX, '').replace(NUMBER_LABEL, '').replace(UNIT_LABEL, '');
+  const match = NUMBER_PATTERN.exec(bare);
   if (!match) return null;
+  if (unit) return { number: match[1], complement: unit };
   const complement = match[2].trim();
   return { number: match[1], complement: WORD_PATTERN.test(complement) ? complement : '' };
 }

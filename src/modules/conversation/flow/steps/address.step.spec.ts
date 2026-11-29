@@ -245,6 +245,54 @@ describe('askAddressField', () => {
     expect(result?.state?.step).toBe('confirmAddress');
   });
 
+  it.each([
+    ['nº 120', '120'],
+    ['n° 120', '120'],
+    ['n. 120', '120'],
+    ['n 120', '120'],
+    ['num 120', '120'],
+    ['numero 120', '120'],
+    ['número 120', '120'],
+    ['Número: 120', '120'],
+    ['é 120', '120'],
+    ['eh 120', '120'],
+    ['120.', '120'],
+    ['120A', '120A'],
+  ])('"%s" grava o número %s', async (typed, number) => {
+    const result = await handlers.askAddressField?.(base, say(typed), createFakeTools());
+    expect(result?.state?.draftAddress?.number).toBe(number);
+    expect(result?.state?.draftAddress).not.toHaveProperty('complement');
+    expect(result?.state?.step).toBe('confirmAddress');
+  });
+
+  it('prefixo com complemento separa os dois', async () => {
+    const result = await handlers.askAddressField?.(base, say('nº 120, apto 2'), createFakeTools());
+    expect(result?.state?.draftAddress).toMatchObject({ number: '120', complement: 'apto 2' });
+  });
+
+  it.each([
+    ['casa 3', '3'],
+    ['lote 5', '5'],
+  ])('"%s" grava o número %s sem repetir o rótulo', async (typed, number) => {
+    const result = await handlers.askAddressField?.(base, say(typed), createFakeTools());
+    expect(result?.state?.draftAddress?.number).toBe(number);
+    expect(result?.state?.draftAddress).not.toHaveProperty('complement');
+  });
+
+  it('"apto 12" grava o número e guarda o apto como complemento', async () => {
+    const result = await handlers.askAddressField?.(base, say('apto 12'), createFakeTools());
+    expect(result?.state?.draftAddress).toMatchObject({ number: '12', complement: 'apto 12' });
+  });
+
+  it.each(['64000123', '64000-123', '86999123456', '(86) 99912-3456'])(
+    '"%s" não vira número',
+    async typed => {
+      const result = await handlers.askAddressField?.(base, say(typed), createFakeTools());
+      expect(result?.state?.draftAddress?.number).toBeUndefined();
+      expect(result?.state?.step).toBe('askAddressField');
+    },
+  );
+
   it('s/n vira S/N', async () => {
     const result = await handlers.askAddressField?.(base, say('s/n'), createFakeTools());
     expect(result?.state?.draftAddress?.number).toBe('S/N');
