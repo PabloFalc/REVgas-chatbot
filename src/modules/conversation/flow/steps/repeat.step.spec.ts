@@ -155,18 +155,21 @@ describe('offerOrNext', () => {
     });
   });
 
-  it.each(['sim', 'Repetir', ' SIM '])('"%s" digitado repete o pedido', async body => {
-    const tools = createFakeTools();
-    const spy = vi.spyOn(tools, 'interpret');
-    const offered = await offerOrNext(base, tools);
-    const result = await answer(offered.state, say(body), tools);
-    expect(result?.state?.step).toBe('summary');
-    expect(result?.state?.quote?.total).toBe(110);
-    expect(result?.state?.repeatOffer).toBeUndefined();
-    expect(spy).not.toHaveBeenCalled();
-  });
+  it.each(['sim', 'Repetir', ' SIM ', 'pode repetir', 'o mesmo', '1'])(
+    '"%s" digitado repete o pedido',
+    async body => {
+      const tools = createFakeTools();
+      const spy = vi.spyOn(tools, 'interpret');
+      const offered = await offerOrNext(base, tools);
+      const result = await answer(offered.state, say(body), tools);
+      expect(result?.state?.step).toBe('summary');
+      expect(result?.state?.quote?.total).toBe(110);
+      expect(result?.state?.repeatOffer).toBeUndefined();
+      expect(spy).not.toHaveBeenCalled();
+    },
+  );
 
-  it.each(['novo', 'Novo pedido', 'não', 'nao'])(
+  it.each(['novo', 'Novo pedido', 'não', 'nao', 'outro', 'um diferente', '2'])(
     '"%s" digitado começa um pedido novo',
     async body => {
       const tools = createFakeTools();
