@@ -10,15 +10,9 @@ import { buttons, text } from '../messages/replies';
 import { handlers } from '../steps';
 import { createFakeTools, FAKE_NOW, type FakeTools } from '../testing/fake-tools';
 import { applyInterpretation, type Catalog } from './apply-interpretation';
-import {
-  freeText,
-  isGreetingOnly,
-  keepOfferedProduct,
-  looksLikeOrder,
-  readFirstMessage,
-  seedFromInterpretation,
-  shouldInterpret,
-} from './free-text';
+import { readFirstMessage, seedFromInterpretation } from './first-message';
+import { freeText, keepOfferedProduct } from './free-text';
+import { isGreetingOnly, looksLikeOrder, shouldInterpret } from './message-shape';
 
 const agentBtn = { id: HANDOFF_CHOICE, title: msg.talkToAgent };
 const resumeBtn = { id: ORDER_START_CHOICE, title: msg.resumeOrder };

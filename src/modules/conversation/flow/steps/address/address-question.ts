@@ -3,8 +3,9 @@ import type { FlowTools, OrderState, StepResult } from '../../flow.types';
 import { msg } from '../../messages/messages';
 import { buttons } from '../../messages/replies';
 import { withoutQuestionMode } from '../../repeat-question';
-import { fixedQuestion, interpretQuestion } from '../../understanding/free-text';
 import { routeIntent } from '../../understanding/intent';
+import { interpretQuestion } from '../../understanding/interpretation-context';
+import { fixedQuestion } from '../../understanding/message-shape';
 import { questionSignal } from '../../understanding/question-signal';
 
 const KNOWLEDGE_QUESTION: Interpretation = { intent: 'question', confidence: 1 };

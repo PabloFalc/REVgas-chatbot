@@ -868,7 +868,7 @@
       {
         "type": "unit",
         "file": "src/modules/conversation/flow/understanding/free-text.spec.ts",
-        "line": 214,
+        "line": 208,
         "text": "it('descarta produto e pagamento fora do catálogo', () => {"
       },
       {
@@ -922,7 +922,7 @@
       },
       {
         "module": "src/modules/conversation/flow/steps/customer.step.ts",
-        "line": 152,
+        "line": 147,
         "symbol": "const handleAskCpf: HandleFn = async (state, input, tools) => {"
       }
     ],
@@ -1000,7 +1000,7 @@
       },
       {
         "module": "src/modules/conversation/flow/steps/customer.step.ts",
-        "line": 171,
+        "line": 166,
         "symbol": "const handleConfirmCpf: HandleFn = async (state, input, tools) => {"
       }
     ],
@@ -1056,7 +1056,7 @@
     "implementation": [
       {
         "module": "src/modules/conversation/flow/steps/customer.step.ts",
-        "line": 94,
+        "line": 89,
         "symbol": "const OWNER_CHANGED_CHOICE = 'identity:owner-changed';"
       },
       {
@@ -1185,7 +1185,7 @@
       {
         "type": "unit",
         "file": "src/modules/conversation/flow/understanding/free-text.spec.ts",
-        "line": 481,
+        "line": 475,
         "text": "it('nas etapas de CPF os dígitos não chegam à IA', async () => {"
       },
       {
@@ -2336,7 +2336,7 @@
       {
         "type": "unit",
         "file": "src/modules/conversation/flow/understanding/free-text.spec.ts",
-        "line": 473,
+        "line": 467,
         "text": "it('quantidade acima do máximo oferece atendente e volta à quantidade', async () => {"
       },
       {
@@ -2499,7 +2499,7 @@
       {
         "type": "unit",
         "file": "src/modules/conversation/flow/understanding/free-text.spec.ts",
-        "line": 351,
+        "line": 345,
         "text": "it('IA indisponível repete a pergunta e conta o \"não entendi\"', async () => {"
       },
       {
@@ -2566,7 +2566,7 @@
       {
         "type": "unit",
         "file": "src/modules/conversation/flow/understanding/free-text.spec.ts",
-        "line": 481,
+        "line": 475,
         "text": "it('nas etapas de CPF os dígitos não chegam à IA', async () => {",
         "note": "parte do CPF, ver notes"
       }
@@ -2604,13 +2604,13 @@
       {
         "type": "unit",
         "file": "src/modules/conversation/flow/understanding/free-text.spec.ts",
-        "line": 315,
+        "line": 309,
         "text": "it('texto malicioso não chama ferramenta de venda', async () => {"
       },
       {
         "type": "unit",
         "file": "src/modules/conversation/flow/understanding/free-text.spec.ts",
-        "line": 326,
+        "line": 320,
         "text": "it('texto malicioso que retorna intent order ainda exige confirmação explícita', async () => {"
       }
     ],
@@ -2632,13 +2632,13 @@
     "description": "Dado saída inválida ou de baixa confiança, então o bot repete a pergunta, e no 3º \"não entendi\" seguido oferece atendente",
     "implementation": [
       {
-        "module": "src/modules/conversation/flow/understanding/free-text.ts",
-        "line": 29,
+        "module": "src/modules/conversation/flow/understanding/interpretation-context.ts",
+        "line": 10,
         "symbol": "export const MIN_CONFIDENCE = 0.6;"
       },
       {
         "module": "src/modules/conversation/flow/understanding/free-text.ts",
-        "line": 58,
+        "line": 24,
         "symbol": "export const STUCK_AFTER = 3;"
       }
     ],
@@ -2646,13 +2646,13 @@
       {
         "type": "unit",
         "file": "src/modules/conversation/flow/understanding/free-text.spec.ts",
-        "line": 412,
+        "line": 406,
         "text": "it('confiança baixa repete a pergunta', async () => {"
       },
       {
         "type": "unit",
         "file": "src/modules/conversation/flow/understanding/free-text.spec.ts",
-        "line": 419,
+        "line": 413,
         "text": "it('3º \"não entendi\" seguido oferece o atendente antes da pergunta', async () => {"
       },
       {
@@ -2760,7 +2760,7 @@
       },
       {
         "module": "src/modules/conversation/flow/steps/customer.step.ts",
-        "line": 152,
+        "line": 147,
         "symbol": "const handleAskCpf: HandleFn = async (state, input, tools) => {"
       }
     ],
@@ -2768,7 +2768,7 @@
       {
         "type": "unit",
         "file": "src/modules/conversation/flow/understanding/free-text.spec.ts",
-        "line": 214,
+        "line": 208,
         "text": "it('descarta produto e pagamento fora do catálogo', () => {"
       },
       {

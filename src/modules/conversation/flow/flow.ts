@@ -12,7 +12,7 @@ import { text } from './messages/replies';
 import { nextStep } from './next-step';
 import { withoutQuestionMode } from './repeat-question';
 import { handlers, start } from './steps';
-import { readFirstMessage } from './understanding/free-text';
+import { readFirstMessage } from './understanding/first-message';
 import { textOf } from './understanding/input';
 
 export { ToolError };

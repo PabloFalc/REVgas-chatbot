@@ -3,8 +3,8 @@ import type { FlowRoute } from '../contracts/flow-route';
 import { detectEmergency } from './emergency';
 import { asksForAgent } from './handoff';
 import { isCapabilitiesQuestion } from './understanding/capabilities';
-import { MIN_CONFIDENCE } from './understanding/free-text';
 import { intentRoute } from './understanding/intent';
+import { MIN_CONFIDENCE } from './understanding/interpretation-context';
 import { hasProfanity } from './understanding/profanity';
 import { isQuestionInvite } from './understanding/question-invite';
 

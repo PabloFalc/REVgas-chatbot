@@ -16,14 +16,9 @@ import { checkCpf, resolveIdentity } from '../identity';
 import { msg } from '../messages/messages';
 import { buttons, text } from '../messages/replies';
 import { nextStep } from '../next-step';
-import {
-  fixedQuestion,
-  freeText,
-  freeTextOr,
-  keepOfferedProduct,
-  looksLikeOrder,
-} from '../understanding/free-text';
+import { freeText, freeTextOr, keepOfferedProduct } from '../understanding/free-text';
 import { textOf } from '../understanding/input';
+import { fixedQuestion, looksLikeOrder } from '../understanding/message-shape';
 import { offerOrNext } from './repeat.step';
 
 const MAX_NAME_LENGTH = 100;
