@@ -1,6 +1,5 @@
 import {
   LlmError,
-  LlmRejectedError,
   LlmResponseError,
   LlmUnavailableError,
   mapLlmError,
@@ -15,6 +14,8 @@ import {
   type LlmTextResult,
   type LlmUsage,
 } from './llm.schemas';
+import { type LlmCallDone, logLlmFailure, logLlmSuccess } from './shared/llm-call-log';
+import { readCompletionContent } from './shared/llm-completion';
 import { postJson } from './shared/llm-http';
 import { parseLlmObject, toResponseJsonSchema } from './shared/llm-output';
 
@@ -26,14 +27,6 @@ export type OpenAiCompatibleOptions = {
   logger: LlmLogger;
   fetch?: typeof fetch;
   now?: () => number;
-};
-
-type Completed = {
-  content: string;
-  model: string;
-  usage: LlmUsage;
-  status: number;
-  durationMs: number;
 };
 
 export class OpenAiCompatibleLlmClient implements LlmClient {
@@ -57,7 +50,7 @@ export class OpenAiCompatibleLlmClient implements LlmClient {
 
   async generateText(request: LlmTextRequest): Promise<LlmTextResult> {
     const done = await this.complete(request, this.baseBody(request));
-    this.logSuccess(request.operation, done);
+    logLlmSuccess(this.logger, request.operation, done);
     return {
       text: done.content,
       model: done.model,
@@ -91,12 +84,12 @@ export class OpenAiCompatibleLlmClient implements LlmClient {
       object = parseLlmObject(done.content, request.schema);
     } catch (error) {
       if (error instanceof LlmError) {
-        this.postFailure(request.operation, done, error);
+        logLlmFailure(this.logger, request.operation, done, error);
       }
       throw error;
     }
 
-    this.logSuccess(request.operation, done);
+    logLlmSuccess(this.logger, request.operation, done);
     return { object, model: done.model, usage: done.usage, durationMs: done.durationMs };
   }
 
@@ -112,7 +105,7 @@ export class OpenAiCompatibleLlmClient implements LlmClient {
   private async complete(
     request: LlmTextRequest,
     body: Record<string, unknown>,
-  ): Promise<Completed> {
+  ): Promise<LlmCallDone> {
     const startedAt = this.now();
     const outcome = await postJson({
       url: this.url,
@@ -154,7 +147,8 @@ export class OpenAiCompatibleLlmClient implements LlmClient {
     const envelope = chatCompletionSchema.safeParse(outcome.body);
     const partial = { status: outcome.status, durationMs };
     if (!envelope.success) {
-      throw this.postFailure(
+      throw logLlmFailure(
+        this.logger,
         operation,
         { ...partial, model: this.model },
         new LlmResponseError('Resposta da LLM fora do formato esperado', outcome.status),
@@ -168,71 +162,16 @@ export class OpenAiCompatibleLlmClient implements LlmClient {
     operation: string,
     data: ChatCompletion,
     partial: { status: number; durationMs: number },
-  ): Completed {
+  ): LlmCallDone {
     const model = data.model ?? this.model;
     const usage: LlmUsage = {
       inputTokens: data.usage?.prompt_tokens,
       outputTokens: data.usage?.completion_tokens,
     };
     const [choice] = data.choices;
-    const content = choice.message.content;
     const context = { ...partial, model, usage };
-
-    if (choice.finish_reason === 'length') {
-      throw this.postFailure(
-        operation,
-        context,
-        new LlmResponseError('Resposta da LLM cortada por limite de tokens', partial.status),
-      );
-    }
-    if (choice.finish_reason === 'content_filter') {
-      throw this.postFailure(
-        operation,
-        context,
-        new LlmRejectedError('Resposta da LLM bloqueada pelo filtro de conteúdo', partial.status),
-      );
-    }
-    if (!content?.trim()) {
-      throw this.postFailure(
-        operation,
-        context,
-        new LlmResponseError('Resposta da LLM sem conteúdo', partial.status),
-      );
-    }
+    const content = readCompletionContent(choice, partial.status);
+    if (content instanceof LlmError) throw logLlmFailure(this.logger, operation, context, content);
     return { content, model, usage, ...partial };
-  }
-
-  private postFailure(
-    operation: string,
-    context: { status: number; durationMs: number; model: string; usage?: LlmUsage },
-    error: LlmError,
-  ): LlmError {
-    this.logger.warn(
-      {
-        component: 'llm',
-        operation,
-        model: context.model,
-        status: context.status,
-        durationMs: context.durationMs,
-        error: error.kind,
-      },
-      'llm request failed',
-    );
-    return error;
-  }
-
-  private logSuccess(operation: string, done: Completed) {
-    this.logger.info(
-      {
-        component: 'llm',
-        operation,
-        model: done.model,
-        status: done.status,
-        durationMs: done.durationMs,
-        inputTokens: done.usage.inputTokens,
-        outputTokens: done.usage.outputTokens,
-      },
-      'llm request',
-    );
   }
 }

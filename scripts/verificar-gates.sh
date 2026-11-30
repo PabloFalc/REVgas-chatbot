@@ -17,7 +17,6 @@ src/modules/conversation/flow/testing/simulation.ts:271
 src/modules/conversation/flow/typed-answers.ts:243
 src/modules/conversation/flow/testing/arbitraries.ts:243
 src/modules/conversation/flow/steps/product.step.ts:243
-src/integrations/llm/openai-compatible-llm.client.ts:238
 src/modules/conversation/flow/steps/customer.step.ts:227
 src/modules/conversation/flow/option-match.ts:224
 src/integrations/chatwoot/http-chatwoot.client.ts:211
