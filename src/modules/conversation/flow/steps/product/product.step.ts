@@ -1,68 +1,21 @@
-import type {
-  BasePrice,
-  PriceCustomer,
-  Product,
-} from 'src/modules/catalog/contracts/catalog.types';
-import { formatMoney } from 'src/utils/money';
+import type { Product } from 'src/modules/catalog/contracts/catalog.types';
 import { normalizeText } from 'src/utils/text';
-import type { AskFn, FlowTools, HandleFn, OrderState, Step, StepResult } from '../flow.types';
-import { offer } from '../handoff';
-import { msg } from '../messages/messages';
-import { buttons, list, text } from '../messages/replies';
-import { nextStep } from '../next-step';
-import { freeText, freeTextOr, reaskAmbiguous } from '../understanding/free-text';
-import { choiceOf, textOf } from '../understanding/input';
-import { matchOption } from '../understanding/option-match';
-import { parseQuantity } from '../understanding/typed-answers';
-
-const LIST_LIMIT = 10;
-const LIST_PRODUCT_LIMIT = 9;
-
-function priceCustomer(state: OrderState): PriceCustomer {
-  return { id: state.customer.id, tagId: state.customer.tagId };
-}
-
-function ordered(products: Product[], boughtIds: number[] = []): Product[] {
-  const bought = boughtIds
-    .map(id => products.find(product => product.id === id))
-    .filter((product): product is Product => product !== undefined);
-  const boughtSet = new Set(bought.map(product => product.id));
-  return [...bought, ...products.filter(product => !boughtSet.has(product.id))];
-}
-
-async function loadOptions(state: OrderState, tools: FlowTools): Promise<Product[]> {
-  if (state.productOptions) return state.productOptions;
-  const products = await tools.listProducts(priceCustomer(state));
-  return ordered(products, state.boughtProductIds);
-}
-
-async function showProducts(
-  state: OrderState,
-  step: Step,
-  products: Product[],
-  withSearch: boolean,
-  tools: FlowTools,
-): Promise<StepResult> {
-  const prices: BasePrice[] = await tools.basePrices(priceCustomer(state)).catch(() => []);
-  const priceByProduct = new Map(prices.map(price => [price.product.id, price]));
-  const rows = products.map(product => {
-    const price = priceByProduct.get(product.id);
-    const priceLabel = price
-      ? `${price.varies ? 'a partir de ' : ''}${formatMoney(price.minPrice)}`
-      : undefined;
-    const description =
-      priceLabel && product.name.length > 24 ? `${product.name} · ${priceLabel}` : priceLabel;
-    return { id: `product:${product.id}`, title: product.name, description };
-  });
-  const shown =
-    withSearch && rows.length > LIST_LIMIT
-      ? [...rows.slice(0, LIST_PRODUCT_LIMIT), { id: 'product:search', title: msg.searchByName }]
-      : rows;
-  return {
-    state: { ...state, step },
-    replies: [list(msg.chooseProduct, msg.viewProducts, shown)],
-  };
-}
+import type { AskFn, FlowTools, HandleFn, OrderState, Step, StepResult } from '../../flow.types';
+import { offer } from '../../handoff';
+import { msg } from '../../messages/messages';
+import { list, text } from '../../messages/replies';
+import { nextStep } from '../../next-step';
+import { freeText, reaskAmbiguous } from '../../understanding/free-text';
+import { choiceOf, textOf } from '../../understanding/input';
+import { matchOption } from '../../understanding/option-match';
+import {
+  LIST_LIMIT,
+  LIST_PRODUCT_LIMIT,
+  loadOptions,
+  ordered,
+  priceCustomer,
+  showProducts,
+} from './product-list';
 
 const chooseProduct: AskFn = async (state, tools) => {
   const products = ordered(await tools.listProducts(priceCustomer(state)), state.boughtProductIds);
@@ -179,65 +132,14 @@ const handlePickProduct: HandleFn = async (state, input, tools) => {
   return nextStep({ ...rest, product }, tools);
 };
 
-const chooseQuantity: AskFn = async state => ({
-  state: { ...state, step: 'chooseQuantity' },
-  replies: [
-    buttons(msg.chooseQuantity(state.product as Product), [
-      { id: 'qty:1', title: '1' },
-      { id: 'qty:2', title: '2' },
-      { id: 'qty:other', title: msg.otherQuantity },
-    ]),
-  ],
-});
-
-const askQuantity: AskFn = async state => ({
-  state: { ...state, step: 'askQuantity' },
-  replies: [text(msg.askQuantity)],
-});
-
-function setQuantity(state: OrderState, quantity: number, tools: FlowTools): Promise<StepResult> {
-  const { quote: _quote, ...rest } = state;
-  return nextStep({ ...rest, quantity }, tools);
-}
-
-function typedQuantity(raw: string): number | null {
-  if (/^\d+$/.test(raw.trim())) return Number(raw) >= 1 ? Number(raw) : null;
-  return parseQuantity(raw);
-}
-
-const handleChooseQuantity: HandleFn = async (state, input, tools) => {
-  const choice = choiceOf(input, 'qty');
-  if (choice === 'other') return askQuantity(state, tools);
-  if (choice === '1' || choice === '2') return setQuantity(state, Number(choice), tools);
-  const raw = textOf(input);
-  if (raw === null) return chooseQuantity(state, tools);
-  const quantity = typedQuantity(raw);
-  if (quantity !== null) return setQuantity(state, quantity, tools);
-  if (/\b(?:outra|outro|mais)\b/.test(normalizeText(raw))) return askQuantity(state, tools);
-  return freeText(state, raw, tools);
-};
-
-const handleAskQuantity: HandleFn = async (state, input, tools) => {
-  const raw = textOf(input);
-  const quantity = raw === null ? null : typedQuantity(raw);
-  if (raw === null || quantity === null) {
-    return freeTextOr(state, raw, tools, msg.invalidQuantity);
-  }
-  return setQuantity(state, quantity, tools);
-};
-
 export const asks: Partial<Record<Step, AskFn>> = {
   chooseProduct,
   searchProduct,
   pickProduct,
-  chooseQuantity,
-  askQuantity,
 };
 
 export const handlers: Partial<Record<Step, HandleFn>> = {
   chooseProduct: handleChooseProduct,
   searchProduct: handleSearchProduct,
   pickProduct: handlePickProduct,
-  chooseQuantity: handleChooseQuantity,
-  askQuantity: handleAskQuantity,
 };

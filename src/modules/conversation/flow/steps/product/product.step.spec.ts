@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { FlowInput, OrderState } from '../flow.types';
-import { offer } from '../handoff';
-import { msg } from '../messages/messages';
-import { text } from '../messages/replies';
-import { createFakeTools, FAKE_PHONE } from '../testing/fake-tools';
-import { asks, handlers } from './index';
+import type { FlowInput, OrderState } from '../../flow.types';
+import { offer } from '../../handoff';
+import { msg } from '../../messages/messages';
+import { text } from '../../messages/replies';
+import { createFakeTools, FAKE_PHONE } from '../../testing/fake-tools';
+import { asks, handlers } from '../index';
 
 const say = (body: string): FlowInput => ({
   phone: FAKE_PHONE,

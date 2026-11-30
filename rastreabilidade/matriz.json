@@ -248,7 +248,7 @@
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/product.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/product/product.step.spec.ts",
         "line": 44,
         "text": "it('mostra preço fixo ou a partir de quando há preço base', async () => {"
       }
@@ -272,8 +272,8 @@
     "description": "Dado produto escolhido, quando a quantidade é inválida, zero, fracionária ou acima do estoque ou do limite, então o fluxo pede de novo ou oferece atendente e nunca grava quantidade inválida",
     "implementation": [
       {
-        "module": "src/modules/conversation/flow/steps/product.step.ts",
-        "line": 198,
+        "module": "src/modules/conversation/flow/steps/product/quantity.step.ts",
+        "line": 27,
         "symbol": "function setQuantity(state: OrderState, quantity: number, tools: FlowTools): Promise<StepResult> {"
       },
       {
@@ -290,31 +290,31 @@
     "verification": [
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/product.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/product/product.step.spec.ts",
         "line": 228,
         "text": "it('oferece 1, 2 e outra', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/product.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/product/product.step.spec.ts",
         "line": 235,
         "text": "it('qty:2 define a quantidade, refaz a cotação e segue', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/product.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/product/product.step.spec.ts",
         "line": 243,
         "text": "it('qty:other pede o número', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/product.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/product/product.step.spec.ts",
         "line": 249,
         "text": "it('número digitado é aceito', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/product.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/product/product.step.spec.ts",
         "line": 258,
         "text": "it.each(['0', '-2', '1,5'])('%s é recusado', async raw => {"
       },
@@ -2435,8 +2435,8 @@
         "symbol": "async interpret(text: string, context: InterpretContext): Promise<Interpretation | null> {"
       },
       {
-        "module": "src/modules/conversation/flow/steps/product.step.ts",
-        "line": 158,
+        "module": "src/modules/conversation/flow/steps/product/product.step.ts",
+        "line": 111,
         "symbol": "const handlePickProduct: HandleFn = async (state, input, tools) => {"
       },
       {
