@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { maskPiiInText } from 'src/utils/mask';
 
 const JSON_STRING = /"(?:[^"\\]|\\.)*"/g;
@@ -11,9 +12,26 @@ function maskLiteral(literal: string): string {
   }
 }
 
+const JSON_TOKEN = /"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
+
+function shieldBigInts(line: string, originals: string[], nonce: string): string {
+  return line.replace(JSON_TOKEN, token => {
+    if (token.startsWith('"') || !/^-?\d+$/.test(token) || Number.isSafeInteger(Number(token))) {
+      return token;
+    }
+    originals.push(token);
+    return `"__big_int_${nonce}_${originals.length - 1}__"`;
+  });
+}
+
 function redactParsed(line: string, redact: (value: unknown) => unknown): string {
+  const originals: string[] = [];
+  const nonce = randomUUID();
+  const placeholder = new RegExp(`"__big_int_${nonce}_(\\d+)__"`, 'g');
   try {
-    return `${JSON.stringify(redact(JSON.parse(line)))}${line.endsWith('\n') ? '\n' : ''}`;
+    const masked = JSON.stringify(redact(JSON.parse(shieldBigInts(line, originals, nonce))));
+    const restored = masked.replace(placeholder, (_, index) => originals[Number(index)]);
+    return `${restored}${line.endsWith('\n') ? '\n' : ''}`;
   } catch {
     return line;
   }
