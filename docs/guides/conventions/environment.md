@@ -82,6 +82,8 @@ aplicação **não sobe** (fail-closed). Todo o código importa `env` desse mód
 | `RATE_LIMIT_ENABLED` | Não | `true` | `false` sobe os limites de taxa para 9999 por minuto (padrão, `/health` e webhooks). Só a suíte de testes desliga. |
 | `PRESSURE_ENABLED` | Não | `true` | `false` não registra o plugin Under Pressure (veja a seção abaixo). Só a suíte de testes desliga. |
 
+Com `NODE_ENV=production`, `SCHEDULERS_ENABLED`, `RATE_LIMIT_ENABLED` e `PRESSURE_ENABLED` em `false` fazem a validação falhar e a aplicação não sobe.
+
 ## Under Pressure (circuit breaker de memória)
 
 | Variável | Obrigatória | Default | Função e consequências |

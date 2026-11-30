@@ -48,6 +48,33 @@ describe('envConfigSchema', () => {
     expect(parsed.PRESSURE_ENABLED).toBe(false);
   });
 
+  it('recusa desligar agendadores, rate limit e pressão em produção', () => {
+    const production = {
+      ...base,
+      NODE_ENV: 'production',
+      CORS_ORIGIN: 'https://painel.exemplo.com',
+      REDIS_PASSWORD: 'senha-do-redis',
+      WHATSAPP_ALLOWED_SENDERS: '5586999990000',
+    };
+    expect(envConfigSchema.safeParse(production).success).toBe(true);
+    for (const name of ['SCHEDULERS_ENABLED', 'RATE_LIMIT_ENABLED', 'PRESSURE_ENABLED']) {
+      const rejected = envConfigSchema.safeParse({ ...production, [name]: 'false' });
+      expect(rejected.success).toBe(false);
+      expect(rejected.error?.issues).toEqual([
+        expect.objectContaining({
+          path: [name],
+          message: `${name} não pode ser false em produção`,
+        }),
+      ]);
+      expect(envConfigSchema.safeParse({ ...production, [name]: 'true' }).success).toBe(true);
+      for (const NODE_ENV of ['development', 'test']) {
+        expect(envConfigSchema.safeParse({ ...base, NODE_ENV, [name]: 'false' }).success).toBe(
+          true,
+        );
+      }
+    }
+  });
+
   it('LOG_FILE é opcional e vazio fica não definido', () => {
     expect(envConfigSchema.parse({ ...base, LOG_FILE: '' }).LOG_FILE).toBeUndefined();
     expect(envConfigSchema.parse({ ...base, LOG_FILE: 'logs/chat.log' }).LOG_FILE).toBe(

@@ -193,6 +193,18 @@ export const envConfigSchema = z
     path: ['REDIS_PASSWORD'],
     message: 'REDIS_PASSWORD é obrigatório em produção',
   })
+  .refine(value => value.NODE_ENV !== 'production' || value.SCHEDULERS_ENABLED, {
+    path: ['SCHEDULERS_ENABLED'],
+    message: 'SCHEDULERS_ENABLED não pode ser false em produção',
+  })
+  .refine(value => value.NODE_ENV !== 'production' || value.RATE_LIMIT_ENABLED, {
+    path: ['RATE_LIMIT_ENABLED'],
+    message: 'RATE_LIMIT_ENABLED não pode ser false em produção',
+  })
+  .refine(value => value.NODE_ENV !== 'production' || value.PRESSURE_ENABLED, {
+    path: ['PRESSURE_ENABLED'],
+    message: 'PRESSURE_ENABLED não pode ser false em produção',
+  })
   .refine(value => value.REVGAS_MODE !== 'live' || value.REVGAS_ALLOW_LIVE_SALES, {
     path: ['REVGAS_ALLOW_LIVE_SALES'],
     message:
