@@ -8,7 +8,7 @@ Os tempos ficam em segundos e são escritos com `MINUTE_SECONDS`, `HOUR_SECONDS`
 |---|---|---|---|
 | `whatsapp:inbound` | 24 h | Deduplicação da mensagem recebida (`SET NX`) | `conversation.repository.ts` |
 | `conversation:order` | 15 min (900 s) | Rascunho do pedido; gravações seguintes mantêm o TTL (`KEEPTTL`) | `conversation.repository.ts` |
-| `conversation:lock` | 2 min | Trava de processamento por telefone | `conversation.repository.ts` |
+| `conversation:lock` | 2 min | Trava de processamento por telefone | `phone-lock.ts` |
 | `conversation:identity` | 7 dias | Vínculo telefone e cliente verificado | `conversation.repository.ts` |
 | `conversation:cpf-attempts` | 1 h | Contador de CPF errado | `conversation.repository.ts` |
 | `conversation:cpf-blocked` | 1 h | Bloqueio após o limite de CPF errado | `conversation.repository.ts` |
