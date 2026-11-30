@@ -24,7 +24,7 @@
     "infra": "folder-app",
     "cache": "folder-layout",
     "plugins": "folder-blue",
-    "erros": "folder-red",
+    "errors": "folder-red",
     "controller": "folder-sky-outline",
     "controllers": "folder-sky-outline",
     "service": "folder-yellow-outline",

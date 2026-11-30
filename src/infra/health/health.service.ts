@@ -1,8 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { HealthCheckError } from 'src/core/erros/health.error';
+import { HealthCheckError } from 'src/core/errors/health.error';
 import { publicHealth } from './health.public';
 import type { HealthCheckResult, HealthResult } from './schemas/health.schemas';
 import { HealthRegistryService } from './services/registry.service';
+
+const CRITICAL_CHECKS = ['cache', 'database'];
 
 @Injectable()
 export class HealthService {
@@ -37,13 +39,13 @@ export class HealthService {
 
     let globalStatus: 'ok' | 'unavailable' | 'degraded' = 'ok';
 
-    const dbStatus = checks.database?.status ?? 'error';
+    const criticalDown = CRITICAL_CHECKS.some(name => (checks[name]?.status ?? 'error') !== 'ok');
 
-    if (dbStatus !== 'ok') {
+    if (criticalDown) {
       globalStatus = 'unavailable';
     } else {
       const hasSecondaryFailures = Object.entries(checks).some(
-        ([name, result]) => name !== 'database' && result.status !== 'ok',
+        ([name, result]) => !CRITICAL_CHECKS.includes(name) && result.status !== 'ok',
       );
 
       if (hasSecondaryFailures) {

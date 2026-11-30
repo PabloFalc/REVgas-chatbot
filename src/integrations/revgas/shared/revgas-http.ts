@@ -1,14 +1,9 @@
 import type { z } from 'zod';
-import {
-  isRetryableStatus,
-  mapRevgasError,
-  RevgasResponseError,
-  RevgasUnavailableError,
-  RevgasUnknownOutcomeError,
-} from '../../../core/erros/revgas/revgas.errors';
-import { isTimeoutError } from '../../../utils/guards';
-import { parseJsonOrText } from '../../../utils/parse-json';
+import { RevgasResponseError } from '../../../core/errors/revgas/revgas.errors';
+import { sleep } from '../../../utils/time/sleep';
+import { type HttpOutcome, sendWithTimeout } from '../../shared/http-outcome';
 import { maskQuery } from './mask';
+import { failureError, isTransientFailure } from './revgas-failure';
 
 export type RevgasLogger = {
   info(obj: object, msg: string): void;
@@ -38,9 +33,7 @@ export type RevgasRequest<S extends z.ZodType> = {
 const DEFAULT_MAX_RETRIES = 3;
 const BACKOFF_BASE_MS = 500;
 
-function defaultSleep(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
+const defaultSleep = sleep;
 
 export class RevgasHttp {
   private readonly baseUrl: string;
@@ -76,37 +69,13 @@ export class RevgasHttp {
     for (let attempt = 1; ; attempt++) {
       const outcome = await this.attempt(req, attempt, body);
 
-      if (outcome.kind === 'response') {
-        if (outcome.ok) {
-          return this.parse(req.schema, outcome.body, outcome.status);
-        }
-        if (!retryable && outcome.status >= 500) {
-          throw new RevgasUnknownOutcomeError(
-            'RevGás server error on a write; the operation outcome is unknown',
-          );
-        }
-        const error = mapRevgasError(outcome.status, outcome.body);
-        if (retryable && attempt < maxAttempts && isRetryableStatus(outcome.status, outcome.body)) {
-          await this.sleep(BACKOFF_BASE_MS * 2 ** (attempt - 1));
-          continue;
-        }
-        throw error;
+      if (outcome.kind === 'response' && outcome.ok) {
+        return this.parse(req.schema, outcome.body, outcome.status);
       }
-
-      if (!retryable) {
-        throw new RevgasUnknownOutcomeError(
-          outcome.timedOut
-            ? 'RevGás request timed out; the operation outcome is unknown'
-            : 'RevGás network error; the operation outcome is unknown',
-        );
+      if (!retryable || attempt >= maxAttempts || !isTransientFailure(outcome)) {
+        throw failureError(outcome, retryable);
       }
-      if (attempt < maxAttempts) {
-        await this.sleep(BACKOFF_BASE_MS * 2 ** (attempt - 1));
-        continue;
-      }
-      throw new RevgasUnavailableError(
-        outcome.timedOut ? 'RevGás request timed out' : 'RevGás network error',
-      );
+      await this.sleep(BACKOFF_BASE_MS * 2 ** (attempt - 1));
     }
   }
 
@@ -130,10 +99,7 @@ export class RevgasHttp {
     req: RevgasRequest<S>,
     attempt: number,
     body: string | undefined,
-  ): Promise<
-    | { kind: 'response'; ok: boolean; status: number; body: unknown }
-    | { kind: 'failure'; timedOut: boolean }
-  > {
+  ): Promise<HttpOutcome> {
     await this.acquireSlot();
     const startedAt = this.now();
     const logBase = {
@@ -144,30 +110,31 @@ export class RevgasHttp {
       attempt,
     };
 
-    try {
-      const response = await this.fetchFn(this.buildUrl(req), {
+    const outcome = await sendWithTimeout(
+      this.fetchFn,
+      this.buildUrl(req),
+      {
         method: req.method,
         headers: { Authorization: this.apiKey, 'Content-Type': 'application/json' },
         body,
-        signal: AbortSignal.timeout(this.timeoutMs),
-      });
-      const parsed = parseJsonOrText(await response.text());
-      const durationMs = this.now() - startedAt;
-      const log = { ...logBase, status: response.status, durationMs };
-      if (response.ok) {
-        this.logger.info(log, 'revgas request');
-      } else {
-        this.logger.warn(log, 'revgas request failed');
-      }
-      return { kind: 'response', ok: response.ok, status: response.status, body: parsed };
-    } catch (error) {
-      const timedOut = isTimeoutError(error);
+      },
+      this.timeoutMs,
+    );
+    const durationMs = this.now() - startedAt;
+    if (outcome.kind === 'failure') {
       this.logger.warn(
-        { ...logBase, durationMs: this.now() - startedAt, error: timedOut ? 'timeout' : 'network' },
+        { ...logBase, durationMs, error: outcome.timedOut ? 'timeout' : 'network' },
         'revgas request failed',
       );
-      return { kind: 'failure', timedOut };
+      return outcome;
     }
+    const log = { ...logBase, status: outcome.status, durationMs };
+    if (outcome.ok) {
+      this.logger.info(log, 'revgas request');
+    } else {
+      this.logger.warn(log, 'revgas request failed');
+    }
+    return outcome;
   }
 
   private buildUrl<S extends z.ZodType>(req: RevgasRequest<S>): string {

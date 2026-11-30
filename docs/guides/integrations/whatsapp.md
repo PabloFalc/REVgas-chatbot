@@ -16,13 +16,14 @@ A integração não conhece o domínio e nunca importa `src/modules/`.
 
 ## Estrutura
 
+Os auxiliares de teste ficam em `tests/support/integrations/whatsapp/webhook.testing.ts`.
+
 ```
 src/integrations/whatsapp/
   shared/        whatsapp.config (modo e variáveis)
   messages/      messages.schemas (limites do WhatsApp em Zod), messages.payload (corpo da Graph API)
   webhook/       webhook.schemas, webhook.parser (payload → eventos), signature (HMAC),
                  whatsapp-webhook (challenge, assinatura, filtro por número)
-  testing/       webhook.testing.ts (payloads de exemplo; só para testes, fora do build)
   whatsapp.client.ts            interface WhatsappClient e token WHATSAPP_CLIENT
   cloud-api-whatsapp.client.ts  cliente real (POST /{versão}/{phone_number_id}/messages)
   fake-whatsapp.client.ts       simulador em memória (guarda o que foi enviado)
@@ -108,10 +109,12 @@ ids repetidos são ignorados por 24h.
   caracteres) → 400. O verify token é mascarado nos logs de requisição.
 - `POST /webhooks/whatsapp`:
   1. Confere `X-Hub-Signature-256` (HMAC-SHA256 do **corpo cru** com o app secret). Inválida → 401.
-     Por isso o app sobe com `rawBody: true` (`main.ts` e `tests/setup-e2e.ts`).
+     Por isso o app sobe com `rawBody: true` (`main.ts` e `tests/e2e/setup-e2e.ts`).
      Corpo que não é JSON (ex.: `text/plain`) não tem corpo cru e também recebe 401.
   2. Lê os eventos. Payloads que não são do WhatsApp, campos diferentes de `messages` e eventos de
-     outro `phone_number_id` (ou sem ele) são ignorados.
+     outro `phone_number_id` (ou sem ele) são ignorados. Com `WHATSAPP_ALLOWED_SENDERS` preenchida,
+     mensagens de números fora da lista também são ignoradas (log `warn` com o telefone mascarado,
+     sem resposta).
   3. Responde `200 { received: true }` na hora e processa em segundo plano. Falhas vão para o log e
      nunca derrubam os outros eventos do lote.
   4. Para cada mensagem: descarta se o id já foi visto (Redis, 24h; a Meta reenvia quando não
@@ -129,7 +132,7 @@ Limitações conhecidas (aceitas por enquanto):
   antes com 500.
 - **Dependência do domínio na integração:** o `ConversationService` importa os tipos de evento de
   `integrations/whatsapp/webhook/webhook.schemas` (só tipos) e o `WhatsappError` de
-  `src/core/erros/whatsapp`. Se outro canal entrar, mover a tradução dos eventos para
+  `src/core/errors/whatsapp`. Se outro canal entrar, mover a tradução dos eventos para
   `contracts/` e um gateway.
 
 ## Limites das mensagens
@@ -146,7 +149,7 @@ Validados com Zod antes de chamar a API (`WhatsappInvalidMessageError`, nada é 
 
 ## Erros
 
-Ficam em `src/core/erros/whatsapp/whatsapp.errors.ts` (com `mapWhatsappError` e
+Ficam em `src/core/errors/whatsapp/whatsapp.errors.ts` (com `mapWhatsappError` e
 `graphErrorDetails`). Todos estendem `WhatsappError` (campos `kind`, `status` e `code`).
 
 | Erro (`kind`) | Quando |
@@ -159,7 +162,25 @@ Ficam em `src/core/erros/whatsapp/whatsapp.errors.ts` (com `mapWhatsappError` e
 | `response` | 200 sem id de mensagem |
 | `unknown_outcome` | Timeout ou erro de rede: a mensagem pode ter saído |
 
-Envios **nunca são repetidos** automaticamente (evita mensagem duplicada para o cliente).
+O cliente HTTP **nunca repete** envios. Quem repete é o `ConversationService` (`sendAll`), uma
+vez, 1 s depois, e só para erro transitório (`unavailable`, `rate_limited`, `unknown_outcome`).
+Erro definitivo (`rejected`, inclusive janela de 24h fechada, `invalid_message`, `unauthorized`,
+`response`) e erro fora do `WhatsappError` não são repetidos. `unknown_outcome` pode ter saído:
+a repetição aceita o risco de mensagem duplicada para não perder a resposta.
+
+Se a resposta ainda falhar, `sendAll` para (as respostas seguintes do turno não saem), loga
+`Falha ao responder no WhatsApp` e registra o evento `reply_failed`. Quando o turno criou venda
+(`saleId`) e a falha pode passar (erro transitório ou `rejected` com `131047`), as respostas que
+não saíram ficam em `conversation:sale-notice:<telefone>` (TTL 24h). Outro erro definitivo não
+guarda o aviso, porque o mesmo envio falharia de novo. Na próxima mensagem do cliente, com a
+conversa no bot ou na fila, o aviso sai antes do fluxo (ou do aviso de fila) e entra no início das
+mensagens do bot no espelho do turno (`recordTurn`), que abre a conversa no Chatwoot se a venda já
+tiver resolvido a anterior. Na fila ele sai para o cliente porque o handoff pode expirar sem dono e
+o número da venda se perderia; não avança pedido nenhum. Com atendente (INV-09), o bot não envia:
+grava uma nota privada com o número da venda para o atendente informar. A chave só é apagada
+depois do envio ou da nota; se o envio ou a nota falha, ela fica para a próxima mensagem. Numa mensagem de emergência,
+a instrução de segurança sai primeiro e o aviso da venda vem depois (INV-13). Botões com título repetido depois do corte em 20 caracteres são recusados em `buttons()`
+(`flow/replies.ts`) antes de chegar à Meta.
 
 Códigos comuns da Meta: `131030` (destinatário fora da lista do número de teste), `131047` (fora
 da janela de 24h; só template), `190` (token expirado), `100` (parâmetro inválido).

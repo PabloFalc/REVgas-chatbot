@@ -4,14 +4,14 @@ import { DrizzleError, DrizzleQueryError, TransactionRollbackError } from 'drizz
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { PinoLogger } from 'nestjs-pino';
 import { DatabaseError } from 'pg';
-import type { AppError } from 'src/core/erros/base-app.error';
-import { debugDetails } from 'src/core/erros/debug-details';
+import type { AppError } from 'src/core/errors/base-app.error';
+import { debugDetails } from 'src/core/errors/debug-details';
 import {
   BadRequestError,
   ConflictError,
   InternalServerError,
   ServiceUnavailableError,
-} from 'src/core/erros/http.errors';
+} from 'src/core/errors/http.errors';
 
 const CONNECTION_ERROR_CODES = new Set([
   'ECONNREFUSED',

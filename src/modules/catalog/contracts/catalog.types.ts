@@ -1,6 +1,7 @@
 export interface Product {
   id: number;
   name: string;
+  stock?: number;
 }
 
 export interface PaymentOption {
@@ -11,6 +12,10 @@ export interface PaymentOption {
 export interface Quote {
   unitPrice: number;
   total: number;
+}
+
+export interface QuoteOptions {
+  live?: boolean;
 }
 
 export interface BasePrice {

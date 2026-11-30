@@ -11,7 +11,13 @@ export const RevgasPaginationSchema = z.object({
 export type RevgasPagination = z.infer<typeof RevgasPaginationSchema>;
 
 export const pageSchema = <T extends z.ZodType>(item: T) =>
-  z.object({ data: z.array(item), pagination: RevgasPaginationSchema });
+  z
+    .object({ data: z.array(item).optional(), pagination: RevgasPaginationSchema })
+    .refine(page => page.data !== undefined || page.pagination.total_count === 0, {
+      path: ['data'],
+      message: 'data ausente com total_count maior que zero',
+    })
+    .transform(page => ({ ...page, data: page.data ?? [] }));
 
 export type Page<T> = { data: T[]; pagination: RevgasPagination };
 export type PageQuery = { page?: number; page_size?: number };

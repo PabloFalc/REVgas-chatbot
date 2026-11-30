@@ -10,18 +10,18 @@ correspondente.
 - [requisitos.md](./project/requisitos.md) — requisitos funcionais e não funcionais
 - [funcionalidades.md](./project/funcionalidades.md) — funcionalidades (F01…) e prioridades
 - [fluxo.md](./project/fluxo.md) — fluxo da conversa no WhatsApp
+- [fluxo-v2.md](./project/fluxo-v2.md) — fluxo alvo (requisitos de 2026-11-24): cliente novo, recorrente, gás, pagamento na entrega, atendente e testes dos endpoints
 - [revgas-ai-flow.md](./project/revgas-ai-flow.md) — documento original do projeto (fonte dos demais)
 
 ## Guias de área
 
 ### Módulos (`guides/modules/`)
 
-- [auth.md](./guides/modules/auth.md) — autenticação do painel (Better Auth, só token Bearer):
-  status standby e como ligar, `AuthGuard`, `@AllowUnverified`, fluxos de email e rotas
-
 - [knowledge.md](./guides/modules/knowledge.md) — base de conhecimento (`src/modules/knowledge`):
   como escrever a base, `pnpm kb:ingest`, busca híbrida (vetor + texto), checagens da resposta,
   `pnpm rag:check`, valores calibrados e o banco com pgvector
+
+- [metrics.md](./guides/modules/metrics.md) — eventos do bot, retenção, privacidade, Metabase local e cards SQL
 
 ### Integrações (`guides/integrations/`)
 
@@ -41,17 +41,14 @@ correspondente.
   compatível com OpenAI): modos `live`/`fake`, chave, como um módulo consome, erros, `FakeLlmClient`,
   trocar de provedor, embeddings (`EmbeddingClient`) e o check manual `pnpm llm:check`
 
-### Serviços (`guides/services/`)
-
-- [email-service.md](./guides/services/email-service.md) — `EmailService` (Resend), standby
-  (só a auth usa) e o modo log-only em dev/test
-
 ### Convenções (`guides/conventions/`)
 
 - [api-doc.md](./guides/conventions/api-doc.md) — o decorator `@ApiDoc` (Swagger + validação de
   resposta com Zod)
 - [environment.md](./guides/conventions/environment.md) — variáveis de ambiente: função,
   obrigatoriedade, defaults e consequências de cada uma
+- [deploy.md](./guides/conventions/deploy.md) — deploy em produção no Dokploy: env, ordem, validação
+  e rollback
 - [testing.md](./guides/conventions/testing.md) — como escrever testes (unit + e2e), os helpers
   `createApp(extraImports)`, os helpers `deleteBy`/`signIn`/`signUpVerified`/`bearer`, limpeza
   escopada e as armadilhas do e2e

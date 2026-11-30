@@ -22,6 +22,34 @@
       "when": 1794256301334,
       "tag": "0002_tired_oracle",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795446175368,
+      "tag": "0003_sturdy_red_skull",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795538730065,
+      "tag": "0004_drop_better_auth",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795783026980,
+      "tag": "0005_sale_attempts",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795783480414,
+      "tag": "0006_handoff_id",
+      "breakpoints": true
     }
   ]
 }

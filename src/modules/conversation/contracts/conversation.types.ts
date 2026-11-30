@@ -25,3 +25,8 @@ export type Reply =
       buttonText: string;
       sections: Array<{ title?: string; rows: ReplyOption[] }>;
     };
+
+export interface SaleNotice {
+  saleId: number;
+  replies: Reply[];
+}

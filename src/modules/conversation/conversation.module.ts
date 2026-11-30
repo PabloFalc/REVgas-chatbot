@@ -11,15 +11,16 @@ import { CatalogModule } from '../catalog/catalog.module';
 import { CustomerModule } from '../customer/customer.module';
 import { HandoffModule } from '../handoff/handoff.module';
 import { KnowledgeModule } from '../knowledge/knowledge.module';
+import { MetricsModule } from '../metrics/metrics.module';
 import { OrderModule } from '../order/order.module';
 import { ConversationController } from './conversation.controller';
-import { ConversationRepository } from './conversation.repository';
 import { ConversationService } from './conversation.service';
-import { DeskEventsService } from './desk-events.service';
-import { DeskWebhookController } from './desk-webhook.controller';
-import { FlowToolsService } from './flow-tools';
+import { DeskEventsService } from './desk/desk-events.service';
+import { DeskWebhookController } from './desk/desk-webhook.controller';
+import { FlowToolsService } from './flow-tools/flow-tools';
 import { MessagingGateway } from './messaging.gateway';
 import { ReminderScheduler } from './reminder.scheduler';
+import { ConversationRepository } from './state/conversation.repository';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { ReminderScheduler } from './reminder.scheduler';
     HandoffModule,
     ChatwootModule,
     KnowledgeModule,
+    MetricsModule,
   ],
   controllers: [ConversationController, DeskWebhookController],
   providers: [

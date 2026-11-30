@@ -5,12 +5,11 @@ import { closeDatabasePool, db } from '../src/infra/database/drizzle-client';
 import { createEmbeddingClient, createLlmClient } from '../src/integrations/llm/llm.factory';
 import { resolveEmbeddingConfig } from '../src/integrations/llm/shared/embedding.config';
 import { resolveLlmConfig } from '../src/integrations/llm/shared/llm.config';
-import { AssistantService } from '../src/modules/assistant/assistant.service';
+import { AssistantGateway } from '../src/modules/assistant/assistant.gateway';
 import type { InterpretContext } from '../src/modules/assistant/contracts/assistant.types';
-import { detectEmergency } from '../src/modules/conversation/flow/emergency';
-import { routeOfText } from '../src/modules/conversation/flow/route';
-import { AnswerGateway } from '../src/modules/knowledge/answer.gateway';
-import { EmbeddingGateway } from '../src/modules/knowledge/embedding.gateway';
+import { detectEmergency } from '../src/modules/conversation/flow/human-handoff/emergency';
+import { routeOfText } from '../src/modules/conversation/flow/routing/route';
+import { AnswerGateway } from '../src/modules/knowledge/answer/answer.gateway';
 import { assertSafeForEvaluation } from '../src/modules/knowledge/evaluation/evaluation-safety';
 import {
   type EvalGroup,
@@ -24,11 +23,12 @@ import {
   formatScoreboard,
   scoreRun,
 } from '../src/modules/knowledge/evaluation/scoreboard';
+import { EmbeddingGateway } from '../src/modules/knowledge/ingestion/embedding.gateway';
+import { loadKnowledgeDocuments } from '../src/modules/knowledge/ingestion/knowledge-files';
+import { KnowledgeIngestService } from '../src/modules/knowledge/ingestion/knowledge-ingest.service';
 import { resolveKnowledgeConfig } from '../src/modules/knowledge/knowledge.config';
-import { KnowledgeRepository } from '../src/modules/knowledge/knowledge.repository';
 import { KnowledgeService } from '../src/modules/knowledge/knowledge.service';
-import { loadKnowledgeDocuments } from '../src/modules/knowledge/knowledge-files';
-import { KnowledgeIngestService } from '../src/modules/knowledge/knowledge-ingest.service';
+import { KnowledgeRepository } from '../src/modules/knowledge/search/knowledge.repository';
 
 const QUESTION_DELAY_MS = 4000;
 const INGEST_TIMEOUT_MS = 120_000;
@@ -51,7 +51,7 @@ const sleep = (ms: number) => new Promise<void>(done => setTimeout(done, ms));
 
 describe.skipIf(!(env.EMBEDDING_API_KEY ?? env.LLM_API_KEY))('RAG da base de conhecimento', () => {
   let service: KnowledgeService;
-  let assistant: AssistantService;
+  let assistant: AssistantGateway;
   let questions: EvalQuestion[];
 
   beforeAll(async () => {
@@ -60,7 +60,7 @@ describe.skipIf(!(env.EMBEDDING_API_KEY ?? env.LLM_API_KEY))('RAG da base de con
     const embeddings = new EmbeddingGateway(createEmbeddingClient(resolveEmbeddingConfig(liveEnv)));
     const llm = createLlmClient(resolveLlmConfig(liveEnv));
     const answers = new AnswerGateway(llm);
-    assistant = new AssistantService(llm);
+    assistant = new AssistantGateway(llm);
     service = new KnowledgeService(repository, embeddings, answers, resolveKnowledgeConfig(env));
 
     const documents = await loadKnowledgeDocuments(resolve(process.cwd(), 'knowledge/base'));

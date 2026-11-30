@@ -1,0 +1,57 @@
+{
+  "jornada": "14-numero-que-mudou-de-dono",
+  "cliente": "cadastrado",
+  "entradas": [
+    "texto: oi",
+    "texto: 52998224725",
+    "escolha: identity:owner-changed"
+  ],
+  "turnos": [
+    {
+      "entrada": "texto: oi",
+      "passo": "- -> confirmCpf",
+      "revisao": null,
+      "respostas": [
+        {
+          "text": "Para sua segurança, me passa seu CPF completo."
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "texto: 52998224725",
+      "passo": "confirmCpf -> confirmCpf",
+      "revisao": null,
+      "respostas": [
+        {
+          "body": "Não consegui confirmar. Pode conferir o CPF e digitar de novo?",
+          "buttons": [
+            "identity:owner-changed | Número mudou de dono",
+            "identity:agent | Falar com atendente"
+          ]
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "escolha: identity:owner-changed",
+      "passo": "confirmCpf -> askName",
+      "revisao": null,
+      "respostas": [
+        {
+          "text": "Qual é o seu nome completo?"
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    }
+  ]
+}

@@ -9,9 +9,7 @@ permissions:
 # Valores de teste do CI (servicos efemeros em localhost; nao sao segredos reais).
 env:
   NODE_ENV: test
-  BETTER_AUTH_SECRET: ci-test-better-auth-secret-0123456789abcdef
   DATABASE_URL: postgresql://docker:docker@localhost:5432/test_db
-  BETTER_AUTH_URL: http://localhost:3100
   CORS_ORIGIN: http://localhost:3000
   REDIS_HOST: localhost
   REDIS_PORT: 6379
@@ -31,6 +29,22 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+      - run: pnpm gates
+
+  typecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsc --noEmit --incremental false
 
   unit-tests:
     runs-on: ubuntu-latest
@@ -45,7 +59,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test
+      - run: pnpm test:cov
 
   e2e-tests:
     runs-on: ubuntu-latest
@@ -82,4 +96,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:migrate
-      - run: pnpm test:e2e
+      - run: pnpm test:e2e --coverage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cobertura-e2e
+          path: coverage
+          if-no-files-found: warn
+          retention-days: 14
