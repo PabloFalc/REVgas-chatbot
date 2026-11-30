@@ -12,7 +12,7 @@ class UnexpectedExceptionFilter extends BaseExceptionFilter {
     this.logger.setContext(UnexpectedExceptionFilter.name);
   }
 
-  catch(exception: unknown, host: ArgumentsHost) {
+  override catch(exception: unknown, host: ArgumentsHost) {
     if (exception instanceof HttpException) {
       return super.catch(exception, host);
     }

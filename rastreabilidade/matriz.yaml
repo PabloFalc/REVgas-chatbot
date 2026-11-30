@@ -1976,11 +1976,11 @@
       text: "it('exclui tentativas simuladas do valor vendido por padrão', async () => {"
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
-      line: 766
+      line: 767
       text: "it('inclui simulações somente quando o modo é pedido explicitamente', async () => {"
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
-      line: 950
+      line: 951
       text: "it('consultas dos gráficos excluem simulados com nao e incluem com sim', async () => {"
   evidence:
     status: "pending_verification"
@@ -2017,7 +2017,7 @@
       text: "it('não classifica ciclos cancelados ou incertos como abandonados', async () => {"
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
-      line: 1394
+      line: 1395
       text: "it('classifica 5 ciclos automáticos, 2 humanos, 2 abandonados e 1 pendente', async () => {"
   evidence:
     status: "pending_verification"
@@ -2049,7 +2049,7 @@
       text: "it('mede espera da fila até a assunção do handoff', async () => {"
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
-      line: 1364
+      line: 1365
       text: "it('usa o snapshot mais recente como fila atual', async () => {"
     - type: "unit"
       file: "src/modules/handoff/handoff.service.spec.ts"
@@ -2079,7 +2079,7 @@
   verification:
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
-      line: 734
+      line: 735
       text: "it('não usa bot_events como fonte de vendas financeiras', async () => {"
   evidence:
     status: "pending_verification"

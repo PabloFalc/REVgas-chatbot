@@ -132,7 +132,7 @@ export async function simulate(sequence: Sequence, options: SimulateOptions = {}
       continue;
     }
     options.beforeTurn?.(index);
-    const cycleId = state?.cycleId ?? cycleIdOf(cycles.length + 1);
+    const cycleId: string = state?.cycleId ?? cycleIdOf(cycles.length + 1);
     if (cycleId !== cycles[cycles.length - 1]) cycles.push(cycleId);
 
     const saleCalls: SaleCall[] = [];
