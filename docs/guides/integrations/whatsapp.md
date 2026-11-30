@@ -177,7 +177,8 @@ mensagens do bot no espelho do turno (`recordTurn`), que abre a conversa no Chat
 tiver resolvido a anterior. Na fila ele sai para o cliente porque o handoff pode expirar sem dono e
 o número da venda se perderia; não avança pedido nenhum. Com atendente (INV-09), o bot não envia:
 grava uma nota privada com o número da venda para o atendente informar. A chave só é apagada
-depois do envio ou da nota; se o envio ou a nota falha, ela fica para a próxima mensagem. Botões com título repetido depois do corte em 20 caracteres são recusados em `buttons()`
+depois do envio ou da nota; se o envio ou a nota falha, ela fica para a próxima mensagem. Numa mensagem de emergência,
+a instrução de segurança sai primeiro e o aviso da venda vem depois (INV-13). Botões com título repetido depois do corte em 20 caracteres são recusados em `buttons()`
 (`flow/replies.ts`) antes de chegar à Meta.
 
 Códigos comuns da Meta: `131030` (destinatário fora da lista do número de teste), `131047` (fora

@@ -170,9 +170,13 @@ export class ConversationService {
           await this.sendAll(event.from, [text(msg.unavailable)], log);
           return;
         }
-        const saleNotice = await this.settleSaleNotice(event.from, context.route, log);
+        const urgent = inbound.type === 'text' && detectEmergency(inbound.text);
+        const deferNotice = urgent && context.route !== 'agent';
+        const saleNotice = deferNotice
+          ? []
+          : await this.settleSaleNotice(event.from, context.route, log);
         if (context.route === 'agent') {
-          const emergency = inbound.type === 'text' && detectEmergency(inbound.text);
+          const emergency = urgent;
           const claimed = emergency && (await this.conversations.claimEmergencyNotice(event.from));
           const instructed =
             claimed && (await this.sendAll(event.from, [text(msg.emergency)], log));
@@ -227,6 +231,7 @@ export class ConversationService {
         const { result, cycleId } = advanced;
         const replies = [...confirmation, ...advanced.replies];
         await this.sendAll(event.from, replies, log, { cycleId, saleId: result.saleId });
+        const lateNotice = deferNotice ? await this.settleSaleNotice(event.from, 'bot', log) : [];
         this.track({
           name: 'turn',
           cycleId,
@@ -234,7 +239,14 @@ export class ConversationService {
           step: result.state?.step,
           durationMs: Date.now() - startedAt,
         });
-        await this.mirror(incoming, inbound, [...saleNotice, ...replies], before, result, log);
+        await this.mirror(
+          incoming,
+          inbound,
+          [...saleNotice, ...replies, ...lateNotice],
+          before,
+          result,
+          log,
+        );
       });
     } catch (error) {
       if (started) throw error;
@@ -331,13 +343,14 @@ export class ConversationService {
     const replies = [...(emergency ? [text(msg.emergency)] : []), notice];
     await this.sendAll(phone, replies, log);
     if (emergency) await this.flagEmergency(phone, log);
+    const lateNotice = emergency ? await this.settleSaleNotice(phone, 'queued', log) : [];
     try {
       await this.deskMirror.recordTurn({
         phone,
         name: incoming.name,
         inbound,
         sensitive: isSensitiveTurn(inbound, null),
-        botMessages: [...saleNotice, ...replies].map(replyText),
+        botMessages: [...saleNotice, ...replies, ...lateNotice].map(replyText),
         newCycle: false,
         ended: false,
       });

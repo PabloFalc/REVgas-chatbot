@@ -1537,6 +1537,48 @@ describe('ConversationService nova tentativa de envio', () => {
     expect(await repository.loadSaleNotice('5586999991234')).toBeNull();
   });
 
+  it('rota queued com emergência: instrução de segurança sai antes do aviso de venda', async () => {
+    const { service, repository, whatsapp, handoff, mirror } = setup();
+    handoff.routeFor.mockResolvedValue('queued');
+    await repository.saveSaleNotice('5586999991234', {
+      saleId: 70,
+      replies: [text('Pedido nº 70 confirmado')],
+    });
+
+    await handleWithTimers(service, 'wamid.V52', 'tem cheiro de gás aqui');
+
+    const sent = whatsapp.sent.map(message => JSON.stringify(message.body));
+    expect(sent[0]).toContain(msg.emergency);
+    expect(sent.at(-1)).toContain('Pedido nº 70 confirmado');
+    expect(handoff.notePendingSale).not.toHaveBeenCalled();
+    expect(mirror.recordTurn).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        botMessages: expect.arrayContaining([msg.emergency, 'Pedido nº 70 confirmado']),
+      }),
+    );
+    expect(await repository.loadSaleNotice('5586999991234')).toBeNull();
+  });
+
+  it('rota bot com emergência: instrução de segurança sai antes do aviso de venda', async () => {
+    const { service, repository, whatsapp, mirror } = setup();
+    runFlowMock.mockResolvedValueOnce({ state: null, replies: [text(msg.emergency)] });
+    await repository.saveSaleNotice('5586999991234', {
+      saleId: 71,
+      replies: [text('Pedido nº 71 confirmado')],
+    });
+
+    await handleWithTimers(service, 'wamid.V53', 'tem cheiro de gás aqui');
+
+    expect(whatsapp.sent.map(message => JSON.stringify(message.body))).toEqual([
+      expect.stringContaining(msg.emergency),
+      expect.stringContaining('Pedido nº 71 confirmado'),
+    ]);
+    expect(mirror.recordTurn).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ botMessages: [msg.emergency, 'Pedido nº 71 confirmado'] }),
+    );
+    expect(await repository.loadSaleNotice('5586999991234')).toBeNull();
+  });
+
   it('rota agent: aviso pendente não sai e vira nota para o atendente', async () => {
     const { service, repository, whatsapp, handoff, mirror } = setup();
     handoff.routeFor.mockResolvedValue('agent');
