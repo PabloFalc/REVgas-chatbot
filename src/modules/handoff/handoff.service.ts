@@ -8,6 +8,7 @@ import { isOpenAt, nextOpening, type ServiceWindow } from 'src/utils/service-hou
 import type {
   HandoffOutcome,
   HandoffRequest,
+  HandoffState,
   HandoffStatus,
   ServiceHoursInfo,
 } from './contracts/handoff.types';
@@ -24,6 +25,7 @@ import {
   canLeave,
   isExpired,
   toActive,
+  toOpening,
   toQueued,
   touchAgent,
   withQueueReply,
@@ -88,17 +90,8 @@ export class HandoffService {
     if (state && request.reason === 'emergency') await this.notices.announceEmergency(phone, state);
     if (state?.status === 'queued') return outcome('alreadyQueued');
     if (state?.status === 'active') return outcome('active');
-    const conversationId = await this.mirror.ensureThread(phone);
-    await this.repo.saveState(
-      phone,
-      toQueued({
-        conversationId,
-        reason: request.reason,
-        now: this.clock.now(),
-        handoffId: randomUUID(),
-        cycleId: request.cycleId,
-      }),
-    );
+    const attempt = state?.status === 'opening' ? state : await this.startAttempt(phone, request);
+    const { conversationId } = attempt;
     const opened = await this.openTicket(phone, conversationId);
     if (opened === 'refused') {
       this.events?.record({ name: 'desk_forward_failed', reason: 'handoff' });
@@ -107,9 +100,9 @@ export class HandoffService {
     }
     if (opened === 'uncertain') {
       this.events?.record({ name: 'desk_forward_failed', reason: 'handoff_uncertain' });
-      await this.dropState(phone);
       return outcome('unavailable');
     }
+    await this.repo.saveState(phone, toQueued(attempt));
     try {
       await this.desk.postNote(
         conversationId,
@@ -123,6 +116,18 @@ export class HandoffService {
     await this.tag(phone, () => this.desk.setLabel(conversationId, label), 'a etiqueta');
     await this.tag(phone, () => this.desk.setPriority(conversationId, priority), 'a prioridade');
     return outcome('queued');
+  }
+
+  private async startAttempt(phone: string, request: HandoffRequest): Promise<HandoffState> {
+    const attempt = toOpening({
+      conversationId: await this.mirror.ensureThread(phone),
+      reason: request.reason,
+      now: this.clock.now(),
+      handoffId: randomUUID(),
+      cycleId: request.cycleId,
+    });
+    await this.repo.saveState(phone, attempt);
+    return attempt;
   }
 
   private async openTicket(
@@ -162,7 +167,7 @@ export class HandoffService {
     } catch (error) {
       this.logger.error(
         { component: 'handoff', from: maskPhone(phone), error: errorKind(error) },
-        'Falha ao limpar o estado da fila; estado pode ter ficado queued sem ticket aberto',
+        'Falha ao limpar o estado da fila; estado pode ter ficado opening sem ticket aberto',
       );
       this.events?.record({ name: 'desk_forward_failed', reason: 'handoff_cleanup' });
     }
@@ -180,6 +185,7 @@ export class HandoffService {
   async routeFor(phone: string): Promise<'bot' | 'queued' | 'agent'> {
     const state = await this.active.load(phone);
     if (!state) return 'bot';
+    if (state.status === 'opening') return 'bot';
     return state.status === 'active' ? 'agent' : 'queued';
   }
 
