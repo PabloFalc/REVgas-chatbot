@@ -29,5 +29,4 @@ export type Reply =
 export interface SaleNotice {
   saleId: number;
   replies: Reply[];
-  notedToDesk?: boolean;
 }

@@ -170,8 +170,8 @@ export class ConversationService {
           await this.sendAll(event.from, [text(msg.unavailable)], log);
           return;
         }
+        const saleNotice = await this.settleSaleNotice(event.from, context.route, log);
         if (context.route === 'agent') {
-          await this.settleSaleNotice(event.from, 'agent', log);
           const emergency = inbound.type === 'text' && detectEmergency(inbound.text);
           const claimed = emergency && (await this.conversations.claimEmergencyNotice(event.from));
           const instructed =
@@ -190,8 +190,7 @@ export class ConversationService {
         const confirmation: Reply[] = [];
         if (context.route === 'queued') {
           if (!(await this.leftQueue(incoming, log))) {
-            await this.settleSaleNotice(event.from, 'queued', log);
-            await this.waitInQueue(incoming, inbound, log);
+            await this.waitInQueue(incoming, inbound, saleNotice, log);
             return;
           }
           try {
@@ -207,8 +206,6 @@ export class ConversationService {
           turn = { ...incoming, content: { type: 'choice', id: ORDER_START_CHOICE } };
           confirmation.push(text(msg.leftQueue));
         }
-        const urgent = inbound.type === 'text' && detectEmergency(inbound.text);
-        const saleNotice = urgent ? [] : await this.settleSaleNotice(event.from, 'bot', log);
         if (before === null && (await this.isAckAfterSale(turn, log))) {
           const replies = [text(msg.saleAck)];
           await this.sendAll(event.from, replies, log);
@@ -230,7 +227,6 @@ export class ConversationService {
         const { result, cycleId } = advanced;
         const replies = [...confirmation, ...advanced.replies];
         await this.sendAll(event.from, replies, log, { cycleId, saleId: result.saleId });
-        if (urgent) await this.settleSaleNotice(event.from, 'queued', log);
         this.track({
           name: 'turn',
           cycleId,
@@ -319,6 +315,7 @@ export class ConversationService {
   private async waitInQueue(
     incoming: IncomingMessage,
     inbound: DeskInbound,
+    saleNotice: Reply[],
     log: object,
   ): Promise<void> {
     const phone = incoming.from;
@@ -340,7 +337,7 @@ export class ConversationService {
         name: incoming.name,
         inbound,
         sensitive: isSensitiveTurn(inbound, null),
-        botMessages: replies.map(replyText),
+        botMessages: [...saleNotice, ...replies].map(replyText),
         newCycle: false,
         ended: false,
       });
@@ -500,14 +497,8 @@ export class ConversationService {
       return [];
     }
     if (notice === null) return [];
-    if (route === 'queued') {
-      await this.noteSaleNoticeInQueue(phone, notice, log);
-      return [];
-    }
     if (route === 'agent') {
-      if (!notice.notedToDesk && !(await this.handoff.notePendingSale(phone, notice.saleId))) {
-        return [];
-      }
+      if (!(await this.handoff.notePendingSale(phone, notice.saleId))) return [];
     } else if (!(await this.sendAll(phone, notice.replies, log))) {
       return [];
     }
@@ -524,23 +515,6 @@ export class ConversationService {
       );
     }
     return route === 'agent' ? [] : notice.replies;
-  }
-
-  private async noteSaleNoticeInQueue(phone: string, notice: SaleNotice, log: object) {
-    if (notice.notedToDesk) return;
-    if (!(await this.handoff.notePendingSale(phone, notice.saleId))) return;
-    try {
-      await this.conversations.saveSaleNotice(phone, { ...notice, notedToDesk: true });
-      this.logger.info(
-        { ...log, saleId: notice.saleId },
-        'Aviso de venda pendente anotado para o atendente; segue guardado para o cliente',
-      );
-    } catch (error) {
-      this.logger.warn(
-        { ...log, saleId: notice.saleId, error: errorInfo(error) },
-        'Falha ao marcar o aviso de venda pendente como anotado',
-      );
-    }
   }
 
   private async advance(
