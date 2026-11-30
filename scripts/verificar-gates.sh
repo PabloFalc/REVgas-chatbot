@@ -7,30 +7,30 @@ cd "$(dirname "$0")/.." || exit 1
 falhas=0
 LIMITE_LINHAS=200
 
-# Arquivos que já passavam de 200 linhas quando o gate entrou. Arquivo novo não entra aqui sem decisão.
+# Arquivos que já passavam de 200 linhas quando o gate entrou, cada um com teto próprio (arquivo:linhas). Arquivo novo não entra aqui sem decisão; crescer além do teto reprova.
 EXCECOES_TAMANHO="
-src/modules/conversation/conversation.service.ts
-src/modules/conversation/flow/steps/address.step.ts
-src/modules/conversation/flow/free-text.ts
-src/cli/metrics-seed-demo.data.ts
-src/modules/conversation/flow/steps/summary.step.ts
-src/modules/conversation/flow/messages.ts
-src/modules/conversation/conversation.repository.ts
-src/modules/handoff/handoff.service.ts
-src/modules/conversation/flow/testing/simulation.ts
-src/modules/conversation/flow/typed-answers.ts
-src/modules/conversation/flow/testing/arbitraries.ts
-src/modules/conversation/flow/steps/product.step.ts
-src/integrations/llm/openai-compatible-llm.client.ts
-src/modules/conversation/flow/steps/customer.step.ts
-src/modules/conversation/flow/option-match.ts
-src/config/env.ts
-src/integrations/chatwoot/http-chatwoot.client.ts
-src/modules/conversation/flow-tools.ts
-src/modules/conversation/flow/intent.ts
-src/modules/conversation/flow/testing/journeys.ts
-src/config/plugins/pino.config.ts
-src/infra/cache/redis.service.ts
+src/modules/conversation/conversation.service.ts:671
+src/modules/conversation/flow/steps/address.step.ts:458
+src/modules/conversation/flow/free-text.ts:321
+src/cli/metrics-seed-demo.data.ts:400
+src/modules/conversation/flow/steps/summary.step.ts:390
+src/modules/conversation/flow/messages.ts:240
+src/modules/conversation/conversation.repository.ts:327
+src/modules/handoff/handoff.service.ts:336
+src/modules/conversation/flow/testing/simulation.ts:271
+src/modules/conversation/flow/typed-answers.ts:243
+src/modules/conversation/flow/testing/arbitraries.ts:243
+src/modules/conversation/flow/steps/product.step.ts:243
+src/integrations/llm/openai-compatible-llm.client.ts:238
+src/modules/conversation/flow/steps/customer.step.ts:227
+src/modules/conversation/flow/option-match.ts:224
+src/config/env.ts:227
+src/integrations/chatwoot/http-chatwoot.client.ts:211
+src/modules/conversation/flow-tools.ts:210
+src/modules/conversation/flow/intent.ts:205
+src/modules/conversation/flow/testing/journeys.ts:218
+src/config/plugins/pino.config.ts:213
+src/infra/cache/redis.service.ts:205
 "
 
 producao() {
@@ -49,19 +49,18 @@ if [ -n "$achados" ]; then
   reprovar "tipo any ou supressão de erro de tipo"
 fi
 
-echo "Gate 2: arquivo acima de $LIMITE_LINHAS linhas fora da lista de exceções"
+echo "Gate 2: arquivo acima de $LIMITE_LINHAS linhas, ou acima do teto próprio na lista de exceções"
 for arquivo in $(producao); do
   linhas=$(wc -l <"$arquivo" | tr -d ' ')
-  if [ "$linhas" -gt "$LIMITE_LINHAS" ]; then
-    case "$EXCECOES_TAMANHO" in
-      *"
-$arquivo
-"*) ;;
-      *)
-        echo "$arquivo: $linhas linhas"
-        reprovar "arquivo novo acima do limite"
-        ;;
-    esac
+  teto=$(echo "$EXCECOES_TAMANHO" | awk -F: -v f="$arquivo" '$1 == f { print $2 }')
+  if [ -z "$teto" ]; then
+    if [ "$linhas" -gt "$LIMITE_LINHAS" ]; then
+      echo "$arquivo: $linhas linhas"
+      reprovar "arquivo novo acima do limite"
+    fi
+  elif [ "$linhas" -gt "$teto" ]; then
+    echo "$arquivo: $linhas linhas (teto $teto)"
+    reprovar "arquivo da lista de exceções acima do teto"
   fi
 done
 
