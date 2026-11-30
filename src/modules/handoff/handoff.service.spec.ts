@@ -804,7 +804,9 @@ describe('HandoffService', () => {
       }
       const sent = JSON.stringify(recorded);
       expect(sent).not.toContain(PHONE);
-      expect(sent).not.toMatch(CPF_DIGITS);
+      for (const leaked of ['12345678909', '123.456.789-09', '123.456.789.09', '85999990000']) {
+        expect(sent).not.toContain(leaked);
+      }
       expect(sent).not.toContain('meu cpf');
       expect(sent).not.toContain('segredo');
       expect(sent).not.toContain('Rua das Flores');
