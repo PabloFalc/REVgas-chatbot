@@ -1,11 +1,13 @@
 import { Logger, PinoLogger } from 'nestjs-pino';
-import pino from 'pino';
+import pino, { type LoggerOptions } from 'pino';
 import { describe, expect, it, vi } from 'vitest';
 import {
   configPino,
   createLogger,
+  PII_MAX_DEPTH,
   REDACT_PATHS,
   redactCensor,
+  redactPii,
   redactUrl,
   pino as setupPino,
 } from './pino.config';
@@ -98,8 +100,190 @@ describe('REDACT_PATHS', () => {
   });
 });
 
-describe('REDACT_PATHS (limites conhecidos)', () => {
-  it.todo('redige cpf dentro de array e em mais de um nível de aninhamento');
+describe('redação de PII em qualquer nível', () => {
+  type LogOptions = Pick<LoggerOptions, 'redact' | 'formatters'>;
+
+  const opcoesDoLog = (): LogOptions => {
+    const provider = (configPino.providers as { provide?: unknown; useValue?: unknown }[]).find(
+      item => item.provide === 'pino-params',
+    );
+    const { redact, formatters } = (provider as { useValue: { pinoHttp: LogOptions } }).useValue
+      .pinoHttp;
+    return { redact, formatters };
+  };
+
+  function registrar(objeto: object) {
+    const linhas: string[] = [];
+    const logger = pino(opcoesDoLog(), { write: (linha: string) => linhas.push(linha) });
+    logger.info(objeto);
+    return JSON.parse(linhas[0]);
+  }
+
+  it('redige cpf dentro de array', () => {
+    const registro = registrar({ lista: [{ cpf: '11111111111', nome: 'Ana' }, { cpf: 222 }] });
+
+    expect(registro.lista).toEqual([{ cpf: '[REDACTED]', nome: 'Ana' }, { cpf: '[REDACTED]' }]);
+  });
+
+  it('redige cpf em mais de um nível de aninhamento', () => {
+    const registro = registrar({ a: { b: { cpf: '11111111111', c: { d: { cpf: '2' } } } } });
+
+    expect(registro.a.b.cpf).toBe('[REDACTED]');
+    expect(registro.a.b.c.d.cpf).toBe('[REDACTED]');
+  });
+
+  it('redige email aninhado e dentro de array', () => {
+    const registro = registrar({
+      a: { b: { email: 'ana@exemplo.com' } },
+      lista: [{ email: 'bia@exemplo.com' }],
+    });
+
+    expect(registro.a.b.email).toBe('[REDACTED]');
+    expect(registro.lista[0].email).toBe('[REDACTED]');
+  });
+
+  it('mascara as chaves de telefone aninhadas e dentro de array', () => {
+    const registro = registrar({
+      a: {
+        b: {
+          phone: '5586999990000',
+          from: '5586999991111',
+          to: 5586999992222,
+          phoneNumber: '+5586999993333',
+          phone_number: '5586999994444',
+          wa_id: '5586999995555',
+          recipient: '5586999996666',
+          recipient_id: '5586999997777',
+        },
+      },
+      contatos: [{ wa_id: '5586999998888' }],
+      cliente: { phones: ['5586900000001', '5586900000002'] },
+    });
+
+    expect(registro.a.b).toEqual({
+      phone: '*******0000',
+      from: '*******1111',
+      to: '*******2222',
+      phoneNumber: '*******3333',
+      phone_number: '*******4444',
+      wa_id: '*******5555',
+      recipient: '*******6666',
+      recipient_id: '*******7777',
+    });
+    expect(registro.contatos[0].wa_id).toBe('*******8888');
+    expect(registro.cliente.phones).toEqual(['*******0001', '*******0002']);
+  });
+
+  it('redige telefone que não é texto nem número', () => {
+    const telefone = { ddd: '86', numero: '999990000' };
+    const registro = registrar({ phone: telefone, a: { from: telefone, b: { phone: telefone } } });
+
+    expect(registro.phone).toBe('[REDACTED]');
+    expect(registro.a.from).toBe('[REDACTED]');
+    expect(registro.a.b.phone).toBe('[REDACTED]');
+  });
+
+  it('ignora maiúsculas no nome da chave', () => {
+    const registro = registrar({ a: { b: { CPF: '1', Email: 'ana@exemplo.com' } } });
+
+    expect(registro.a.b).toEqual({ CPF: '[REDACTED]', Email: '[REDACTED]' });
+  });
+
+  it('não trava nem estoura a pilha com referência circular', () => {
+    const cliente: Record<string, unknown> = { cpf: '11111111111', nome: 'Ana' };
+    cliente.self = cliente;
+    const lista: unknown[] = [cliente];
+    lista.push(lista);
+
+    const registro = registrar({ cliente, lista });
+    const linha = JSON.stringify(registro);
+
+    expect(registro.cliente.cpf).toBe('[REDACTED]');
+    expect(registro.cliente.nome).toBe('Ana');
+    expect(registro.lista[0].cpf).toBe('[REDACTED]');
+    expect(linha).toContain('[Circular]');
+    expect(linha).not.toContain('11111111111');
+  });
+
+  it('repete o mesmo objeto em dois ramos sem tratá-lo como circular', () => {
+    const cliente = { cpf: '11111111111' };
+
+    const registro = registrar({ a: cliente, b: [cliente] });
+
+    expect(registro.a.cpf).toBe('[REDACTED]');
+    expect(registro.b[0].cpf).toBe('[REDACTED]');
+  });
+
+  it('corta o que passa do limite de profundidade sem vazar o conteúdo', () => {
+    let fundo: Record<string, unknown> = { cpf: '11111111111' };
+    for (let nivel = 0; nivel < PII_MAX_DEPTH + 5; nivel++) fundo = { filho: fundo };
+
+    const linha = JSON.stringify(registrar({ fundo }));
+
+    expect(linha).toContain('[Truncated]');
+    expect(linha).not.toContain('11111111111');
+  });
+
+  it('mantém intactos Error, Date e Buffer', () => {
+    const erro = new Error('falhou');
+    const data = new Date('2026-01-02T03:04:05.000Z');
+
+    const registro = registrar({ err: erro, a: { data, buffer: Buffer.from('oi') } });
+
+    expect(registro.err.message).toBe('falhou');
+    expect(registro.err.stack).toBe(erro.stack);
+    expect(registro.a.data).toBe('2026-01-02T03:04:05.000Z');
+    expect(registro.a.buffer).toEqual({ type: 'Buffer', data: [111, 105] });
+  });
+
+  it('não altera o objeto do chamador', () => {
+    const original = {
+      lista: [{ cpf: '11111111111' }],
+      a: { b: { email: 'ana@exemplo.com', phone: '5586999990000' } },
+    };
+    const copia = structuredClone(original);
+
+    registrar(original);
+
+    expect(original).toEqual(copia);
+  });
+
+  it('mantém as chaves que não são PII', () => {
+    const registro = registrar({ a: { b: { nome: 'Ana', total: 10, ativo: true, nulo: null } } });
+
+    expect(registro.a.b).toEqual({ nome: 'Ana', total: 10, ativo: true, nulo: null });
+  });
+});
+
+describe('redactPii', () => {
+  it('devolve primitivos e instâncias de classe sem copiar', () => {
+    const erro = new Error('x');
+    const data = new Date();
+    const mapa = new Map([['cpf', '1']]);
+
+    expect(redactPii('texto')).toBe('texto');
+    expect(redactPii(erro)).toBe(erro);
+    expect(redactPii(data)).toBe(data);
+    expect(redactPii(mapa)).toBe(mapa);
+  });
+
+  it('mantém o ciclo na cópia em vez de voltar ao objeto original', () => {
+    const cliente: Record<string, unknown> = { cpf: '1' };
+    cliente.self = cliente;
+
+    const copia = redactPii(cliente);
+
+    expect(copia).not.toBe(cliente);
+    expect(copia.self).toBe(copia);
+    expect(copia.cpf).toBe('[REDACTED]');
+    expect(cliente.cpf).toBe('1');
+  });
+
+  it('redige objeto sem protótipo', () => {
+    const objeto = Object.assign(Object.create(null), { cpf: '1' });
+
+    expect(redactPii(objeto)).toEqual({ cpf: '[REDACTED]' });
+  });
 });
 
 describe('opções do pino-http', () => {
