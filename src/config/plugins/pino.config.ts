@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Logger, LoggerModule, type Params, PinoLogger } from 'nestjs-pino';
 import { type LoggerOptions, stdSerializers } from 'pino';
 import { env } from 'src/config/env';
-import { maskPhone, maskPhonesInText } from 'src/utils/mask';
+import { maskPhone, maskPiiInText } from 'src/utils/mask';
 import type { AppSetup } from '../setup';
 import { createLogStream } from './log-stream';
 
@@ -86,7 +86,7 @@ function censorPhone(value: unknown): unknown {
 const TEXT_FIELDS = new Set(['message', 'stack']);
 
 function censorText(key: string, value: unknown): unknown {
-  return TEXT_FIELDS.has(key) && typeof value === 'string' ? maskPhonesInText(value) : value;
+  return TEXT_FIELDS.has(key) && typeof value === 'string' ? maskPiiInText(value) : value;
 }
 
 function censorField(key: string, value: unknown): { hit: boolean; value: unknown } {
@@ -143,7 +143,7 @@ function maskLogArgs(args: unknown[]): unknown[] {
     first instanceof Error
       ? [{ err: first }, ...(typeof rest[0] === 'string' ? rest : [first.message, ...rest])]
       : args;
-  return normalized.map(arg => (typeof arg === 'string' ? maskPhonesInText(arg) : arg));
+  return normalized.map(arg => (typeof arg === 'string' ? maskPiiInText(arg) : arg));
 }
 
 const SILENCED_ROUTES = new Set(['/health']);

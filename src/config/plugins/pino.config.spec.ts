@@ -413,6 +413,21 @@ describe('linha de log completa', () => {
     expect(registro.err.stack).toMatch(/pino\.config\.spec\.ts:\d+:\d+/);
   });
 
+  it('não solta telefone nem CPF formatados em message, stack e msg', () => {
+    const erro = new Error('falha +55 (00) 00000-0000 cpf 000.000.000-00');
+
+    const linha = capturar(logger => {
+      logger.error({ err: erro }, 'ligar para (00) 00000-0000 / 000.000.000-00');
+    });
+    const registro = JSON.parse(linha);
+
+    expect(linha).not.toMatch(/00000-0000|000\.000\.000-00/);
+    expect(registro.msg).toBe('ligar para *******0000 / ***00');
+    expect(registro.err.message).toBe('falha *******0000 cpf ***00');
+    expect(registro.err.stack).toContain('falha *******0000 cpf ***00');
+    expect(registro.err.stack).toMatch(/pino\.config\.spec\.ts:\d+:\d+/);
+  });
+
   it('não solta telefone quando o primeiro argumento é um Error', () => {
     const linha = capturar(logger => logger.error(new Error('falha 5500000000000')));
 
