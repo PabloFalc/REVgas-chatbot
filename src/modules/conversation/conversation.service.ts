@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
-import { RevgasError } from 'src/core/erros/revgas/revgas.errors';
 import { WhatsappError, type WhatsappErrorKind } from 'src/core/erros/whatsapp/whatsapp.errors';
 import type {
   InboundMessageEvent,
@@ -23,6 +22,7 @@ import type {
 } from './contracts/conversation.types';
 import { ConversationRepository, type LockOutcome } from './conversation.repository';
 import { WINDOW_CLOSED_CODE } from './desk-events.service';
+import { errorInfo } from './error-info';
 import { isAcknowledgement } from './flow/closing';
 import { detectEmergency } from './flow/emergency';
 import { runFlow } from './flow/flow';
@@ -107,14 +107,6 @@ const EMERGENCY_NOT_NOTIFIED: Record<Exclude<EmergencyResult, 'delivered'>, stri
 
 type Delivery = { cycleId?: string; saleId?: number };
 type SendFailure = { error: unknown; attempts: number };
-
-function errorInfo(error: unknown) {
-  if (error instanceof WhatsappError) {
-    return { kind: error.kind, status: error.status, code: error.code };
-  }
-  if (error instanceof RevgasError) return { kind: error.kind, status: error.status };
-  return { kind: 'unexpected', name: error instanceof Error ? error.name : typeof error };
-}
 
 @Injectable()
 export class ConversationService {

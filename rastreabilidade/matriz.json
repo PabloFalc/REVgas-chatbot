@@ -1815,12 +1815,12 @@
     "implementation": [
       {
         "module": "src/modules/conversation/conversation.service.ts",
-        "line": 521,
+        "line": 513,
         "symbol": "private async settleSaleNotice("
       },
       {
         "module": "src/modules/conversation/conversation.service.ts",
-        "line": 506,
+        "line": 498,
         "symbol": "private async keepSaleNotice(phone: string, notice: SaleNotice, log: object): Promise<void> {"
       },
       {
@@ -1936,12 +1936,12 @@
       },
       {
         "module": "src/modules/conversation/conversation.service.ts",
-        "line": 152,
+        "line": 144,
         "symbol": "private async onMessage(event: InboundMessageEvent): Promise<void> {"
       },
       {
         "module": "src/modules/conversation/conversation.service.ts",
-        "line": 345,
+        "line": 337,
         "symbol": "private async waitInQueue("
       }
     ],
@@ -3169,7 +3169,7 @@
     "implementation": [
       {
         "module": "src/modules/conversation/reminder.scheduler.ts",
-        "line": 55,
+        "line": 48,
         "symbol": "async tick(): Promise<void> {"
       },
       {
