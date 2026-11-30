@@ -170,7 +170,7 @@ export class ConversationService {
           await this.sendAll(event.from, [text(msg.unavailable)], log);
           return;
         }
-        await this.settleSaleNotice(event.from, context.route, log);
+        const saleNotice = await this.settleSaleNotice(event.from, context.route, log);
         if (context.route === 'agent') {
           const emergency = inbound.type === 'text' && detectEmergency(inbound.text);
           const claimed = emergency && (await this.conversations.claimEmergencyNotice(event.from));
@@ -190,7 +190,7 @@ export class ConversationService {
         const confirmation: Reply[] = [];
         if (context.route === 'queued') {
           if (!(await this.leftQueue(incoming, log))) {
-            await this.waitInQueue(incoming, inbound, log);
+            await this.waitInQueue(incoming, inbound, saleNotice, log);
             return;
           }
           try {
@@ -210,7 +210,14 @@ export class ConversationService {
           const replies = [text(msg.saleAck)];
           await this.sendAll(event.from, replies, log);
           this.track({ name: 'turn', durationMs: Date.now() - startedAt });
-          await this.mirror(incoming, inbound, replies, before, { state: null, replies }, log);
+          await this.mirror(
+            incoming,
+            inbound,
+            [...saleNotice, ...replies],
+            before,
+            { state: null, replies },
+            log,
+          );
           return;
         }
         if (before === null && (await this.isExpiredChoice(turn, log))) {
@@ -227,7 +234,7 @@ export class ConversationService {
           step: result.state?.step,
           durationMs: Date.now() - startedAt,
         });
-        await this.mirror(incoming, inbound, replies, before, result, log);
+        await this.mirror(incoming, inbound, [...saleNotice, ...replies], before, result, log);
       });
     } catch (error) {
       if (started) throw error;
@@ -308,6 +315,7 @@ export class ConversationService {
   private async waitInQueue(
     incoming: IncomingMessage,
     inbound: DeskInbound,
+    saleNotice: Reply[],
     log: object,
   ): Promise<void> {
     const phone = incoming.from;
@@ -329,7 +337,7 @@ export class ConversationService {
         name: incoming.name,
         inbound,
         sensitive: isSensitiveTurn(inbound, null),
-        botMessages: replies.map(replyText),
+        botMessages: [...saleNotice, ...replies].map(replyText),
         newCycle: false,
         ended: false,
       });
@@ -477,7 +485,7 @@ export class ConversationService {
     phone: string,
     route: 'bot' | 'queued' | 'agent',
     log: object,
-  ): Promise<void> {
+  ): Promise<Reply[]> {
     let notice: SaleNotice | null;
     try {
       notice = await this.conversations.loadSaleNotice(phone);
@@ -486,14 +494,13 @@ export class ConversationService {
         { ...log, error: errorInfo(error) },
         'Falha ao ler o aviso de venda pendente',
       );
-      return;
+      return [];
     }
-    if (notice === null) return;
-    if (route === 'bot') {
-      if (!(await this.sendAll(phone, notice.replies, log))) return;
-      await this.mirrorSaleNotice(phone, notice, log);
-    } else if (!(await this.handoff.notePendingSale(phone, notice.saleId))) {
-      return;
+    if (notice === null) return [];
+    if (route === 'agent') {
+      if (!(await this.handoff.notePendingSale(phone, notice.saleId))) return [];
+    } else if (!(await this.sendAll(phone, notice.replies, log))) {
+      return [];
     }
     try {
       await this.conversations.clearSaleNotice(phone);
@@ -507,14 +514,7 @@ export class ConversationService {
         'Falha ao apagar o aviso de venda pendente',
       );
     }
-  }
-
-  private async mirrorSaleNotice(phone: string, notice: SaleNotice, log: object): Promise<void> {
-    try {
-      await this.deskMirror.mirrorOutgoing(phone, notice.replies.map(replyText));
-    } catch (error) {
-      this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao espelhar o aviso da venda');
-    }
+    return route === 'agent' ? [] : notice.replies;
   }
 
   private async advance(
