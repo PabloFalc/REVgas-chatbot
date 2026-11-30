@@ -2,10 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { createLogger } from '../../../config/plugins/pino.config';
 import { KnowledgeIngestError } from '../../../core/errors/knowledge.errors';
 import { KNOWLEDGE_VECTOR_DIMENSIONS } from '../../../infra/database/schemas/knowledge/knowledge-chunks.table';
-import type { KnowledgeDocument, StoredChunk } from '../contracts/knowledge.types';
+import type { IndexedChunk, KnowledgeDocument, StoredChunk } from '../contracts/knowledge.types';
 import { KnowledgeRepository } from '../search/knowledge.repository';
 import { chunkDocuments } from './chunker';
 import { EmbeddingGateway } from './embedding.gateway';
+import { type IngestPlan, planIngest } from './ingest-plan';
 
 export interface IngestReport {
   model: string;
@@ -33,11 +34,7 @@ export class KnowledgeIngestService {
   ) {}
 
   async ingest(documents: KnowledgeDocument[], options: IngestOptions = {}): Promise<IngestReport> {
-    if (this.embeddings.dimensions !== KNOWLEDGE_VECTOR_DIMENSIONS) {
-      throw new KnowledgeIngestError(
-        `O cliente de embedding gera ${this.embeddings.dimensions} dimensões, mas a tabela usa ${KNOWLEDGE_VECTOR_DIMENSIONS}. É preciso uma migration para trocar a dimensão.`,
-      );
-    }
+    this.assertTableDimensions();
 
     const chunks = chunkDocuments(documents);
     if (chunks.length === 0) {
@@ -47,61 +44,60 @@ export class KnowledgeIngestService {
     const model = this.embeddings.model;
     const dimensions = this.embeddings.dimensions;
     const indexed = await this.repository.listIndex();
+    this.assertKeepsLiveVectors(model, indexed, options.force);
+
+    const plan = planIngest(chunks, indexed, model, dimensions);
+    const report: IngestReport = { model, ...plan.counts };
+
+    await this.applyPlan(plan, model, dimensions);
+
+    this.logger.info({ component: 'knowledge', ...report }, 'Base ingerida');
+    return report;
+  }
+
+  private assertTableDimensions(): void {
+    if (this.embeddings.dimensions !== KNOWLEDGE_VECTOR_DIMENSIONS) {
+      throw new KnowledgeIngestError(
+        `O cliente de embedding gera ${this.embeddings.dimensions} dimensões, mas a tabela usa ${KNOWLEDGE_VECTOR_DIMENSIONS}. É preciso uma migration para trocar a dimensão.`,
+      );
+    }
+  }
+
+  private assertKeepsLiveVectors(model: string, indexed: IndexedChunk[], force?: boolean): void {
     const replacesLiveVectors =
       model === FAKE_MODEL && indexed.some(item => item.model !== FAKE_MODEL);
-    if (replacesLiveVectors && !options.force) {
+    if (replacesLiveVectors && !force) {
       throw new KnowledgeIngestError(
         'Base indexada com outro modelo; o modo fake substituiria os vetores reais. Use --force para continuar.',
       );
     }
-    const indexedByKey = new Map(indexed.map(item => [item.key, item]));
+  }
 
-    const changed = chunks.filter(chunk => {
-      const current = indexedByKey.get(chunk.key);
-      return !(
-        current &&
-        current.hash === chunk.hash &&
-        current.model === model &&
-        current.dimensions === dimensions
-      );
-    });
-    const currentKeys = new Set(chunks.map(chunk => chunk.key));
-    const remove = indexed.filter(item => !currentKeys.has(item.key)).map(item => item.key);
+  private async applyPlan(plan: IngestPlan, model: string, dimensions: number): Promise<void> {
+    const { changed, remove } = plan;
+    if (changed.length === 0 && remove.length === 0) return;
 
-    const report: IngestReport = {
+    const vectors =
+      changed.length > 0
+        ? await this.embeddings.embed(
+            changed.map(chunk => chunk.embeddingText),
+            INGEST_OPERATION,
+            INGEST_TIMEOUT_MS,
+          )
+        : [];
+
+    const upsert: StoredChunk[] = changed.map((chunk, index) => ({
+      key: chunk.key,
+      source: chunk.source,
+      title: chunk.title,
+      content: chunk.content,
+      searchText: chunk.searchText,
+      hash: chunk.hash,
       model,
-      added: changed.filter(chunk => !indexedByKey.has(chunk.key)).length,
-      updated: changed.filter(chunk => indexedByKey.has(chunk.key)).length,
-      unchanged: chunks.length - changed.length,
-      removed: remove.length,
-    };
+      dimensions,
+      embedding: vectors[index],
+    }));
 
-    if (changed.length > 0 || remove.length > 0) {
-      const vectors =
-        changed.length > 0
-          ? await this.embeddings.embed(
-              changed.map(chunk => chunk.embeddingText),
-              INGEST_OPERATION,
-              INGEST_TIMEOUT_MS,
-            )
-          : [];
-
-      const upsert: StoredChunk[] = changed.map((chunk, index) => ({
-        key: chunk.key,
-        source: chunk.source,
-        title: chunk.title,
-        content: chunk.content,
-        searchText: chunk.searchText,
-        hash: chunk.hash,
-        model,
-        dimensions,
-        embedding: vectors[index],
-      }));
-
-      await this.repository.apply({ upsert, remove });
-    }
-
-    this.logger.info({ component: 'knowledge', ...report }, 'Base ingerida');
-    return report;
+    await this.repository.apply({ upsert, remove });
   }
 }
