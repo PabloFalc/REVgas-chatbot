@@ -19,12 +19,12 @@ import type { FakeViacepClient } from 'src/integrations/viacep/fake-viacep.clien
 import { VIACEP_CLIENT } from 'src/integrations/viacep/viacep.client';
 import type { FakeWhatsappClient } from 'src/integrations/whatsapp/fake-whatsapp.client';
 import { WHATSAPP_CLIENT } from 'src/integrations/whatsapp/whatsapp.client';
+import { msg } from 'src/modules/conversation/flow/messages';
 import {
   IDENTITY_PREFIX,
   LOCK_PREFIX,
   ORDER_PREFIX,
-} from 'src/modules/conversation/conversation.repository';
-import { msg } from 'src/modules/conversation/flow/messages';
+} from 'src/modules/conversation/state/conversation.repository';
 import type { HandoffState } from 'src/modules/handoff/contracts/handoff.types';
 import {
   CONTACT_PREFIX,

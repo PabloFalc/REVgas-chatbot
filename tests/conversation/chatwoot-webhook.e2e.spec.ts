@@ -13,14 +13,14 @@ import { FakeWhatsappClient } from 'src/integrations/whatsapp/fake-whatsapp.clie
 import { textWebhook } from 'src/integrations/whatsapp/testing/webhook.testing';
 import { signPayload } from 'src/integrations/whatsapp/webhook/signature';
 import { WHATSAPP_CLIENT } from 'src/integrations/whatsapp/whatsapp.client';
+import { ConversationService } from 'src/modules/conversation/conversation.service';
+import { DeskEventsService } from 'src/modules/conversation/desk/desk-events.service';
+import { msg } from 'src/modules/conversation/flow/messages';
 import {
   INBOUND_PREFIX,
   LOCK_PREFIX,
   ORDER_PREFIX,
-} from 'src/modules/conversation/conversation.repository';
-import { ConversationService } from 'src/modules/conversation/conversation.service';
-import { DeskEventsService } from 'src/modules/conversation/desk-events.service';
-import { msg } from 'src/modules/conversation/flow/messages';
+} from 'src/modules/conversation/state/conversation.repository';
 import {
   CONTACT_PREFIX,
   DESK_EVENT_PREFIX,

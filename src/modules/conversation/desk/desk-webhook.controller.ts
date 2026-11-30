@@ -8,8 +8,8 @@ import {
   CHATWOOT_WEBHOOK,
   type ChatwootWebhook,
 } from 'src/integrations/chatwoot/webhook/chatwoot-webhook';
+import { receiveDeskWebhookDocument } from '../docs/desk-webhook.doc';
 import { DeskEventsService } from './desk-events.service';
-import { receiveDeskWebhookDocument } from './docs/desk-webhook.doc';
 
 @Throttle(WEBHOOK_THROTTLE)
 @Controller('/webhooks/chatwoot')

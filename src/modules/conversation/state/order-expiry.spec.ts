@@ -2,10 +2,10 @@ import type { PinoLogger } from 'nestjs-pino';
 import type { RedisService } from 'src/infra/cache/redis.service';
 import { createFakeCache } from 'src/infra/cache/testing/fake-cache';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { runFlow } from '../flow/flow';
+import type { FlowInput, OrderState } from '../flow/flow.types';
+import { createFakeTools, FAKE_PHONE } from '../flow/testing/fake-tools';
 import { ConversationRepository } from './conversation.repository';
-import { runFlow } from './flow/flow';
-import type { FlowInput, OrderState } from './flow/flow.types';
-import { createFakeTools, FAKE_PHONE } from './flow/testing/fake-tools';
 
 const address = {
   street: 'Rua das Flores',

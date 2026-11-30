@@ -10,8 +10,8 @@ import {
   type WhatsappWebhook,
 } from '../../integrations/whatsapp/webhook/whatsapp-webhook';
 import { WHATSAPP_CLIENT } from '../../integrations/whatsapp/whatsapp.client';
-import { ConversationRepository } from '../../modules/conversation/conversation.repository';
 import { ConversationService } from '../../modules/conversation/conversation.service';
+import { ConversationRepository } from '../../modules/conversation/state/conversation.repository';
 import { createServer } from '../../server';
 import { type ChatArgs, SIMULATOR_PHONE_NUMBER_ID } from './chat.args';
 import { ChatSession } from './chat.session';

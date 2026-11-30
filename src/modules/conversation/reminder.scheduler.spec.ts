@@ -6,12 +6,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DeskMirrorService } from '../handoff/desk-mirror.service';
 import type { HandoffService } from '../handoff/handoff.service';
 import type { BotEventsRepository } from '../metrics/bot-events.repository';
-import { ConversationRepository, ORDER_PREFIX } from './conversation.repository';
 import type { OrderState } from './flow/flow.types';
 import { createFakeTools, FAKE_NOW } from './flow/testing/fake-tools';
-import type { FlowToolsService } from './flow-tools';
+import type { FlowToolsService } from './flow-tools/flow-tools';
 import type { MessagingGateway } from './messaging.gateway';
 import { ReminderScheduler } from './reminder.scheduler';
+import { ConversationRepository, ORDER_PREFIX } from './state/conversation.repository';
 
 const PHONE = '5586999991234';
 const OTHER = '5586999995678';
