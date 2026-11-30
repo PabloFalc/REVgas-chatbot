@@ -1,8 +1,8 @@
 import { and, between, eq } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import type * as schema from '../infra/database/schemas';
-import { botEvents } from '../infra/database/schemas/metrics/bot-events.table';
-import { saleAttempts } from '../infra/database/schemas/order/sale-attempts.table';
+import type * as schema from '../../infra/database/schemas';
+import { botEvents } from '../../infra/database/schemas/metrics/bot-events.table';
+import { saleAttempts } from '../../infra/database/schemas/order/sale-attempts.table';
 import { DEMO_ID_MAX, DEMO_ID_MIN, type DemoData } from './metrics-seed-demo.data';
 
 type Db = NodePgDatabase<typeof schema>;

@@ -1,12 +1,12 @@
-import type { Step } from '../modules/conversation/flow/flow.types';
-import type { HandoffReason, HandoffStatus } from '../modules/handoff/contracts/handoff.types';
-import type { MetricEvent } from '../modules/metrics/contracts/metrics.types';
+import type { Step } from '../../modules/conversation/flow/flow.types';
+import type { HandoffReason, HandoffStatus } from '../../modules/handoff/contracts/handoff.types';
+import type { MetricEvent } from '../../modules/metrics/contracts/metrics.types';
 import type {
   CustomerSegment,
   SaleAttemptErrorKind,
   SaleAttemptInput,
   SaleAttemptStatus,
-} from '../modules/order/contracts/order.types';
+} from '../../modules/order/contracts/order.types';
 
 export const DEMO_DAYS = 14;
 export const DEMO_SEED = 20260601;
