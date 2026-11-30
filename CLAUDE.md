@@ -38,7 +38,7 @@ src/
   integrations/ revgas/, whatsapp/ (client + webhook), chatwoot/ (client + webhook), llm/, viacep/ —
                 each with a fake mode
   utils/        pure helpers, no Nest/domain: mask, cpf, money, text, guards, safe-equal,
-                parse-json, iso-datetime. Check here before writing a new helper.
+                parse-json. Check here before writing a new helper.
   modules/      conversation/ (webhook + order flow), customer/, catalog/, order/, address/,
                 assistant/ (LLM interpretation of free text), handoff/ (queue to a human
                 agent via Chatwoot), knowledge/ (RAG over the base, answers questions in the

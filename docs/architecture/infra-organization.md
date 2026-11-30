@@ -27,12 +27,8 @@ src/infra/
 │   └── redis.health.ts          # indicador de health do Redis (name: "cache")
 ├── database/
 │   ├── database.module.ts
-│   ├── database-client.interface.ts
 │   ├── drizzle-client.ts
-│   ├── drizzle.service.ts
 │   ├── drizzle.health.ts        # indicador de health do Postgres (name: "database")
-│   ├── helpers/
-│   │   └── soft-delete.ts       # notDeleted() para tabelas com deleted_at
 │   └── schemas/
 │       ├── index.ts
 │       ├── knowledge/
@@ -62,7 +58,7 @@ src/infra/
 ## Pontos fortes
 
 - Separação clara entre as responsabilidades de `cache`, `database` e `health`
-- Design orientado a interfaces (`ICacheClient`, `IDatabaseClient`) permite trocar implementações
+- Design orientado a interface no cache (`ICacheClient`) permite trocar a implementação; o banco é acessado direto pelo token `DRIZZLE`
 - O padrão de registry dos health checks é extensível — novos indicadores se registram sozinhos,
   sem tocar no código existente (ver abaixo)
 - Schemas agrupados por domínio (`knowledge/`, `metrics/`, `shared/`)
