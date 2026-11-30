@@ -20,7 +20,6 @@ src/modules/conversation/flow/steps/product.step.ts:243
 src/integrations/llm/openai-compatible-llm.client.ts:238
 src/modules/conversation/flow/steps/customer.step.ts:227
 src/modules/conversation/flow/option-match.ts:224
-src/config/env.ts:227
 src/integrations/chatwoot/http-chatwoot.client.ts:211
 src/modules/conversation/flow/intent.ts:205
 src/modules/conversation/flow/testing/journeys.ts:218
