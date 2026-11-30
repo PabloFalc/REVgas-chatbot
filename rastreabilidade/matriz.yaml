@@ -58,7 +58,7 @@
       line: 23
       symbol: "export async function resolveIdentity(phone: string, tools: FlowTools): Promise<IdentityResult> {"
     - module: "src/modules/conversation/conversation.repository.ts"
-      line: 170
+      line: 169
       symbol: "async markVerified(phone: string, customerId: number): Promise<void> {"
     - module: "src/modules/conversation/flow/steps/summary.step.ts"
       line: 382
@@ -680,10 +680,10 @@
       line: 34
       symbol: "export async function checkCpf(phone: string, typed: string, tools: FlowTools): Promise<CpfCheck> {"
     - module: "src/modules/conversation/conversation.repository.ts"
-      line: 184
+      line: 183
       symbol: "async registerCpfMismatch(phone: string): Promise<number> {"
     - module: "src/modules/conversation/conversation.repository.ts"
-      line: 225
+      line: 224
       symbol: "isBlocked(phone: string): Promise<boolean> {"
     - module: "src/modules/conversation/flow/steps/customer.step.ts"
       line: 171
@@ -755,7 +755,7 @@
   description: "Dado vínculo de identidade gravado, quando passam 7 dias, então exige nova verificação"
   implementation:
     - module: "src/modules/conversation/conversation.repository.ts"
-      line: 170
+      line: 169
       symbol: "async markVerified(phone: string, customerId: number): Promise<void> {"
   verification:
     - type: "unit"
@@ -1104,7 +1104,7 @@
       line: 31
       symbol: "async begin(attempt: SaleAttemptInput): Promise<void> {"
     - module: "src/modules/conversation/conversation.repository.ts"
-      line: 59
+      line: 58
       symbol: "async claimMessage(messageId: string): Promise<boolean> {"
   verification:
     - type: "e2e"
@@ -1143,7 +1143,7 @@
   description: "Dado mensagem reenviada pela Meta, quando o Redis de deduplicação está disponível, então não há segunda resposta; quando está fora, a deduplicação falha aberta (`claimMessage` devolve `true`) e a resposta pode se repetir, mas não há segunda venda, porque a tentativa por ciclo impede"
   implementation:
     - module: "src/modules/conversation/conversation.repository.ts"
-      line: 59
+      line: 58
       symbol: "async claimMessage(messageId: string): Promise<boolean> {"
     - module: "src/modules/order/sale-attempts.repository.ts"
       line: 106
@@ -1247,10 +1247,10 @@
   description: "Dado venda criada, quando falha o envio ao cliente ou a limpeza de estado, então a venda não se perde e o número é entregue depois"
   implementation:
     - module: "src/modules/conversation/conversation.service.ts"
-      line: 522
+      line: 521
       symbol: "private async settleSaleNotice("
     - module: "src/modules/conversation/conversation.service.ts"
-      line: 507
+      line: 506
       symbol: "private async keepSaleNotice(phone: string, notice: SaleNotice, log: object): Promise<void> {"
     - module: "src/modules/order/order.service.ts"
       line: 151
@@ -1330,10 +1330,10 @@
       line: 134
       symbol: "async routeFor(phone: string): Promise<'bot' | 'queued' | 'agent'> {"
     - module: "src/modules/conversation/conversation.service.ts"
-      line: 153
+      line: 152
       symbol: "private async onMessage(event: InboundMessageEvent): Promise<void> {"
     - module: "src/modules/conversation/conversation.service.ts"
-      line: 346
+      line: 345
       symbol: "private async waitInQueue("
   verification:
     - type: "unit"
