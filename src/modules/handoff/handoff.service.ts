@@ -91,7 +91,9 @@ export class HandoffService {
     if (state?.status === 'queued') return outcome('alreadyQueued');
     if (state?.status === 'active') return outcome('active');
     const reused = state?.status === 'opening';
-    const attempt = reused ? state : await this.startAttempt(phone, request);
+    const attempt = reused
+      ? await this.protectEmergency(phone, state, request)
+      : await this.startAttempt(phone, request);
     const { conversationId } = attempt;
     const opened = await this.openTicket(phone, conversationId, reused);
     if (opened === 'refused') {
@@ -116,6 +118,17 @@ export class HandoffService {
     await this.tag(phone, () => this.desk.setLabel(conversationId, label), 'a etiqueta');
     await this.tag(phone, () => this.desk.setPriority(conversationId, priority), 'a prioridade');
     return outcome('queued');
+  }
+
+  private async protectEmergency(
+    phone: string,
+    state: HandoffState,
+    request: HandoffRequest,
+  ): Promise<HandoffState> {
+    if (request.reason !== 'emergency' || state.reason === 'emergency') return state;
+    const protectedState = { ...state, reason: request.reason };
+    await this.repo.saveState(phone, protectedState);
+    return protectedState;
   }
 
   private async startAttempt(phone: string, request: HandoffRequest): Promise<HandoffState> {
