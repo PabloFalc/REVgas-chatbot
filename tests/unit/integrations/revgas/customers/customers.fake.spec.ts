@@ -1,8 +1,4 @@
-import {
-  RevgasDuplicateError,
-  RevgasNotFoundError,
-  RevgasValidationError,
-} from 'src/core/errors/revgas/revgas.errors';
+import { RevgasNotFoundError, RevgasValidationError } from 'src/core/errors/revgas/revgas.errors';
 import { CustomersFake } from 'src/integrations/revgas/customers/customers.fake';
 import { FAKE_CUSTOMERS } from 'src/integrations/revgas/customers/customers.fixtures';
 import { FAKE_ID_START } from 'src/integrations/revgas/shared/fake';
@@ -53,11 +49,50 @@ describe('CustomersFake', () => {
     expect((await fake.get(created.id)).name).toBe('Novo');
   });
 
-  it('recusa telefone duplicado com existingId', async () => {
+  it('aceita telefone já cadastrado em outro cliente e findByPhone devolve os dois', async () => {
     const fake = new CustomersFake();
-    const error = await fake.create({ name: 'Outro', phones: ['5586900000001'] }).catch(e => e);
-    expect(error).toBeInstanceOf(RevgasDuplicateError);
-    expect(error.existingId).toBe(FAKE_CUSTOMERS[0].id);
+    const created = await fake.create({
+      name: 'Outro',
+      cpf: '11122233396',
+      phones: ['5586900000001'],
+    });
+    const found = await fake.findByPhone('5586900000001');
+    expect(found.map(customer => customer.id)).toEqual([FAKE_CUSTOMERS[0].id, created.id]);
+  });
+
+  it('recusa mesmo nome e endereço com 422 personNameAddressNull', async () => {
+    const fake = new CustomersFake();
+    const { name, location, number, neighborhood, city, state_federation } = FAKE_CUSTOMERS[0];
+    const error = await fake
+      .create({
+        name,
+        location,
+        number,
+        neighborhood,
+        city,
+        state_federation,
+        phones: ['5586911110000'],
+      })
+      .catch(e => e);
+    expect(error).toBeInstanceOf(RevgasValidationError);
+    expect(error.status).toBe(422);
+    expect(error.message).toBe('Já existe uma pessoa cadastrada com este nome e endereço.');
+    expect(error.fields).toEqual([
+      {
+        field: 'personNameAddressNull',
+        message: 'Já existe uma pessoa cadastrada com este nome e endereço.',
+      },
+    ]);
+  });
+
+  it('aceita mesmo nome em endereço diferente', async () => {
+    const fake = new CustomersFake();
+    const created = await fake.create({
+      name: FAKE_CUSTOMERS[0].name,
+      location: 'Outra Rua',
+      phones: ['5586911110000'],
+    });
+    expect(created.id).toBeGreaterThanOrEqual(FAKE_ID_START);
   });
 
   it('recusa phones com 11 dígitos', async () => {
