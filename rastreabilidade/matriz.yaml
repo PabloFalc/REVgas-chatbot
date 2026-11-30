@@ -1247,10 +1247,10 @@
   description: "Dado venda criada, quando falha o envio ao cliente ou a limpeza de estado, então a venda não se perde e o número é entregue depois"
   implementation:
     - module: "src/modules/conversation/conversation.service.ts"
-      line: 521
+      line: 513
       symbol: "private async settleSaleNotice("
     - module: "src/modules/conversation/conversation.service.ts"
-      line: 506
+      line: 498
       symbol: "private async keepSaleNotice(phone: string, notice: SaleNotice, log: object): Promise<void> {"
     - module: "src/modules/order/order.service.ts"
       line: 151
@@ -1330,10 +1330,10 @@
       line: 134
       symbol: "async routeFor(phone: string): Promise<'bot' | 'queued' | 'agent'> {"
     - module: "src/modules/conversation/conversation.service.ts"
-      line: 152
+      line: 144
       symbol: "private async onMessage(event: InboundMessageEvent): Promise<void> {"
     - module: "src/modules/conversation/conversation.service.ts"
-      line: 345
+      line: 337
       symbol: "private async waitInQueue("
   verification:
     - type: "unit"
@@ -2177,7 +2177,7 @@
   description: "Dado pedido parado, quando passam 10 min e depois 15 min, então o lembrete sai uma vez sem estender o TTL e o pedido expirado não vende"
   implementation:
     - module: "src/modules/conversation/reminder.scheduler.ts"
-      line: 55
+      line: 48
       symbol: "async tick(): Promise<void> {"
     - module: "src/modules/conversation/flow/reminder.ts"
       line: 10

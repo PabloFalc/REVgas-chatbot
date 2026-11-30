@@ -2,12 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
-import { WhatsappError } from 'src/core/erros/whatsapp/whatsapp.errors';
 import { maskPhone } from 'src/utils/mask';
 import { DeskMirrorService } from '../handoff/desk-mirror.service';
 import { HandoffService } from '../handoff/handoff.service';
 import { BotEventsRepository } from '../metrics/bot-events.repository';
 import { ConversationRepository } from './conversation.repository';
+import { errorInfo } from './error-info';
 import { REMINDER_AFTER_MS, reminderFor } from './flow/reminder';
 import { FlowToolsService } from './flow-tools';
 import { MessagingGateway } from './messaging.gateway';
@@ -16,13 +16,6 @@ import { replyText } from './reply-text';
 const TICK_INTERVAL_MS = 30_000;
 
 type SkipReason = 'expired' | 'busy' | 'answered' | 'creatingSale' | 'handoff';
-
-function errorInfo(error: unknown) {
-  if (error instanceof WhatsappError) {
-    return { kind: error.kind, status: error.status, code: error.code };
-  }
-  return { kind: 'unexpected', name: error instanceof Error ? error.name : typeof error };
-}
 
 @Injectable()
 export class ReminderScheduler implements OnModuleInit, OnModuleDestroy {
