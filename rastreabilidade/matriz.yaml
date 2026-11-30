@@ -24,7 +24,7 @@
       text: "it('cliente novo faz o pedido com dinheiro e troco', async () => {"
     - type: "e2e"
       file: "tests/e2e/conversation/journeys.e2e.spec.ts"
-      line: 183
+      line: 186
       text: "it('cliente novo compra do primeiro oi até o número do pedido', async () => {"
     - type: "mock_integration"
       file: "tests/unit/modules/conversation/flow-tools/live-path.integration.spec.ts"
@@ -37,7 +37,7 @@
       journey: "01-cliente-novo-compra-com-troco"
     - type: "golden"
       file: "tests/e2e/conversation/journeys.golden.e2e.spec.ts"
-      line: 193
+      line: 195
       text: "it('cliente novo compra do primeiro oi até o número do pedido', async () => {"
   evidence:
     status: "verified_mock_integration"
@@ -141,7 +141,7 @@
       journey: "03-repeticao-de-pedido"
     - type: "golden"
       file: "tests/e2e/conversation/journeys.golden.e2e.spec.ts"
-      line: 215
+      line: 217
       text: "it('cliente recorrente repete o pedido e a venda fica incerta', async () => {"
   evidence:
     status: "pending_verification"
@@ -437,7 +437,7 @@
       text: "it('botão da revisão anterior não vende depois da mudança por texto', async () => {"
     - type: "e2e"
       file: "tests/e2e/conversation/journeys.e2e.spec.ts"
-      line: 256
+      line: 259
       text: "it('botão de confirmar de ciclo anterior não cria venda', async () => {"
     - type: "property"
       file: "tests/unit/modules/conversation/flow/flow.properties.spec.ts"
@@ -994,7 +994,7 @@
       journey: "09-timeout-na-venda"
     - type: "golden"
       file: "tests/e2e/conversation/journeys.golden.e2e.spec.ts"
-      line: 215
+      line: 217
       text: "it('cliente recorrente repete o pedido e a venda fica incerta', async () => {"
   evidence:
     status: "pending_verification"
@@ -1310,7 +1310,7 @@
       text: "it('segunda chamada devolve alreadyQueued sem nota nova', async () => {"
     - type: "golden"
       file: "tests/e2e/conversation/journeys.golden.e2e.spec.ts"
-      line: 242
+      line: 244
       text: "it('handoff com atendente silencia o bot e devolve a conversa depois', async () => {"
   evidence:
     status: "pending_verification"
@@ -1363,11 +1363,11 @@
       note: "G6: propriedade; o describe do arquivo cita \"INV-08, CRG-14\" por engano"
     - type: "golden"
       file: "tests/e2e/conversation/journeys.golden.e2e.spec.ts"
-      line: 215
+      line: 217
       text: "it('cliente recorrente repete o pedido e a venda fica incerta', async () => {"
     - type: "golden"
       file: "tests/e2e/conversation/journeys.golden.e2e.spec.ts"
-      line: 242
+      line: 244
       text: "it('handoff com atendente silencia o bot e devolve a conversa depois', async () => {"
   evidence:
     status: "pending_verification"
@@ -1415,7 +1415,7 @@
       text: "it('conversa resolvida encerra o handoff dentro do lock', async () => {"
     - type: "golden"
       file: "tests/e2e/conversation/journeys.golden.e2e.spec.ts"
-      line: 242
+      line: 244
       text: "it('handoff com atendente silencia o bot e devolve a conversa depois', async () => {"
   evidence:
     status: "pending_verification"
@@ -2205,7 +2205,7 @@
       text: "it('pedido some depois de 900 s e o próximo turno começa ciclo novo', async () => {"
     - type: "e2e"
       file: "tests/e2e/conversation/journeys.e2e.spec.ts"
-      line: 274
+      line: 277
       text: "it('confirmar depois de o pedido expirar não cria venda', async () => {"
   evidence:
     status: "pending_verification"
