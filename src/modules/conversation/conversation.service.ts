@@ -119,6 +119,8 @@ function errorInfo(error: unknown) {
 
 @Injectable()
 export class ConversationService {
+  private readonly answered = new WeakSet<object>();
+
   constructor(
     private readonly conversations: ConversationRepository,
     private readonly messaging: MessagingGateway,
@@ -261,7 +263,12 @@ export class ConversationService {
         );
       });
     } catch (error) {
-      if (started) throw error;
+      if (started) {
+        if (!this.answered.has(log)) {
+          await this.sendAll(event.from, [text(msg.unavailable)], log).catch(() => undefined);
+        }
+        throw error;
+      }
       this.logger.error({ ...log, error: errorInfo(error) }, 'Falha ao obter o lock do telefone');
       await this.conversations.releaseMessage(event.id);
       await this.sendAll(event.from, [text(msg.unavailable)], log);
@@ -478,6 +485,7 @@ export class ConversationService {
   private async sendWithRetry(to: string, reply: Reply, log: object): Promise<SendFailure | null> {
     try {
       await this.messaging.send(to, reply);
+      this.answered.add(log);
       return null;
     } catch (error) {
       if (!isTransient(error)) return { error, attempts: 1 };
@@ -489,6 +497,7 @@ export class ConversationService {
     await sleep(RETRY_DELAY_MS);
     try {
       await this.messaging.send(to, reply);
+      this.answered.add(log);
       return null;
     } catch (error) {
       return { error, attempts: 2 };

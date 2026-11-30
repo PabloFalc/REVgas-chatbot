@@ -1239,19 +1239,19 @@
       {
         "type": "unit",
         "file": "src/modules/conversation/conversation.service.spec.ts",
-        "line": 508,
+        "line": 546,
         "text": "it('nunca loga o telefone cru', async () => {"
       },
       {
         "type": "unit",
         "file": "src/modules/conversation/conversation.service.spec.ts",
-        "line": 1268,
+        "line": 1306,
         "text": "it('pedido em askCpf marca o turno como sensível e não é ciclo novo', async () => {"
       },
       {
         "type": "unit",
         "file": "src/modules/conversation/conversation.service.spec.ts",
-        "line": 1306,
+        "line": 1344,
         "text": "it.each(['123', '123.456.789-09'])("
       },
       {
@@ -1676,7 +1676,7 @@
       {
         "type": "unit",
         "file": "src/modules/conversation/conversation.service.spec.ts",
-        "line": 363,
+        "line": 401,
         "text": "it('não responde duas vezes a mesma mensagem reenviada pela Meta', async () => {"
       },
       {
@@ -1815,12 +1815,12 @@
     "implementation": [
       {
         "module": "src/modules/conversation/conversation.service.ts",
-        "line": 513,
+        "line": 522,
         "symbol": "private async settleSaleNotice("
       },
       {
         "module": "src/modules/conversation/conversation.service.ts",
-        "line": 498,
+        "line": 507,
         "symbol": "private async keepSaleNotice(phone: string, notice: SaleNotice, log: object): Promise<void> {"
       },
       {
@@ -1833,19 +1833,19 @@
       {
         "type": "unit",
         "file": "src/modules/conversation/conversation.service.spec.ts",
-        "line": 565,
+        "line": 603,
         "text": "it('venda criada é confirmada ao cliente mesmo se cancelar o lembrete falhar', async () => {"
       },
       {
         "type": "unit",
         "file": "src/modules/conversation/conversation.service.spec.ts",
-        "line": 631,
+        "line": 669,
         "text": "it('venda criada é confirmada mesmo se apagar o pedido falhar', async () => {"
       },
       {
         "type": "unit",
         "file": "src/modules/conversation/conversation.service.spec.ts",
-        "line": 1481,
+        "line": 1519,
         "text": "it('venda criada com envio perdido entrega o número na próxima mensagem', async () => {"
       },
       {
@@ -1936,12 +1936,12 @@
       },
       {
         "module": "src/modules/conversation/conversation.service.ts",
-        "line": 151,
+        "line": 153,
         "symbol": "private async onMessage(event: InboundMessageEvent): Promise<void> {"
       },
       {
         "module": "src/modules/conversation/conversation.service.ts",
-        "line": 339,
+        "line": 346,
         "symbol": "private async waitInQueue("
       }
     ],
@@ -1949,19 +1949,19 @@
       {
         "type": "unit",
         "file": "src/modules/conversation/conversation.service.spec.ts",
-        "line": 711,
+        "line": 749,
         "text": "it('não roteia para o fluxo comercial enquanto o handoff está na fila', async () => {"
       },
       {
         "type": "unit",
         "file": "src/modules/conversation/conversation.service.spec.ts",
-        "line": 727,
+        "line": 765,
         "text": "it('responde apenas a mensagem de espera durante handoff queued', async () => {"
       },
       {
         "type": "unit",
         "file": "src/modules/conversation/conversation.service.spec.ts",
-        "line": 920,
+        "line": 958,
         "text": "it('rota agent: repassa ao atendente sem fluxo, pedido, lembrete nem resposta', async () => {"
       },
       {
@@ -2127,19 +2127,19 @@
       {
         "type": "unit",
         "file": "src/modules/conversation/conversation.service.spec.ts",
-        "line": 780,
+        "line": 818,
         "text": "it('emergência na fila responde a instrução de segurança, deixa a nota e não chama o fluxo', async () => {"
       },
       {
         "type": "unit",
         "file": "src/modules/conversation/conversation.service.spec.ts",
-        "line": 940,
+        "line": 978,
         "text": "it('rota agent com vazamento envia a instrução de segurança e marca urgente', async () => {"
       },
       {
         "type": "unit",
         "file": "src/modules/conversation/conversation.service.spec.ts",
-        "line": 1920,
+        "line": 1958,
         "text": "it('emergência na fila continua com prioridade e não sai da fila', async () => {"
       },
       {

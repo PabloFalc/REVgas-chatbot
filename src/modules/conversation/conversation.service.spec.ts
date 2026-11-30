@@ -256,7 +256,7 @@ describe('ConversationService.handle', () => {
 
     expect(repository.releaseMessage).not.toHaveBeenCalled();
     expect(runFlowMock).toHaveBeenCalledOnce();
-    expect(whatsapp.sent).toEqual([]);
+    expect(whatsapp.sent).toHaveLength(1);
   });
 
   it('falha ao obter o lock não roda o fluxo e avisa a instabilidade', async () => {
@@ -349,15 +349,53 @@ describe('ConversationService.handle', () => {
     expect(JSON.stringify(logger.error.mock.calls)).not.toContain('5586999991234');
   });
 
-  it('erro inesperado do fluxo é logado sem responder e sem texto do cliente', async () => {
+  it('erro inesperado do fluxo é logado sem texto do cliente e avisa a instabilidade uma vez', async () => {
     const { service, whatsapp, logger } = setup();
     runFlowMock.mockRejectedValueOnce(new Error('bug'));
 
     await service.handle(parseWebhook(textWebhook('meu cpf 12345678909', 'wamid.X')));
 
-    expect(whatsapp.sent).toEqual([]);
+    expect(whatsapp.sent).toHaveLength(1);
+    expect(JSON.stringify(whatsapp.sent[0].body)).toContain(msg.unavailable);
     expect(logger.error).toHaveBeenCalledOnce();
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({ error: { kind: 'unexpected', name: 'Error' } }),
+      'Falha ao processar evento do WhatsApp',
+    );
     expect(JSON.stringify(logger.error.mock.calls)).not.toContain('12345678909');
+  });
+
+  it('falha do turno depois de ter respondido não manda o aviso de instabilidade', async () => {
+    const { service, whatsapp, logger, events } = setup();
+    events.record.mockImplementationOnce(() => {
+      throw new Error('bug');
+    });
+
+    await service.handle(parseWebhook(textWebhook('oi', 'wamid.AFTER')));
+
+    expect(whatsapp.sent).toHaveLength(1);
+    expect(JSON.stringify(whatsapp.sent[0].body)).toContain('olá');
+    expect(JSON.stringify(whatsapp.sent)).not.toContain(msg.unavailable);
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({ error: { kind: 'unexpected', name: 'Error' } }),
+      'Falha ao processar evento do WhatsApp',
+    );
+  });
+
+  it('falha no envio do aviso de instabilidade do turno não mascara o erro original', async () => {
+    const whatsapp = new FakeWhatsappClient();
+    vi.spyOn(whatsapp, 'sendText').mockRejectedValue(new Error('rede'));
+    const { service, logger } = setup(whatsapp);
+    runFlowMock.mockRejectedValueOnce(new RevgasError('response', 'quebrou', 502));
+
+    await expect(
+      service.handle(parseWebhook(textWebhook('oi', 'wamid.NOTICE'))),
+    ).resolves.toBeUndefined();
+
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({ error: { kind: 'response', status: 502 } }),
+      'Falha ao processar evento do WhatsApp',
+    );
   });
 
   it('não responde duas vezes a mesma mensagem reenviada pela Meta', async () => {
