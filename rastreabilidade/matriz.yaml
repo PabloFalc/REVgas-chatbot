@@ -21,19 +21,24 @@
     - type: "unit"
       file: "src/modules/conversation/flow/flow.spec.ts"
       line: 265
+      text: "it('cliente novo faz o pedido com dinheiro e troco', async () => {"
     - type: "e2e"
       file: "tests/conversation/journeys.e2e.spec.ts"
       line: 183
+      text: "it('cliente novo compra do primeiro oi até o número do pedido', async () => {"
     - type: "mock_integration"
       file: "src/modules/conversation/live-path.integration.spec.ts"
       line: 240
+      text: "it('cadastra e vende com o payload esperado e confirma só com o número vindo do ERP', async () => {"
     - type: "golden"
       file: "src/modules/conversation/flow/flow.golden.spec.ts"
       line: 7
+      text: "it.each(JOURNEYS)('$name', async journey => {"
       journey: "01-cliente-novo-compra-com-troco"
     - type: "golden"
       file: "tests/conversation/journeys.golden.e2e.spec.ts"
       line: 193
+      text: "it('cliente novo compra do primeiro oi até o número do pedido', async () => {"
   evidence:
     status: "verified_mock_integration"
     verified_at: "2026-11-30"
@@ -62,15 +67,19 @@
     - type: "unit"
       file: "src/modules/conversation/flow/flow.spec.ts"
       line: 307
+      text: "it('cliente cadastrado faz o pedido com Pix', async () => {"
     - type: "mock_integration"
       file: "src/modules/conversation/live-path.integration.spec.ts"
       line: 342
+      text: "it('reconhece pelo telefone, saúda pelo primeiro nome e usa o endereço do cadastro', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/customer.step.spec.ts"
       line: 118
+      text: "it('cliente com vínculo carrega histórico e segue para o fluxo', async () => {"
     - type: "golden"
       file: "src/modules/conversation/flow/flow.golden.spec.ts"
       line: 7
+      text: "it.each(JOURNEYS)('$name', async journey => {"
       journey: "02-cliente-cadastrado-compra-recorrente"
   evidence:
     status: "verified_mock_integration"
@@ -100,31 +109,40 @@
     - type: "unit"
       file: "src/modules/conversation/flow/steps/repeat.step.spec.ts"
       line: 62
+      text: "it('Repetir vai ao resumo com o preço do quote de hoje', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/repeat.step.spec.ts"
       line: 72
+      text: "it('Repetir em dinheiro pergunta o troco', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/repeat.step.spec.ts"
       line: 82
+      text: "it('Repetir com quantidade acima do estoque atual volta à quantidade', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/repeat.step.spec.ts"
       line: 94
+      text: "it('Novo pedido segue o fluxo normal', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/repeat.step.spec.ts"
       line: 113
+      text: "it('produto fora de listProducts', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/repeat.step.spec.ts"
       line: 117
+      text: "it('pagamento fora de listPaymentOptions', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/repeat.step.spec.ts"
       line: 123
+      text: "it('quote nulo', async () => {"
     - type: "golden"
       file: "src/modules/conversation/flow/flow.golden.spec.ts"
       line: 7
+      text: "it.each(JOURNEYS)('$name', async journey => {"
       journey: "03-repeticao-de-pedido"
     - type: "golden"
       file: "tests/conversation/journeys.golden.e2e.spec.ts"
       line: 215
+      text: "it('cliente recorrente repete o pedido e a venda fica incerta', async () => {"
   evidence:
     status: "pending_verification"
     verified_at: null
@@ -147,12 +165,15 @@
     - type: "unit"
       file: "src/modules/conversation/flow/flow.spec.ts"
       line: 742
+      text: "it('preço na primeira mensagem pelo código, sem cotar', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/flow.spec.ts"
       line: 878
+      text: "it('\"quanto tá o P13\" responde o preço e não troca o produto', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/product.step.spec.ts"
       line: 44
+      text: "it('mostra preço fixo ou a partir de quando há preço base', async () => {"
   evidence:
     status: "pending_verification"
     verified_at: null
@@ -181,30 +202,39 @@
     - type: "unit"
       file: "src/modules/conversation/flow/steps/product.step.spec.ts"
       line: 228
+      text: "it('oferece 1, 2 e outra', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/product.step.spec.ts"
       line: 235
+      text: "it('qty:2 define a quantidade, refaz a cotação e segue', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/product.step.spec.ts"
       line: 243
+      text: "it('qty:other pede o número', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/product.step.spec.ts"
       line: 249
+      text: "it('número digitado é aceito', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/product.step.spec.ts"
       line: 258
+      text: "it.each(['0', '-2', '1,5'])('%s é recusado', async raw => {"
     - type: "unit"
       file: "src/modules/conversation/flow/next-step.spec.ts"
       line: 53
+      text: "it('quantidade acima do estoque avisa e volta à quantidade', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/next-step.spec.ts"
       line: 71
+      text: "it('preserva quantidade original acima do limite no handoff', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/next-step.spec.ts"
       line: 97
+      text: "it('quantidade acima do limite e do estoque abre handoff de limite', async () => {"
     - type: "golden"
       file: "src/modules/conversation/flow/flow.golden.spec.ts"
       line: 7
+      text: "it.each(JOURNEYS)('$name', async journey => {"
       journey: "17-quantidade-acima-do-limite"
   evidence:
     status: "pending_verification"
@@ -233,27 +263,35 @@
     - type: "unit"
       file: "src/modules/conversation/flow/steps/payment.step.spec.ts"
       line: 48
+      text: "it('até 3 formas viram botões pay:<TYPE>', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/payment.step.spec.ts"
       line: 121
+      text: "it('pix cota e vai direto ao resumo', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/payment.step.spec.ts"
       line: 130
+      text: "it('dinheiro pergunta o troco e limpa cotação e troco anteriores', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/payment.step.spec.ts"
       line: 170
+      text: "it('troco igual ao total vira sem troco', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/payment.step.spec.ts"
       line: 180
+      text: "it('troco menor que o total pede o valor de novo', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/payment.step.spec.ts"
       line: 260
+      text: "it('troco 200 com total 220 é recusado', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/next-step.spec.ts"
       line: 172
+      text: "it('dinheiro sem troco informado pergunta o troco', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 972
+      text: "it('total 220, troco 250, produto corrigido para quantidade 2 (total 440) volta a perguntar o troco', async () => {"
   evidence:
     status: "pending_verification"
     verified_at: null
@@ -278,19 +316,24 @@
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 817
+      text: "it('corrigir abre as opções de correção', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 947
+      text: "it('endereço limpa o endereço e pergunta de novo', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/flow.spec.ts"
       line: 353
+      text: "it('corrigir o endereço volta ao resumo', async () => {"
     - type: "property"
       file: "src/modules/conversation/flow/flow.regression.properties.spec.ts"
       line: 167
+      text: "it.each(Object.keys(CHANGES))("
       note: "it.each, mudança de endereço entre as mudanças"
     - type: "golden"
       file: "src/modules/conversation/flow/flow.golden.spec.ts"
       line: 7
+      text: "it.each(JOURNEYS)('$name', async journey => {"
       journey: "04-correcao-de-endereco"
   evidence:
     status: "pending_verification"
@@ -316,25 +359,32 @@
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 859
+      text: "it('produto limpa produto, quantidade e cotação e pergunta o produto', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 868
+      text: "it('quantidade limpa só quantidade e cotação e pergunta a quantidade', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 896
+      text: "it('nova quantidade volta ao resumo sem repetir produto, endereço ou pagamento', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 911
+      text: "it('quantidade acima do estoque continua barrada', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 927
+      text: "it('troco é perguntado de novo quando a nova quantidade passa do troco informado', async () => {"
     - type: "golden"
       file: "src/modules/conversation/flow/flow.golden.spec.ts"
       line: 7
+      text: "it.each(JOURNEYS)('$name', async journey => {"
       journey: "05-correcao-de-produto"
     - type: "golden"
       file: "src/modules/conversation/flow/flow.golden.spec.ts"
       line: 7
+      text: "it.each(JOURNEYS)('$name', async journey => {"
       journey: "06-correcao-de-quantidade"
   evidence:
     status: "pending_verification"
@@ -360,41 +410,53 @@
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 166
+      text: "it('ignora confirmação com revisão anterior', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 199
+      text: "it('não cria venda quando recebe confirmação antiga', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 252
+      text: "it('confirmar com a revisão certa de outro ciclo não cria venda', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 279
+      text: "it('confirmar do ciclo atual continua criando a venda', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 289
+      text: "it('botão sem a marca do ciclo atual não confirma', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 319
+      text: "it('corrigir incrementa a revisão e confirmar com o botão novo vende', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 381
+      text: "it('botão da revisão anterior não vende depois da mudança por texto', async () => {"
     - type: "e2e"
       file: "tests/conversation/journeys.e2e.spec.ts"
       line: 256
+      text: "it('botão de confirmar de ciclo anterior não cria venda', async () => {"
     - type: "property"
       file: "src/modules/conversation/flow/flow.properties.spec.ts"
       line: 176
+      text: "it('nenhuma venda sem confirmação da revisão atual', async () => {"
     - type: "property"
       file: "src/modules/conversation/flow/flow.regression.properties.spec.ts"
       line: 167
+      text: "it.each(Object.keys(CHANGES))("
       note: "G7: it.each por tipo de mudança"
     - type: "property"
       file: "src/modules/conversation/flow/flow.regression.properties.spec.ts"
       line: 187
+      text: "it('em sequências aleatórias de mudanças, só a revisão atual vende', async () => {"
       note: "G7: sequências aleatórias"
     - type: "golden"
       file: "src/modules/conversation/flow/flow.golden.spec.ts"
       line: 7
+      text: "it.each(JOURNEYS)('$name', async journey => {"
       journey: "07-confirmacao-de-revisao-antiga"
   evidence:
     status: "pending_verification"
@@ -420,27 +482,35 @@
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 534
+      text: "it('preço diferente no confirmar reexibe o resumo sem criar venda', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 551
+      text: "it('preço diferente em dinheiro descarta o troco e pergunta de novo', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 561
+      text: "it('só o preço unitário diferente também reexibe o resumo', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 568
+      text: "it('cotação nula invalida o pagamento e não cria venda', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 581
+      text: "it('erro na cotação mantém o estado anterior e não cria venda', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 1259
+      text: "it('tentar de novo com preço mudado mostra o novo resumo sem criar venda', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 1291
+      text: "it('tentar de novo sem preço para o pagamento volta ao pagamento sem criar venda', async () => {"
     - type: "golden"
       file: "src/modules/conversation/flow/flow.golden.spec.ts"
       line: 7
+      text: "it.each(JOURNEYS)('$name', async journey => {"
       journey: "08-preco-mudou-entre-resumo-e-confirmacao"
   evidence:
     status: "pending_verification"
@@ -463,15 +533,19 @@
     - type: "unit"
       file: "src/modules/conversation/flow/global-commands.spec.ts"
       line: 85
+      text: "it('cancelar o rascunho diz que nada foi enviado', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/global-commands.spec.ts"
       line: 157
+      text: "it('cancelar sem venda registra order_cancelled', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/flow.spec.ts"
       line: 405
+      text: "it('cancelar no meio encerra o pedido', async () => {"
     - type: "e2e"
       file: "tests/conversation/whatsapp-webhook.e2e.spec.ts"
       line: 134
+      text: "it('\"cancelar\" encerra o pedido em andamento', async () => {"
   evidence:
     status: "pending_verification"
     verified_at: null
@@ -502,31 +576,40 @@
     - type: "unit"
       file: "src/modules/catalog/catalog.repository.spec.ts"
       line: 124
+      text: "it('lists only GLP products, hiding water, containers and accessories', async () => {"
     - type: "unit"
       file: "src/modules/catalog/catalog.repository.spec.ts"
       line: 146
+      text: "it('ignores deals of payment types the bot does not offer', async () => {"
     - type: "unit"
       file: "src/modules/catalog/catalog.repository.spec.ts"
       line: 246
+      text: "it('offers the four allowed types in a fixed order, whatever the order of the deals', async () => {"
     - type: "unit"
       file: "src/modules/catalog/catalog.repository.spec.ts"
       line: 264
+      text: "it('drops types without a deal and types outside the allowed list', async () => {"
     - type: "mock_integration"
       file: "src/modules/conversation/live-path.integration.spec.ts"
       line: 323
+      text: "it('lista só GLP e só as quatro formas, na ordem fixa', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/free-text.spec.ts"
       line: 215
+      text: "it('descarta produto e pagamento fora do catálogo', () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/payment.step.spec.ts"
       line: 209
+      text: "it('forma desconhecida repete a pergunta', async () => {"
     - type: "unit"
       file: "src/modules/catalog/catalog.repository.spec.ts"
       line: 98
+      text: "it('hides inactive, out-of-stock and products without an applicable deal, sorted by name', async () => {"
       note: "inativo e sem estoque"
     - type: "characterization"
       file: "src/modules/order/order.service.trust.spec.ts"
       line: 9
+      text: "it('createSale confia no resumo confirmado: produto e pagamento fora da oferta não são revalidados aqui', async () => {"
       note: "G2: documenta que createSale NÃO revalida produto nem pagamento; não prova rejeição"
   evidence:
     status: "pending_verification"
@@ -556,22 +639,28 @@
     - type: "unit"
       file: "src/modules/conversation/flow/steps/customer.step.spec.ts"
       line: 109
+      text: "it('não verificado pede o CPF completo sem mostrar o nome', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/flow.spec.ts"
       line: 1025
+      text: "it('não mostra nome nem endereço até o CPF completo ser confirmado', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/order-status.spec.ts"
       line: 74
+      text: "it('só libera histórico após CPF completo corresponder a um dos cadastros do telefone', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/identity.spec.ts"
       line: 66
+      text: "it('CPF que confere grava o vínculo e emite verified', async () => {"
     - type: "property"
       file: "src/modules/conversation/flow/flow.regression.properties.spec.ts"
       line: 100
+      text: "it('nome, endereço e pedido do titular não aparecem em respostas anteriores à verificação', async () => {"
       note: "G5: propriedade"
     - type: "property"
       file: "src/modules/conversation/flow/flow.regression.properties.spec.ts"
       line: 119
+      text: "it('sem o CPF, perguntar pelo pedido só pede a confirmação de identidade', async () => {"
       note: "G5"
   evidence:
     status: "pending_verification"
@@ -603,18 +692,23 @@
     - type: "unit"
       file: "src/modules/conversation/flow/steps/customer.step.spec.ts"
       line: 407
+      text: "it('CPF que não confere oferece os botões e não revela o motivo', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/customer.step.spec.ts"
       line: 430
+      text: "it('terceiro erro bloqueia e abre handoff de identidade', async () => {"
     - type: "unit"
       file: "src/modules/conversation/conversation.repository.spec.ts"
       line: 375
+      text: "it('terceiro erro bloqueia por 1 hora', async () => {"
     - type: "unit"
       file: "src/modules/conversation/conversation.repository.spec.ts"
       line: 652
+      text: "it('bloqueio por CPF expira em 1 h', async () => {"
     - type: "golden"
       file: "src/modules/conversation/flow/flow.golden.spec.ts"
       line: 7
+      text: "it.each(JOURNEYS)('$name', async journey => {"
       journey: "13-cpf-errado-tres-vezes"
   evidence:
     status: "pending_verification"
@@ -640,9 +734,11 @@
     - type: "unit"
       file: "src/modules/conversation/flow/steps/customer.step.spec.ts"
       line: 486
+      text: "it('número mudou de dono segue para cadastro novo sem dado anterior', async () => {"
     - type: "golden"
       file: "src/modules/conversation/flow/flow.golden.spec.ts"
       line: 7
+      text: "it.each(JOURNEYS)('$name', async journey => {"
       journey: "14-numero-que-mudou-de-dono"
   evidence:
     status: "pending_verification"
@@ -665,9 +761,11 @@
     - type: "unit"
       file: "src/modules/conversation/conversation.repository.spec.ts"
       line: 350
+      text: "it('exige nova verificação depois de sete dias', async () => {"
     - type: "unit"
       file: "src/modules/conversation/conversation.repository.spec.ts"
       line: 664
+      text: "it('vínculo de identidade expira em 7 dias', async () => {"
   evidence:
     status: "pending_verification"
     verified_at: null
@@ -692,27 +790,35 @@
     - type: "unit"
       file: "src/modules/assistant/assistant.gateway.spec.ts"
       line: 46
+      text: "it('manda os produtos e pagamentos no prompt e tira o CPF', async () => {"
     - type: "unit"
       file: "src/modules/assistant/assistant.gateway.spec.ts"
       line: 246
+      text: "it('envia ao LLM o texto já sanitizado', async () => {"
     - type: "unit"
       file: "src/modules/assistant/assistant.gateway.spec.ts"
       line: 274
+      text: "it('tira o CPF do texto e trata o texto como dado', async () => {"
     - type: "unit"
       file: "src/modules/address/address.gateway.spec.ts"
       line: 102
+      text: "it('never sends the cpf to the llm', async () => {"
     - type: "unit"
       file: "src/utils/pii.spec.ts"
       line: 5
+      text: "it('mascara CPF com espaços, pontos e sem separador', () => {"
     - type: "unit"
       file: "src/utils/pii.spec.ts"
       line: 13
+      text: "it('mascara telefone e e-mail', () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/free-text.spec.ts"
       line: 482
+      text: "it('nas etapas de CPF os dígitos não chegam à IA', async () => {"
     - type: "property"
       file: "src/modules/conversation/flow/flow.properties.spec.ts"
       line: 188
+      text: "it('nenhum CPF em resposta ou na entrada da IA', async () => {"
   evidence:
     status: "pending_verification"
     verified_at: null
@@ -737,31 +843,40 @@
     - type: "unit"
       file: "src/modules/handoff/handoff.service.spec.ts"
       line: 298
+      text: "it('oculta CPF no nome e no endereço da nota', async () => {"
     - type: "unit"
       file: "src/modules/handoff/desk.gateway.spec.ts"
       line: 25
+      text: "it('oculta CPF no nome do contato', async () => {"
     - type: "unit"
       file: "src/modules/conversation/conversation.service.spec.ts"
       line: 508
+      text: "it('nunca loga o telefone cru', async () => {"
     - type: "unit"
       file: "src/modules/conversation/conversation.service.spec.ts"
       line: 1109
+      text: "it('pedido em askCpf marca o turno como sensível e não é ciclo novo', async () => {"
     - type: "unit"
       file: "src/modules/conversation/conversation.service.spec.ts"
       line: 1147
+      text: "it.each(['123', '123.456.789-09'])("
     - type: "unit"
       file: "src/modules/conversation/conversation.repository.spec.ts"
       line: 404
+      text: "it('logs de identidade não contêm o telefone cru', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/customer.step.spec.ts"
       line: 521
+      text: "it('respostas nunca repetem os dígitos digitados', async () => {"
     - type: "defect_repro"
       file: "src/modules/conversation/conversation.repository.log-leak.spec.ts"
       line: 46
+      text: "it.fails('QE-001 claimEmergencyNotice não leva o telefone completo ao log', async () => {"
       note: "QE-001, it.fails: reproduz telefone completo no log de claimEmergencyNotice"
     - type: "defect_repro"
       file: "src/modules/conversation/conversation.repository.log-leak.spec.ts"
       line: 56
+      text: "it.fails('QE-001 releaseEmergencyNotice não leva o telefone completo ao log', async () => {"
       note: "QE-001, it.fails: idem releaseEmergencyNotice"
   evidence:
     status: "pending_verification"
@@ -788,25 +903,32 @@
     - type: "unit"
       file: "src/modules/order/order.service.spec.ts"
       line: 145
+      text: "it('grava a tentativa pendente antes de criar a venda', async () => {"
     - type: "unit"
       file: "src/modules/order/order.service.spec.ts"
       line: 170
+      text: "it('não cria a venda quando a tentativa não pode ser gravada', async () => {"
     - type: "unit"
       file: "src/modules/order/order.service.spec.ts"
       line: 191
+      text: "it('não cria a venda quando a tentativa não tem ciclo', async () => {"
     - type: "e2e"
       file: "tests/order/sale-attempts.repository.e2e.spec.ts"
       line: 70
+      text: "it('índice único impede duas tentativas no mesmo ciclo', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 504
+      text: "it('confirmar salva o checkpoint antes de criar a venda e encerra', async () => {"
     - type: "unit"
       file: "src/modules/order/order.service.finish-failure.spec.ts"
       line: 23
+      text: "it('mantém a tentativa pendente consultável e preserva o erro original da venda', async () => {"
       note: "G8"
     - type: "e2e"
       file: "tests/order/sale-attempt-finish-failure.e2e.spec.ts"
       line: 32
+      text: "it('a linha continua pending quando o finish falha e a varredura a converte em uncertain', async () => {"
       note: "G8"
   evidence:
     status: "pending_verification"
@@ -836,34 +958,44 @@
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 652
+      text: "it('resultado incerto chama atendente e não oferece tentar de novo', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 669
+      text: "it('incerteza com falha do handoff mantém o pedido em creatingSale e não libera nova venda', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 694
+      text: "it('429 no POST chama atendente e não oferece tentar de novo', async () => {"
     - type: "unit"
       file: "src/modules/order/order.service.spec.ts"
       line: 202
+      text: "it('timeout marca a tentativa como incerta com error_kind timeout', async () => {"
     - type: "unit"
       file: "src/modules/order/order.service.spec.ts"
       line: 216
+      text: "it('resposta ilegível marca a tentativa como incerta', async () => {"
     - type: "unit"
       file: "src/modules/order/order.service.spec.ts"
       line: 229
+      text: "it('429 no POST marca a tentativa como incerta com error_kind unavailable', async () => {"
     - type: "unit"
       file: "src/modules/order/order.service.spec.ts"
       line: 243
+      text: "it('erro de lock no POST marca a tentativa como incerta com error_kind unavailable', async () => {"
     - type: "e2e"
       file: "tests/conversation/sale-concurrency.e2e.spec.ts"
       line: 275
+      text: "it('mantém tentativa incerta consultável após expirar o estado Redis', async () => {"
     - type: "golden"
       file: "src/modules/conversation/flow/flow.golden.spec.ts"
       line: 7
+      text: "it.each(JOURNEYS)('$name', async journey => {"
       journey: "09-timeout-na-venda"
     - type: "golden"
       file: "tests/conversation/journeys.golden.e2e.spec.ts"
       line: 215
+      text: "it('cliente recorrente repete o pedido e a venda fica incerta', async () => {"
   evidence:
     status: "pending_verification"
     verified_at: null
@@ -889,15 +1021,19 @@
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 751
+      text: "it('encaminha rejeição do ERP com motivo próprio', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 788
+      text: "it('CEN-FLOW-02: venda recusada sem telefone da loja nem atendente responde neutro', async () => {"
     - type: "mock_integration"
       file: "src/modules/conversation/live-path.integration.spec.ts"
       line: 469
+      text: "it('422: venda recusada, handoff de recusa e nenhum número de pedido', async () => {"
     - type: "golden"
       file: "src/modules/conversation/flow/flow.golden.spec.ts"
       line: 7
+      text: "it.each(JOURNEYS)('$name', async journey => {"
       journey: "10-recusa-422"
   evidence:
     status: "verified_mock_integration"
@@ -924,21 +1060,27 @@
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 716
+      text: "it('falha definitiva marca failed e mantém tentar de novo', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 1151
+      text: "it('tentar de novo acha a venda recente e encerra sem criar outra', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 1237
+      text: "it('sem venda recente, salva novo checkpoint e cria a venda', async () => {"
     - type: "mock_integration"
       file: "src/modules/conversation/live-path.integration.spec.ts"
       line: 484
+      text: "it('403: falha definitiva, oferece tentar de novo ou atendente, sem número', async () => {"
     - type: "mock_integration"
       file: "src/modules/conversation/live-path.integration.spec.ts"
       line: 493
+      text: "it('tentar de novo depois de falha definitiva só confirma pedido que existe no ERP, com o id dele', async () => {"
     - type: "golden"
       file: "src/modules/conversation/flow/flow.golden.spec.ts"
       line: 7
+      text: "it.each(JOURNEYS)('$name', async journey => {"
       journey: "11-falha-403-e-nova-tentativa"
   evidence:
     status: "verified_mock_integration"
@@ -968,18 +1110,23 @@
     - type: "e2e"
       file: "tests/conversation/sale-concurrency.e2e.spec.ts"
       line: 217
+      text: "it('confirma duas mensagens concorrentes como uma única venda e envia um número', async () => {"
     - type: "e2e"
       file: "tests/conversation/sale-concurrency.e2e.spec.ts"
       line: 246
+      text: "it('uma confirmação posterior à venda não cria outra venda', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 636
+      text: "it('confirmação repetida do ciclo devolve o número sem criar outra venda', async () => {"
     - type: "property"
       file: "src/modules/conversation/flow/flow.properties.spec.ts"
       line: 180
+      text: "it('no máximo uma venda por ciclo', async () => {"
     - type: "golden"
       file: "src/modules/conversation/flow/flow.golden.spec.ts"
       line: 7
+      text: "it.each(JOURNEYS)('$name', async journey => {"
       journey: "12-confirmacao-repetida-depois-da-venda"
   evidence:
     status: "pending_verification"
@@ -1005,18 +1152,23 @@
     - type: "unit"
       file: "src/modules/conversation/conversation.service.spec.ts"
       line: 363
+      text: "it('não responde duas vezes a mesma mensagem reenviada pela Meta', async () => {"
     - type: "e2e"
       file: "tests/conversation/whatsapp-webhook.e2e.spec.ts"
       line: 147
+      text: "it('não responde de novo quando a Meta reenvia o mesmo evento', async () => {"
     - type: "unit"
       file: "src/modules/conversation/conversation.repository.spec.ts"
       line: 43
+      text: "it('devolve false quando o id já existe', async () => {"
     - type: "unit"
       file: "src/modules/conversation/conversation.repository.spec.ts"
       line: 48
+      text: "it('com o Redis fora, loga e processa mesmo assim', async () => {"
     - type: "e2e"
       file: "tests/conversation/sale-concurrency.e2e.spec.ts"
       line: 318
+      text: "it('não cria segunda venda para a mesma tentativa quando a deduplicação Redis falha', async () => {"
   evidence:
     status: "pending_verification"
     verified_at: null
@@ -1045,31 +1197,40 @@
     - type: "unit"
       file: "src/modules/order/sale-attempts.sweeper.spec.ts"
       line: 41
+      text: "it('varre 60 s depois do boot como restart', async () => {"
     - type: "unit"
       file: "src/modules/order/sale-attempts.sweeper.spec.ts"
       line: 54
+      text: "it('varre de novo a cada intervalo e para no destroy', async () => {"
     - type: "e2e"
       file: "tests/order/sale-attempts.repository.e2e.spec.ts"
       line: 134
+      text: "it('recusa tentativa nova com incerta recente do mesmo cliente em outro ciclo', async () => {"
     - type: "e2e"
       file: "tests/order/sale-attempts.repository.e2e.spec.ts"
       line: 223
+      text: "it('varredura periódica marca a pendente antiga como stale', async () => {"
     - type: "e2e"
       file: "tests/order/sale-attempts.repository.e2e.spec.ts"
       line: 276
+      text: "it('pending marcado stale bloqueia venda nova do mesmo cliente em outro ciclo', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 1014
+      text: "it('tentativa pendente com 60 s ou mais vira incerta e chama atendente', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 1025
+      text: "it('pending com 60 s ou mais grava uncertain stale antes de abrir o handoff', async () => {"
     - type: "unit"
       file: "src/modules/order/order.service.finish-failure.spec.ts"
       line: 23
+      text: "it('mantém a tentativa pendente consultável e preserva o erro original da venda', async () => {"
       note: "G8: pending continua consultável"
     - type: "e2e"
       file: "tests/order/sale-attempt-finish-failure.e2e.spec.ts"
       line: 32
+      text: "it('a linha continua pending quando o finish falha e a varredura a converte em uncertain', async () => {"
       note: "G8: a varredura converte pending em uncertain"
   evidence:
     status: "pending_verification"
@@ -1098,18 +1259,23 @@
     - type: "unit"
       file: "src/modules/conversation/conversation.service.spec.ts"
       line: 565
+      text: "it('venda criada é confirmada ao cliente mesmo se cancelar o lembrete falhar', async () => {"
     - type: "unit"
       file: "src/modules/conversation/conversation.service.spec.ts"
       line: 631
+      text: "it('venda criada é confirmada mesmo se apagar o pedido falhar', async () => {"
     - type: "unit"
       file: "src/modules/conversation/conversation.service.spec.ts"
       line: 1322
+      text: "it('venda criada com envio perdido entrega o número na próxima mensagem', async () => {"
     - type: "unit"
       file: "src/modules/order/order.service.spec.ts"
       line: 308
+      text: "it('devolve o número da venda quando o resultado não pode ser gravado', async () => {"
     - type: "defect_repro"
       file: "tests/order/sale-attempt-registered-blocked.e2e.spec.ts"
       line: 57
+      text: "it.fails('QE-021 o cliente com venda já registrada no ERP não fica bloqueado para a próxima compra', async () => {"
       note: "QE-021, it.fails: venda registrada com resultado não gravado bloqueia a próxima compra"
   evidence:
     status: "pending_verification"
@@ -1133,15 +1299,19 @@
     - type: "unit"
       file: "src/modules/handoff/handoff.service.spec.ts"
       line: 20
+      text: "it('entra na fila com nota, conversa open e estado queued', async () => {"
     - type: "unit"
       file: "src/modules/handoff/handoff.service.spec.ts"
       line: 138
+      text: "it('persiste queued antes de postar a nota e abrir a conversa', async () => {"
     - type: "unit"
       file: "src/modules/handoff/handoff.service.spec.ts"
       line: 155
+      text: "it('segunda chamada devolve alreadyQueued sem nota nova', async () => {"
     - type: "golden"
       file: "tests/conversation/journeys.golden.e2e.spec.ts"
       line: 242
+      text: "it('handoff com atendente silencia o bot e devolve a conversa depois', async () => {"
   evidence:
     status: "pending_verification"
     verified_at: null
@@ -1169,28 +1339,36 @@
     - type: "unit"
       file: "src/modules/conversation/conversation.service.spec.ts"
       line: 711
+      text: "it('não roteia para o fluxo comercial enquanto o handoff está na fila', async () => {"
     - type: "unit"
       file: "src/modules/conversation/conversation.service.spec.ts"
       line: 727
+      text: "it('responde apenas a mensagem de espera durante handoff queued', async () => {"
     - type: "unit"
       file: "src/modules/conversation/conversation.service.spec.ts"
       line: 920
+      text: "it('rota agent: repassa ao atendente sem fluxo, pedido, lembrete nem resposta', async () => {"
     - type: "unit"
       file: "src/modules/conversation/reminder.scheduler.spec.ts"
       line: 189
+      text: "it.each(['queued', 'agent'] as const)("
     - type: "unit"
       file: "src/modules/conversation/reminder.scheduler.spec.ts"
       line: 209
+      text: "it('não envia lembrete quando existe handoff aberto', async () => {"
     - type: "property"
       file: "src/modules/conversation/conversation.properties.spec.ts"
       line: 97
+      text: "it.each(['queued', 'agent'] as const)("
       note: "G6: propriedade; o describe do arquivo cita \"INV-08, CRG-14\" por engano"
     - type: "golden"
       file: "tests/conversation/journeys.golden.e2e.spec.ts"
       line: 215
+      text: "it('cliente recorrente repete o pedido e a venda fica incerta', async () => {"
     - type: "golden"
       file: "tests/conversation/journeys.golden.e2e.spec.ts"
       line: 242
+      text: "it('handoff com atendente silencia o bot e devolve a conversa depois', async () => {"
   evidence:
     status: "pending_verification"
     verified_at: null
@@ -1218,21 +1396,27 @@
     - type: "e2e"
       file: "tests/conversation/chatwoot-webhook.e2e.spec.ts"
       line: 212
+      text: "it('atendente pelo WhatsApp, resposta humana, bot em silêncio e volta após resolver', async () => {"
     - type: "unit"
       file: "src/modules/handoff/handoff.service.spec.ts"
       line: 347
+      text: "it('de queued vira active uma vez e passa a rotear para o atendente', async () => {"
     - type: "unit"
       file: "src/modules/handoff/handoff.service.spec.ts"
       line: 702
+      text: "it('id antigo não apaga o estado atual; id certo apaga', async () => {"
     - type: "unit"
       file: "src/modules/conversation/desk-events.service.spec.ts"
       line: 79
+      text: "it('mensagem humana é repassada ao WhatsApp dentro do lock', async () => {"
     - type: "unit"
       file: "src/modules/conversation/desk-events.service.spec.ts"
       line: 202
+      text: "it('conversa resolvida encerra o handoff dentro do lock', async () => {"
     - type: "golden"
       file: "tests/conversation/journeys.golden.e2e.spec.ts"
       line: 242
+      text: "it('handoff com atendente silencia o bot e devolve a conversa depois', async () => {"
   evidence:
     status: "pending_verification"
     verified_at: null
@@ -1263,24 +1447,31 @@
     - type: "unit"
       file: "src/modules/conversation/flow/global-commands.spec.ts"
       line: 265
+      text: "it('emergência sem estado, no meio do pedido e em creatingSale: aviso + handoff, estado igual', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/global-commands.spec.ts"
       line: 295
+      text: "it('emergência vem antes de cancelar e de atendente', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/route.spec.ts"
       line: 43
+      text: "it('emergência vem antes de tudo, sem IA', async () => {"
     - type: "unit"
       file: "src/modules/conversation/conversation.service.spec.ts"
       line: 780
+      text: "it('emergência na fila responde a instrução de segurança, deixa a nota e não chama o fluxo', async () => {"
     - type: "unit"
       file: "src/modules/conversation/conversation.service.spec.ts"
       line: 940
+      text: "it('rota agent com vazamento envia a instrução de segurança e marca urgente', async () => {"
     - type: "unit"
       file: "src/modules/conversation/conversation.service.spec.ts"
       line: 1761
+      text: "it('emergência na fila continua com prioridade e não sai da fila', async () => {"
     - type: "golden"
       file: "src/modules/conversation/flow/flow.golden.spec.ts"
       line: 7
+      text: "it.each(JOURNEYS)('$name', async journey => {"
       journey: "15-emergencia-no-meio-do-pedido"
   evidence:
     status: "pending_verification"
@@ -1303,21 +1494,27 @@
     - type: "unit"
       file: "src/modules/handoff/handoff.service.spec.ts"
       line: 42
+      text: "it('mantém o handoff local quando Chatwoot falha', async () => {"
     - type: "unit"
       file: "src/modules/handoff/handoff.service.spec.ts"
       line: 122
+      text: "it('não anota nem afirma ticket quando a conversa não abre', async () => {"
     - type: "unit"
       file: "src/modules/handoff/handoff.service.spec.ts"
       line: 268
+      text: "it('falha do Chatwoot devolve unavailable e não salva estado', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/flow.spec.ts"
       line: 125
+      text: "it('trata indisponibilidade do Chatwoot sem afirmar ticket aberto', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/handoff.spec.ts"
       line: 86
+      text: "it('CEN-FLOW-02: sem telefone da loja e sem Chatwoot responde neutro sem prometer ticket', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/handoff.spec.ts"
       line: 99
+      text: "it('em modo sem Chatwoot não afirma que abriu atendimento', async () => {"
   evidence:
     status: "pending_verification"
     verified_at: null
@@ -1342,19 +1539,24 @@
     - type: "unit"
       file: "src/modules/conversation/flow/global-commands.spec.ts"
       line: 101
+      text: "it('encaminha cancelamento de venda registrada sem chamar cancelamento ERP', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/global-commands.spec.ts"
       line: 392
+      text: "it.each(['quero cancelar o último pedido', 'cancelar o pedido que fiz ontem'])("
     - type: "unit"
       file: "src/modules/conversation/flow/global-commands.spec.ts"
       line: 406
+      text: "it('\"cancelar meu pedido\" sem pedido em andamento encaminha direto ao atendente', async () => {"
     - type: "architecture"
       file: "src/integrations/revgas/sales-cancel.architecture.spec.ts"
       line: 20
+      text: "it('QE-032 nenhum arquivo de produção fora de integrations/revgas chama cancel', () => {"
       note: "QE-032: nenhum arquivo de produção fora de integrations/revgas chama cancel"
     - type: "architecture"
       file: "src/integrations/revgas/sales-cancel.architecture.spec.ts"
       line: 31
+      text: "it('QE-032 o detector enxerga a chamada que existe hoje dentro de integrations/revgas', () => {"
       note: "QE-032: o detector enxerga o único .cancel( existente, em hybrid-revgas.client.ts"
   evidence:
     status: "pending_verification"
@@ -1381,24 +1583,31 @@
     - type: "unit"
       file: "src/modules/conversation/flow/next-step.spec.ts"
       line: 71
+      text: "it('preserva quantidade original acima do limite no handoff', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/next-step.spec.ts"
       line: 97
+      text: "it('quantidade acima do limite e do estoque abre handoff de limite', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/next-step.spec.ts"
       line: 113
+      text: "it('não reduz silenciosamente quantidade maior que o limite', async () => {"
     - type: "unit"
       file: "src/modules/handoff/handoff.service.spec.ts"
       line: 250
+      text: "it('preserva quantidade acima do limite na nota do atendente', async () => {"
     - type: "unit"
       file: "src/modules/handoff/handoff.service.spec.ts"
       line: 1156
+      text: "it.each(['customer_request', 'quantity_limit', 'sale_failed'] as const)("
     - type: "unit"
       file: "src/modules/conversation/flow/free-text.spec.ts"
       line: 474
+      text: "it('quantidade acima do máximo oferece atendente e volta à quantidade', async () => {"
     - type: "golden"
       file: "src/modules/conversation/flow/flow.golden.spec.ts"
       line: 7
+      text: "it.each(JOURNEYS)('$name', async journey => {"
       journey: "17-quantidade-acima-do-limite"
   evidence:
     status: "pending_verification"
@@ -1427,18 +1636,23 @@
     - type: "unit"
       file: "src/modules/handoff/handoff.service.spec.ts"
       line: 504
+      text: "it('active há 24 h + 1 min volta ao bot, com nota e conversa resolvida', async () => {"
     - type: "unit"
       file: "src/modules/handoff/handoff.service.spec.ts"
       line: 519
+      text: "it('active com 23 h continua com o atendente', async () => {"
     - type: "unit"
       file: "src/modules/handoff/handoff.service.spec.ts"
       line: 529
+      text: "it('queued há 72 h + 1 min expira igual', async () => {"
     - type: "unit"
       file: "src/modules/handoff/handoff.service.spec.ts"
       line: 1089
+      text: "it('sai da fila: nota privada, conversa resolvida, estado e thread limpos, evento próprio', async () => {"
     - type: "unit"
       file: "src/modules/handoff/handoff.service.spec.ts"
       line: 1123
+      text: "it('atendente já assumiu: não sai e não mexe no ticket', async () => {"
   evidence:
     status: "pending_verification"
     verified_at: null
@@ -1466,9 +1680,11 @@
     - type: "unit"
       file: "src/modules/conversation/flow/flow.spec.ts"
       line: 878
+      text: "it('\"quanto tá o P13\" responde o preço e não troca o produto', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/price-ignored.spec.ts"
       line: 22
+      text: "it('ignora preço devolvido pela IA e mantém a cotação do catálogo', async () => {"
       note: "G1: o LLM devolve campos de preço e o resumo e a venda usam a cotação do catálogo"
   evidence:
     status: "pending_verification"
@@ -1495,15 +1711,19 @@
     - type: "unit"
       file: "src/modules/conversation/flow/flow.spec.ts"
       line: 328
+      text: "it('mantém compra por botões com LLM indisponível', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/free-text.spec.ts"
       line: 352
+      text: "it('IA indisponível repete a pergunta e conta o \"não entendi\"', async () => {"
     - type: "unit"
       file: "src/modules/assistant/assistant.gateway.spec.ts"
       line: 236
+      text: "it('devolve null quando a IA falha', async () => {"
     - type: "golden"
       file: "src/modules/conversation/flow/flow.golden.spec.ts"
       line: 7
+      text: "it.each(JOURNEYS)('$name', async journey => {"
       journey: "18-texto-livre-com-ia-indisponivel"
   evidence:
     status: "pending_verification"
@@ -1529,15 +1749,19 @@
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary.step.spec.ts"
       line: 595
+      text: "it('não usa IA para ação de botão de confirmação', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/route.spec.ts"
       line: 43
+      text: "it('emergência vem antes de tudo, sem IA', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/route.spec.ts"
       line: 52
+      text: "it('\"atendente\" digitado transfere direto, sem IA', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/free-text.spec.ts"
       line: 482
+      text: "it('nas etapas de CPF os dígitos não chegam à IA', async () => {"
       note: "parte do CPF, ver notes"
   evidence:
     status: "pending_verification"
@@ -1564,9 +1788,11 @@
     - type: "unit"
       file: "src/modules/conversation/flow/free-text.spec.ts"
       line: 316
+      text: "it('texto malicioso não chama ferramenta de venda', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/free-text.spec.ts"
       line: 327
+      text: "it('texto malicioso que retorna intent order ainda exige confirmação explícita', async () => {"
   evidence:
     status: "pending_verification"
     verified_at: null
@@ -1591,12 +1817,15 @@
     - type: "unit"
       file: "src/modules/conversation/flow/free-text.spec.ts"
       line: 413
+      text: "it('confiança baixa repete a pergunta', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/free-text.spec.ts"
       line: 420
+      text: "it('3º \"não entendi\" seguido oferece o atendente antes da pergunta', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/flow.spec.ts"
       line: 960
+      text: "it('mensagem entendida zera o contador de \"não entendi\"', async () => {"
   evidence:
     status: "pending_verification"
     verified_at: null
@@ -1618,9 +1847,11 @@
     - type: "unit"
       file: "src/modules/assistant/ai-usage.repository.spec.ts"
       line: 30
+      text: "it('conta com TTL de 1 hora e a 31ª chamada devolve false', async () => {"
     - type: "unit"
       file: "src/modules/assistant/ai-usage.repository.spec.ts"
       line: 49
+      text: "it('Redis fora bloqueia a chamada de IA e registra aviso sem telefone', async () => {"
   evidence:
     status: "pending_verification"
     verified_at: null
@@ -1642,9 +1873,11 @@
     - type: "unit"
       file: "src/modules/conversation/flow/route.spec.ts"
       line: 70
+      text: "it('pedido de atendente só pela IA vira oferta, nunca transferência', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/flow.spec.ts"
       line: 807
+      text: "it('pedir atendente só pela IA na primeira mensagem oferece o botão, sem transferir', async () => {"
   evidence:
     status: "pending_verification"
     verified_at: null
@@ -1669,9 +1902,11 @@
     - type: "unit"
       file: "src/modules/conversation/flow/free-text.spec.ts"
       line: 215
+      text: "it('descarta produto e pagamento fora do catálogo', () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/customer.step.spec.ts"
       line: 284
+      text: "it('nome que não está no texto (inventado pela IA) não é aceito', async () => {"
   evidence:
     status: "pending_verification"
     verified_at: null
@@ -1693,15 +1928,19 @@
     - type: "unit"
       file: "src/modules/metrics/bot-events.repository.spec.ts"
       line: 67
+      text: "it('isola rejeição do insert sem registrar dados', async () => {"
     - type: "unit"
       file: "src/modules/metrics/bot-events.repository.spec.ts"
       line: 78
+      text: "it('isola exceção síncrona do insert', () => {"
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
       line: 92
+      text: "it('grava turnos e venda sem dados pessoais nas colunas', async () => {"
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
       line: 146
+      text: "it('insert rejeitado mantém exatamente as mensagens enviadas', async () => {"
   evidence:
     status: "pending_verification"
     verified_at: null
@@ -1726,18 +1965,23 @@
     - type: "unit"
       file: "src/modules/metrics/bot-events.repository.spec.ts"
       line: 46
+      text: "it('grava o modo efetivo da venda em cada evento', () => {"
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
       line: 163
+      text: "it('classifica eventos antigos como simulados e mantém o default true', async () => {"
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
       line: 516
+      text: "it('exclui tentativas simuladas do valor vendido por padrão', async () => {"
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
       line: 766
+      text: "it('inclui simulações somente quando o modo é pedido explicitamente', async () => {"
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
       line: 950
+      text: "it('consultas dos gráficos excluem simulados com nao e incluem com sim', async () => {"
   evidence:
     status: "pending_verification"
     verified_at: null
@@ -1762,15 +2006,19 @@
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
       line: 549
+      text: "it('calcula 7 vendas em 9 ciclos maduros', async () => {"
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
       line: 558
+      text: "it('calcula 7 vendas em 10 intenções totais', async () => {"
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
       line: 567
+      text: "it('não classifica ciclos cancelados ou incertos como abandonados', async () => {"
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
       line: 1394
+      text: "it('classifica 5 ciclos automáticos, 2 humanos, 2 abandonados e 1 pendente', async () => {"
   evidence:
     status: "pending_verification"
     verified_at: null
@@ -1798,15 +2046,19 @@
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
       line: 633
+      text: "it('mede espera da fila até a assunção do handoff', async () => {"
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
       line: 1364
+      text: "it('usa o snapshot mais recente como fila atual', async () => {"
     - type: "unit"
       file: "src/modules/handoff/handoff.service.spec.ts"
       line: 373
+      text: "it('calcula duração da fila ao assumir', async () => {"
     - type: "unit"
       file: "src/modules/handoff/handoff.service.spec.ts"
       line: 722
+      text: "it('conta só quem está na fila e informa a idade do mais antigo', async () => {"
   evidence:
     status: "pending_verification"
     verified_at: null
@@ -1828,6 +2080,7 @@
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
       line: 734
+      text: "it('não usa bot_events como fonte de vendas financeiras', async () => {"
   evidence:
     status: "pending_verification"
     verified_at: null
@@ -1855,18 +2108,23 @@
     - type: "e2e"
       file: "tests/conversation/whatsapp-webhook.e2e.spec.ts"
       line: 158
+      text: "it('assinatura inválida ou ausente → 401 e nada é enviado', async () => {"
     - type: "e2e"
       file: "tests/conversation/whatsapp-webhook.e2e.spec.ts"
       line: 167
+      text: "it('corpo que não é JSON não tem corpo cru para conferir → 401', async () => {"
     - type: "unit"
       file: "src/integrations/whatsapp/webhook/whatsapp-webhook.spec.ts"
       line: 12
+      text: "it('aceita a assinatura HMAC-SHA256 do corpo cru', () => {"
     - type: "unit"
       file: "src/integrations/whatsapp/webhook/whatsapp-webhook.spec.ts"
       line: 16
+      text: "it('recusa assinatura ausente, sem prefixo, de outro segredo ou de outro corpo', () => {"
     - type: "unit"
       file: "src/integrations/whatsapp/webhook/whatsapp-webhook.spec.ts"
       line: 74
+      text: "it('com WHATSAPP_ALLOWED_SENDERS descarta mensagens de outros números e loga mascarado', () => {"
   evidence:
     status: "pending_verification"
     verified_at: null
@@ -1891,15 +2149,19 @@
     - type: "e2e"
       file: "tests/conversation/chatwoot-webhook.e2e.spec.ts"
       line: 131
+      text: "it('sem assinatura → 401', async () => {"
     - type: "e2e"
       file: "tests/conversation/chatwoot-webhook.e2e.spec.ts"
       line: 139
+      text: "it('timestamp velho → 401', async () => {"
     - type: "e2e"
       file: "tests/conversation/chatwoot-webhook.e2e.spec.ts"
       line: 147
+      text: "it('assinado com corpo que não é evento → 400', async () => {"
     - type: "unit"
       file: "src/integrations/chatwoot/webhook/signature.spec.ts"
       line: 19
+      text: "it('aceita assinatura válida', () => {"
   evidence:
     status: "pending_verification"
     verified_at: null
@@ -1924,21 +2186,27 @@
     - type: "unit"
       file: "src/modules/conversation/reminder.scheduler.spec.ts"
       line: 70
+      text: "it('envia e salva mantendo o TTL', async () => {"
     - type: "unit"
       file: "src/modules/conversation/reminder.scheduler.spec.ts"
       line: 146
+      text: "it('pedido expirado não envia', async () => {"
     - type: "unit"
       file: "src/modules/conversation/reminder.scheduler.spec.ts"
       line: 209
+      text: "it('não envia lembrete quando existe handoff aberto', async () => {"
     - type: "unit"
       file: "src/modules/conversation/reminder.scheduler.spec.ts"
       line: 361
+      text: "it('lembrete enviado aos 10 min não estende o TTL do pedido', async () => {"
     - type: "unit"
       file: "src/modules/conversation/conversation.repository.spec.ts"
       line: 544
+      text: "it('pedido some depois de 900 s e o próximo turno começa ciclo novo', async () => {"
     - type: "e2e"
       file: "tests/conversation/journeys.e2e.spec.ts"
       line: 274
+      text: "it('confirmar depois de o pedido expirar não cria venda', async () => {"
   evidence:
     status: "pending_verification"
     verified_at: null
