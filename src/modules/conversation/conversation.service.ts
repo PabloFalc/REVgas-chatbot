@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
-import { WhatsappError, type WhatsappErrorKind } from 'src/core/erros/whatsapp/whatsapp.errors';
 import type {
   InboundMessageEvent,
   StatusEvent,
@@ -12,16 +11,12 @@ import { DeskMirrorService, type ForwardResult } from 'src/modules/handoff/desk-
 import { type EmergencyResult, HandoffService } from 'src/modules/handoff/handoff.service';
 import { errorName } from 'src/utils/error-name';
 import { maskPhone } from 'src/utils/mask';
-import { sleep } from 'src/utils/sleep';
 import { BotEventsRepository } from '../metrics/bot-events.repository';
 import type { MetricEvent } from '../metrics/contracts/metrics.types';
-import type {
-  IncomingContent,
-  IncomingMessage,
-  Reply,
-  SaleNotice,
-} from './contracts/conversation.types';
+import type { IncomingContent, IncomingMessage, Reply } from './contracts/conversation.types';
 import { ConversationRepository, type LockOutcome } from './conversation.repository';
+import { type Delivery, ReplySender } from './delivery/reply-sender';
+import { type ConversationRoute, settleSaleNotice } from './delivery/sale-notice';
 import { WINDOW_CLOSED_CODE } from './desk-events.service';
 import { errorInfo } from './error-info';
 import { isAcknowledgement } from './flow/closing';
@@ -72,28 +67,6 @@ function isSensitiveTurn(inbound: DeskInbound, before: OrderState | null): boole
   return inbound.type === 'text' && DIGITS_ONLY.test(inbound.text.trim());
 }
 
-const RETRY_DELAY_MS = 1_000;
-const TRANSIENT_KINDS = new Set<WhatsappErrorKind>([
-  'unavailable',
-  'rate_limited',
-  'unknown_outcome',
-]);
-
-function isTransient(error: unknown): boolean {
-  return error instanceof WhatsappError && TRANSIENT_KINDS.has(error.kind);
-}
-
-function canRetryLater(error: unknown): boolean {
-  if (isTransient(error)) return true;
-  return (
-    error instanceof WhatsappError && error.kind === 'rejected' && error.code === WINDOW_CLOSED_CODE
-  );
-}
-
-function failureReason(error: unknown): WhatsappErrorKind | 'unexpected' {
-  return error instanceof WhatsappError ? error.kind : 'unexpected';
-}
-
 const FORWARD_NOT_DELIVERED: Record<Exclude<ForwardResult, 'delivered'>, string> = {
   failed: 'Mensagem do cliente não chegou ao atendente',
   no_active_conversation: 'Mensagem do cliente não repassada: sem conversa ativa no atendimento',
@@ -106,12 +79,9 @@ const EMERGENCY_NOT_NOTIFIED: Record<Exclude<EmergencyResult, 'delivered'>, stri
   desk_disabled: 'Emergência não avisada: atendimento desligado',
 };
 
-type Delivery = { cycleId?: string; saleId?: number };
-type SendFailure = { error: unknown; attempts: number };
-
 @Injectable()
 export class ConversationService {
-  private readonly answered = new WeakSet<object>();
+  private readonly sender: ReplySender;
 
   constructor(
     private readonly conversations: ConversationRepository,
@@ -123,6 +93,30 @@ export class ConversationService {
     private readonly events: BotEventsRepository,
   ) {
     this.logger.setContext(ConversationService.name);
+    this.sender = new ReplySender(messaging, conversations, events, logger);
+  }
+
+  private sendAll(
+    to: string,
+    replies: Reply[],
+    log: object,
+    delivery?: Delivery,
+  ): Promise<boolean> {
+    return this.sender.sendAll(to, replies, log, delivery);
+  }
+
+  private settleSaleNotice(phone: string, route: ConversationRoute, log: object): Promise<Reply[]> {
+    return settleSaleNotice(
+      {
+        conversations: this.conversations,
+        handoff: this.handoff,
+        logger: this.logger,
+        send: (to, replies, noticeLog) => this.sendAll(to, replies, noticeLog),
+      },
+      phone,
+      route,
+      log,
+    );
   }
 
   async handle(events: WebhookEvent[]): Promise<void> {
@@ -256,7 +250,7 @@ export class ConversationService {
       });
     } catch (error) {
       if (started) {
-        if (!this.answered.has(log)) {
+        if (!this.sender.hasAnswered(log)) {
           await this.sendAll(event.from, [text(msg.unavailable)], log).catch(() => undefined);
         }
         throw error;
@@ -441,110 +435,6 @@ export class ConversationService {
     } catch (error) {
       this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao espelhar a conversa');
     }
-  }
-
-  private async sendAll(
-    to: string,
-    replies: Reply[],
-    log: object,
-    delivery: Delivery = {},
-  ): Promise<boolean> {
-    for (const [index, reply] of replies.entries()) {
-      const failure = await this.sendWithRetry(to, reply, log);
-      if (failure === null) continue;
-      this.logger.error(
-        { ...log, reply: reply.type, attempts: failure.attempts, error: errorInfo(failure.error) },
-        'Falha ao responder no WhatsApp',
-      );
-      this.track({
-        name: 'reply_failed',
-        cycleId: delivery.cycleId,
-        reason: failureReason(failure.error),
-        amount: failure.attempts,
-      });
-      if (delivery.saleId !== undefined && canRetryLater(failure.error)) {
-        await this.keepSaleNotice(
-          to,
-          { saleId: delivery.saleId, replies: replies.slice(index) },
-          log,
-        );
-      }
-      return false;
-    }
-    return true;
-  }
-
-  private async sendWithRetry(to: string, reply: Reply, log: object): Promise<SendFailure | null> {
-    try {
-      await this.messaging.send(to, reply);
-      this.answered.add(log);
-      return null;
-    } catch (error) {
-      if (!isTransient(error)) return { error, attempts: 1 };
-      this.logger.warn(
-        { ...log, reply: reply.type, error: errorInfo(error) },
-        'Falha transitória ao responder no WhatsApp; tentando de novo',
-      );
-    }
-    await sleep(RETRY_DELAY_MS);
-    try {
-      await this.messaging.send(to, reply);
-      this.answered.add(log);
-      return null;
-    } catch (error) {
-      return { error, attempts: 2 };
-    }
-  }
-
-  private async keepSaleNotice(phone: string, notice: SaleNotice, log: object): Promise<void> {
-    try {
-      await this.conversations.saveSaleNotice(phone, notice);
-      this.logger.info(
-        { ...log, saleId: notice.saleId },
-        'Aviso da venda guardado para a próxima mensagem',
-      );
-    } catch (error) {
-      this.logger.error(
-        { ...log, saleId: notice.saleId, error: errorInfo(error) },
-        'Falha ao guardar o aviso da venda',
-      );
-    }
-  }
-
-  private async settleSaleNotice(
-    phone: string,
-    route: 'bot' | 'queued' | 'agent',
-    log: object,
-  ): Promise<Reply[]> {
-    let notice: SaleNotice | null;
-    try {
-      notice = await this.conversations.loadSaleNotice(phone);
-    } catch (error) {
-      this.logger.warn(
-        { ...log, error: errorInfo(error) },
-        'Falha ao ler o aviso de venda pendente',
-      );
-      return [];
-    }
-    if (notice === null) return [];
-    if (route === 'agent') {
-      if (!(await this.handoff.notePendingSale(phone, notice.saleId))) return [];
-    } else if (!(await this.sendAll(phone, notice.replies, log))) {
-      return [];
-    }
-    try {
-      await this.conversations.clearSaleNotice(phone);
-      this.logger.info(
-        { ...log, saleId: notice.saleId, route },
-        'Aviso de venda pendente resolvido',
-      );
-    } catch (error) {
-      this.logger.warn(
-        { ...log, saleId: notice.saleId, error: errorInfo(error) },
-        'Falha ao apagar o aviso de venda pendente',
-      );
-    }
-    return route === 'agent' ? [] : notice.replies;
   }
 
   private async advance(
