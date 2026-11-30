@@ -1,101 +1,67 @@
+import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
-import { ChatwootError } from 'src/core/erros/chatwoot/chatwoot.errors';
-import { hideCpfs } from 'src/utils/cpf';
-import { maskPhone } from 'src/utils/mask';
-import { isOpenAt, nextOpening, type ServiceWindow } from 'src/utils/service-hours';
+import { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
+import { isOpenAt, nextOpening, type ServiceWindow } from 'src/utils/time/service-hours';
 import type {
-  DeskInbound,
   HandoffOutcome,
   HandoffRequest,
-  HandoffState,
   HandoffStatus,
   ServiceHoursInfo,
 } from './contracts/handoff.types';
-import {
-  EMERGENCY_NOTE,
-  EXPIRED_NOTE,
-  handoffNote,
-  saleNote,
-  WINDOW_CLOSED_NOTE,
-} from './contracts/handoff-note';
-import { DeskGateway } from './desk.gateway';
+import { DeskGateway } from './desk/desk.gateway';
+import { warnDesk } from './desk/desk-errors';
+import { DeskMirrorService } from './desk/desk-mirror.service';
+import { DeskNoticesService, type EmergencyResult } from './desk/desk-notices.service';
 import { HandoffRepository } from './handoff.repository';
+import { HANDOFF_CLOCK, type HandoffClock, SERVICE_HOURS } from './handoff.tokens';
+import { HandoffActiveStateService } from './lifecycle/handoff-active-state.service';
+import { HandoffClosing } from './lifecycle/handoff-closing';
+import { emitHandoffEvent } from './lifecycle/handoff-metrics';
+import { HandoffOpening } from './lifecycle/handoff-opening';
+import {
+  canLeave,
+  isExpired,
+  toActive,
+  touchAgent,
+  withQueueReply,
+} from './lifecycle/handoff-state';
 
-export const HANDOFF_CLOCK = Symbol('HANDOFF_CLOCK');
-export const SERVICE_HOURS = Symbol('SERVICE_HOURS');
-
-export interface HandoffClock {
-  now(): Date;
-}
-
-export interface TurnRecord {
-  phone: string;
-  name?: string;
-  inbound: DeskInbound;
-  sensitive: boolean;
-  botMessages: string[];
-  newCycle: boolean;
-  ended: boolean;
-  saleId?: number;
-}
-
-const HOUR_MS = 3_600_000;
-const ACTIVE_EXPIRY_MS = 24 * HOUR_MS;
-const QUEUED_EXPIRY_MS = 72 * HOUR_MS;
-const HIDDEN_CPF = '[CPF ocultado]';
-
-const UNSUPPORTED_LABELS: Record<string, string> = {
-  audio: 'áudio',
-  image: 'imagem',
-  video: 'vídeo',
-  document: 'documento',
-  sticker: 'figurinha',
-  location: 'localização',
-};
-
-function deskText(inbound: DeskInbound, sensitive: boolean): string {
-  if (sensitive) return HIDDEN_CPF;
-  switch (inbound.type) {
-    case 'text':
-      return hideCpfs(inbound.text);
-    case 'choice':
-      return hideCpfs(inbound.title);
-    case 'unsupported': {
-      const label = inbound.originalType ? UNSUPPORTED_LABELS[inbound.originalType] : undefined;
-      return `[cliente enviou ${label ?? 'mensagem não suportada'}]`;
-    }
-  }
-}
-
-function errorKind(error: unknown): string {
-  if (error instanceof ChatwootError) return error.kind;
-  return error instanceof Error ? error.name : 'unknown';
-}
-
-function isExpired(state: HandoffState, now: Date): boolean {
-  if (state.status === 'active') {
-    const last = Date.parse(state.lastAgentAt ?? state.since);
-    return now.getTime() - last > ACTIVE_EXPIRY_MS;
-  }
-  return now.getTime() - Date.parse(state.since) > QUEUED_EXPIRY_MS;
-}
+export type { EmergencyResult };
 
 @Injectable()
 export class HandoffService {
   private readonly clock: HandoffClock;
   private readonly hours: ServiceWindow[];
+  private readonly opening: HandoffOpening;
+  private readonly closing: HandoffClosing;
 
   constructor(
     private readonly repo: HandoffRepository,
     private readonly desk: DeskGateway,
+    private readonly mirror: DeskMirrorService,
+    private readonly active: HandoffActiveStateService,
+    private readonly notices: DeskNoticesService,
     private readonly logger: PinoLogger,
     @Optional() @Inject(HANDOFF_CLOCK) clock?: HandoffClock,
     @Optional() @Inject(SERVICE_HOURS) hours?: ServiceWindow[],
+    private readonly events?: BotEventsRepository,
   ) {
     this.clock = clock ?? { now: () => new Date() };
     this.hours = hours ?? [];
     this.logger.setContext(HandoffService.name);
+    const collaborators = {
+      repo,
+      desk,
+      mirror,
+      active,
+      notices,
+      logger,
+      clock: this.clock,
+      events,
+    };
+    this.opening = new HandoffOpening(collaborators);
+    this.closing = new HandoffClosing(collaborators);
   }
 
   serviceHours(): ServiceHoursInfo {
@@ -117,204 +83,105 @@ export class HandoffService {
     if (!this.desk.enabled) return outcome('unavailable');
     const { phone } = request;
     try {
-      const state = await this.activeState(phone);
-      if (state && request.reason === 'emergency') {
-        await this.postEmergencyNote(phone, state.conversationId);
-      }
-      if (state?.status === 'queued') return outcome('alreadyQueued');
-      if (state?.status === 'active') return outcome('active');
-      const conversationId = await this.ensureThread(phone);
-      await this.desk.postNote(
-        conversationId,
-        hideCpfs(handoffNote(request.reason, request.summary)),
-      );
-      await this.desk.setStatus(conversationId, 'open');
-      await this.repo.saveState(phone, {
-        status: 'queued',
-        conversationId,
-        reason: request.reason,
-        since: this.clock.now().toISOString(),
-      });
-      return outcome('queued');
+      return await this.mirror.retryIfGone(phone, () => this.opening.run(request, outcome));
     } catch (error) {
       this.warn(phone, error, 'Falha ao transferir para o atendente');
       return outcome('unavailable');
     }
   }
 
-  async routeFor(phone: string): Promise<'bot' | 'agent'> {
-    try {
-      const state = await this.activeState(phone);
-      return state?.status === 'active' ? 'agent' : 'bot';
-    } catch (error) {
-      this.warn(phone, error, 'Falha ao consultar o handoff');
-      return 'bot';
-    }
+  async routeFor(phone: string): Promise<'bot' | 'queued' | 'agent'> {
+    const state = await this.active.load(phone);
+    if (!state) return 'bot';
+    if (state.status === 'opening') return 'bot';
+    return state.status === 'active' ? 'agent' : 'queued';
   }
 
-  async forwardToAgent(phone: string, inbound: DeskInbound): Promise<void> {
-    if (!this.desk.enabled) return;
-    try {
-      const state = await this.activeState(phone);
-      if (!state) return;
-      await this.desk.postIncoming(state.conversationId, deskText(inbound, false));
-    } catch (error) {
-      this.warn(phone, error, 'Falha ao repassar mensagem ao atendente');
-    }
+  flagEmergency(phone: string): Promise<EmergencyResult> {
+    return this.notices.flagEmergency(phone);
   }
 
-  async flagEmergency(phone: string): Promise<void> {
-    if (!this.desk.enabled) return;
-    try {
-      const state = await this.activeState(phone);
-      if (!state) return;
-      await this.postEmergencyNote(phone, state.conversationId);
-    } catch (error) {
-      this.warn(phone, error, 'Falha ao avisar a emergência ao atendente');
-    }
+  noteWindowClosed(conversationId: number): Promise<void> {
+    return this.notices.noteWindowClosed(conversationId);
   }
 
-  async recordTurn(turn: TurnRecord): Promise<void> {
-    if (!this.desk.enabled) return;
-    const { phone } = turn;
-    try {
-      const state = await this.activeState(phone);
-      if (!state && turn.newCycle) await this.resolveStaleThread(phone);
-      const conversationId = state?.conversationId ?? (await this.ensureThread(phone, turn.name));
-      await this.desk.postIncoming(conversationId, deskText(turn.inbound, turn.sensitive));
-      for (const message of turn.botMessages) {
-        await this.desk.postOutgoing(conversationId, hideCpfs(message));
-      }
-      if (turn.saleId !== undefined && state?.status === 'queued') {
-        await this.desk.postNote(conversationId, saleNote(turn.saleId));
-        await this.desk.setStatus(conversationId, 'resolved');
-        await this.repo.clearState(phone);
-        await this.repo.clearThread(phone);
-      } else if (turn.ended && !state) {
-        await this.desk.setStatus(conversationId, 'resolved');
-        await this.repo.clearThread(phone);
-      }
-    } catch (error) {
-      this.warn(phone, error, 'Falha ao espelhar a conversa no Chatwoot');
-    }
+  noteWindowClosedFor(phone: string): Promise<void> {
+    return this.notices.noteWindowClosedFor(phone);
   }
 
-  async mirrorOutgoing(phone: string, texts: string[]): Promise<void> {
-    if (!this.desk.enabled) return;
-    try {
-      const thread = await this.repo.getThread(phone);
-      if (!thread) return;
-      for (const text of texts) {
-        await this.desk.postOutgoing(thread.conversationId, hideCpfs(text));
-      }
-    } catch (error) {
-      this.warn(phone, error, 'Falha ao espelhar o lembrete no Chatwoot');
-    }
+  notePendingSale(phone: string, saleId: number): Promise<boolean> {
+    return this.notices.notePendingSale(phone, saleId);
   }
 
   async markAgentMessage(
     phone: string,
     conversationId: number,
-  ): Promise<{ becameActive: boolean }> {
-    if (!this.desk.enabled) return { becameActive: false };
+  ): Promise<{ accepted: boolean; becameActive: boolean }> {
+    const ignored = { accepted: false, becameActive: false };
+    if (!this.desk.enabled) return ignored;
     const previous = await this.repo.getState(phone);
-    const now = this.clock.now().toISOString();
-    await this.repo.saveState(phone, {
-      status: 'active',
-      conversationId,
-      reason: previous?.reason ?? 'agent',
-      since: previous?.status === 'active' ? previous.since : now,
-      lastAgentAt: now,
-    });
+    if (previous?.conversationId !== conversationId) return ignored;
+    const now = this.clock.now();
+    if (previous.status === 'active') {
+      await this.repo.saveState(phone, touchAgent(previous, now));
+      await this.repo.saveThread(phone, { conversationId });
+      return { accepted: true, becameActive: false };
+    }
+    const requestedAt = previous.requestedAt ?? previous.since;
+    const handoffId = previous.handoffId ?? randomUUID();
+    await this.repo.saveState(phone, toActive(previous, now, handoffId));
     await this.repo.saveThread(phone, { conversationId });
-    return { becameActive: previous?.status !== 'active' };
+    emitHandoffEvent({
+      events: this.events,
+      name: 'handoff_assumed',
+      state: previous,
+      handoffId,
+      durationMs: now.getTime() - Date.parse(requestedAt),
+    });
+    return { accepted: true, becameActive: true };
   }
 
-  async endFromDesk(phone: string, conversationId: number): Promise<void> {
-    const state = await this.repo.getState(phone);
-    if (state?.conversationId === conversationId) await this.repo.clearState(phone);
-    const thread = await this.repo.getThread(phone);
-    if (thread?.conversationId === conversationId) await this.repo.clearThread(phone);
+  async registerQueueReply(phone: string): Promise<number> {
+    const state = await this.active.load(phone);
+    if (state?.status !== 'queued') return 1;
+    const next = withQueueReply(state);
+    await this.repo.saveState(phone, next);
+    return next.queueReplies ?? 1;
   }
 
-  async noteWindowClosed(conversationId: number): Promise<void> {
-    if (!this.desk.enabled) return;
-    try {
-      await this.desk.postNote(conversationId, WINDOW_CLOSED_NOTE);
-    } catch (error) {
-      this.logger.warn(
-        { component: 'handoff', error: errorKind(error) },
-        'Falha ao avisar a janela de 24 h',
-      );
-    }
+  async canLeaveQueue(phone: string): Promise<boolean> {
+    const state = await this.active.load(phone);
+    return state?.status === 'queued' && canLeave(state);
   }
 
-  async noteWindowClosedFor(phone: string): Promise<void> {
-    if (!this.desk.enabled) return;
-    try {
-      const state = await this.repo.getState(phone);
-      if (!state) return;
-      await this.desk.postNote(state.conversationId, WINDOW_CLOSED_NOTE);
-    } catch (error) {
-      this.warn(phone, error, 'Falha ao avisar a janela de 24 h');
-    }
+  leaveQueue(phone: string): Promise<'left' | 'kept' | 'not_queued'> {
+    return this.closing.leaveQueue(phone);
+  }
+
+  endFromDesk(phone: string, conversationId: number): Promise<boolean> {
+    return this.closing.endFromDesk(phone, conversationId);
+  }
+
+  async queueStats(): Promise<{ size: number; oldestAgeMs: number | null }> {
+    const now = this.clock.now();
+    const queued = (await this.repo.listStates()).filter(
+      state => state.status === 'queued' && !isExpired(state, now),
+    );
+    const ages = queued.map(state =>
+      Math.max(0, now.getTime() - Date.parse(state.requestedAt ?? state.since)),
+    );
+    return { size: queued.length, oldestAgeMs: ages.length ? Math.max(...ages) : null };
   }
 
   claimDeskMessage(messageId: number): Promise<boolean> {
     return this.repo.claimDeskMessage(messageId);
   }
 
-  private async activeState(phone: string): Promise<HandoffState | null> {
-    const state = await this.repo.getState(phone);
-    if (!state) return null;
-    if (!isExpired(state, this.clock.now())) return state;
-    if (this.desk.enabled) {
-      try {
-        await this.desk.postNote(state.conversationId, EXPIRED_NOTE);
-        await this.desk.setStatus(state.conversationId, 'resolved');
-      } catch (error) {
-        this.warn(phone, error, 'Falha ao resolver handoff expirado');
-      }
-    }
-    await this.repo.clearState(phone);
-    await this.repo.clearThread(phone);
-    return null;
-  }
-
-  private async postEmergencyNote(phone: string, conversationId: number): Promise<void> {
-    try {
-      await this.desk.postNote(conversationId, EMERGENCY_NOTE);
-    } catch (error) {
-      this.warn(phone, error, 'Falha ao avisar a emergência ao atendente');
-    }
-  }
-
-  private async resolveStaleThread(phone: string): Promise<void> {
-    const thread = await this.repo.getThread(phone);
-    if (!thread) return;
-    try {
-      await this.desk.setStatus(thread.conversationId, 'resolved');
-    } catch (error) {
-      this.warn(phone, error, 'Falha ao resolver a conversa antiga');
-    }
-    await this.repo.clearThread(phone);
-  }
-
-  private async ensureThread(phone: string, name?: string): Promise<number> {
-    const thread = await this.repo.getThread(phone);
-    if (thread) return thread.conversationId;
-    const cached = await this.repo.getContact(phone);
-    const contact = await this.desk.ensureContact(phone, name, cached);
-    if (contact !== cached) await this.repo.saveContact(phone, contact);
-    const conversationId = await this.desk.openConversation(contact);
-    await this.repo.saveThread(phone, { conversationId });
-    return conversationId;
+  releaseDeskMessage(messageId: number): Promise<void> {
+    return this.repo.releaseDeskMessage(messageId);
   }
 
   private warn(phone: string, error: unknown, message: string): void {
-    this.logger.warn(
-      { component: 'handoff', from: maskPhone(phone), error: errorKind(error) },
-      message,
-    );
+    warnDesk(this.logger, phone, error, message);
   }
 }

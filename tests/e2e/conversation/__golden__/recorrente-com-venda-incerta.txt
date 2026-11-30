@@ -1,0 +1,57 @@
+{
+  "jornada": "recorrente-com-venda-incerta",
+  "passos": [
+    {
+      "entrada": "texto: oi",
+      "respostas": [
+        {
+          "tipo": "text",
+          "texto": "Olá, Joao! Que bom te ver por aqui. Vamos fazer seu pedido?",
+          "opcoes": []
+        },
+        {
+          "tipo": "buttons",
+          "texto": "Quer repetir seu último pedido?\n1× GLP 13KG · Pix · Total R$ 125,00\nRua das Flores, 120 – Centro",
+          "opcoes": [
+            "repeat:yes | Repetir",
+            "repeat:new | Novo pedido"
+          ]
+        }
+      ]
+    },
+    {
+      "entrada": "escolha: repeat:yes",
+      "respostas": [
+        {
+          "tipo": "buttons",
+          "texto": "Confira seu pedido:\n1× GLP 13KG\nRua das Flores, 120 – Centro\nPix\nTotal: R$ 125,00\nO pagamento é feito na entrega.",
+          "opcoes": [
+            "summary:confirm:1:<ciclo> | Confirmar",
+            "summary:fix | Corrigir",
+            "summary:cancel | Cancelar pedido"
+          ]
+        }
+      ]
+    },
+    {
+      "entrada": "escolha: summary:confirm:1:<ciclo>",
+      "respostas": [
+        {
+          "tipo": "text",
+          "texto": "Não consegui confirmar se seu pedido foi registrado. Para não duplicar, não vou enviar de novo. Chamei um atendente para conferir com a revenda.",
+          "opcoes": []
+        }
+      ]
+    },
+    {
+      "entrada": "texto: e o meu pedido?",
+      "respostas": [
+        {
+          "tipo": "text",
+          "texto": "Você está na fila de atendimento. Assim que um atendente estiver disponível, ele falará com você.",
+          "opcoes": []
+        }
+      ]
+    }
+  ]
+}

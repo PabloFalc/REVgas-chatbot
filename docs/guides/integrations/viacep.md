@@ -20,7 +20,7 @@ const address = await viacep.lookup('64000-000');
 | `live` | `GET {VIACEP_API_URL}/{cep}/json/` com `fetch` e `AbortSignal.timeout` |
 | `fake` | `FakeViacepClient` em memória, sem rede |
 
-Vazio: `fake` com `NODE_ENV=test`, `live` nos demais casos.
+Vazio: `live`. A suíte de testes fixa `fake`.
 
 ## Variáveis
 
@@ -36,8 +36,9 @@ Detalhes em `docs/guides/conventions/environment.md`.
 
 - `null`: CEP com tamanho diferente de 8 dígitos (nem chama a rede), CEP inexistente
   (`{ "erro": true }`) e status 400/404 do ViaCEP.
-- `ViacepError` (`src/core/erros/viacep/viacep.errors.ts`): timeout, falha de rede, status 5xx ou
-  outro status inesperado, e resposta fora do formato. Não há retry.
+- `ViacepError` (`src/core/errors/viacep/viacep.errors.ts`): timeout, falha de rede, status 5xx ou
+  outro status inesperado, e resposta fora do formato. Não há retry. No fluxo, CEP sozinho com
+  `ViacepError` pede o endereço por extenso; endereço por texto segue sem completar pelo CEP.
 
 ## Fake
 

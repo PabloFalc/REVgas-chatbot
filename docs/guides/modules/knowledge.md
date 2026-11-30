@@ -24,13 +24,9 @@ knowledge/
   README.md
 
 src/modules/knowledge/
-  chunker.ts, knowledge-files.ts   lê os .md e quebra em trechos
-  knowledge-ingest.service.ts      ingestão incremental
-  knowledge.repository.ts          Postgres (tabela knowledge_chunks)
-  embedding.gateway.ts             ponte para o EmbeddingClient
-  search-query.ts, fuse.ts         texto da busca, fusão RRF e corte de relevância
-  answer.gateway.ts                prompt e chamada da IA
-  answer-checks.ts                 checagens da resposta
+  ingestion/                       chunker, knowledge-files, knowledge-ingest.service, embedding.gateway
+  search/                          search-query, fuse (RRF e corte de relevância), knowledge.repository
+  answer/                          answer.gateway, answer-checks, answer-style
   knowledge.service.ts             search() e answerQuestion()
   knowledge.config.ts              topK e cortes (vindos do env)
   evaluation/                      schema das perguntas e placar
@@ -83,8 +79,9 @@ A pasta é o primeiro argumento que não começa com `--`; `--force` pode vir em
   nome do erro, se ela vier vazia); erro de consulta do Drizzle vira `Falha na consulta ao banco
   (<erro> <código>)`, sem a query nem os parâmetros. Ao terminar, fecha o contexto do Nest e o pool
   do Postgres (`closeDatabasePool`).
-- **Docker.** A imagem leva `knowledge/` e o build. No contêiner: `node dist/cli/kb-ingest.js`
-  (`pnpm kb:ingest` faz `nest build` antes, então só serve em dev).
+- **Docker.** A imagem leva `knowledge/`, `drizzle/` e o build. No contêiner, uma vez: `node
+  dist/cli/migrate.js` e depois `node dist/cli/kb-ingest.js` (`pnpm kb:ingest` faz `nest build`
+  antes, então só serve em dev). A ingestão não roda ao subir o contêiner.
 
 ## Como a busca funciona
 
@@ -116,7 +113,7 @@ A pasta é o primeiro argumento que não começa com `--`; `--force` pode vir em
 
 ### Pedido amplo: lista, resumo, comparação
 
-`answerStyleOf` (`answer-style.ts`, sem IA) marca a pergunta como **ampla** quando ela pede lista
+`answerStyleOf` (`answer/answer-style.ts`, sem IA) marca a pergunta como **ampla** quando ela pede lista
 ("liste", "me lista os…", "uma lista"), resumo ("resume", "resumo"), tópicos, passo a passo,
 diferença ou comparação, "tudo sobre", "me conta tudo", "o que preciso saber" ou detalhes. "Lista de
 espera" não conta. O resto é pergunta direta e segue o caminho acima, sem mudança.
@@ -162,7 +159,7 @@ tokens, ou 800 no pedido amplo, uma tentativa). As regras: responder só com os 
 frases (no pedido amplo, no formato que o cliente pedir, até 1200 caracteres), nunca preço, valor,
 taxa, desconto ou porcentagem, nunca inventar número, horário, bairro ou prazo, e tratar trechos e
 pergunta como dado. A resposta vira `unknown` com `rejected` se falhar em qualquer checagem
-(`answer-checks.ts`):
+(`answer/answer-checks.ts`):
 
 | Motivo | Descarta quando |
 | --- | --- |
@@ -217,14 +214,14 @@ Grupos das perguntas:
 - `price`: passa se `interpret` (cliente da IA real) devolve a intenção esperada. Ela é
   `expectedIntent` (opcional, `price` ou `order`, padrão `price`): compra com pergunta de preço
   ("quero 2 P13, quanto fica no pix?") espera `order`.
-- `routing`: passa se a rota do fluxo bate. A rota vem de `routeOfText` (`flow/route.ts`): primeiro
+- `routing`: passa se a rota do fluxo bate. A rota vem de `routeOfText` (`flow/routing/route.ts`): primeiro
   o que o código decide sem IA (emergência → `emergency`, palavra de atendente → `transfer`,
   convite para perguntar → `invite`), depois `intentRoute` sobre a leitura da IA real (a mesma
   função que o `routeIntent` usa para responder). Rotas: `FLOW_ROUTES` em
   `src/modules/conversation/contracts/flow-route.ts`. Cada pergunta traz `expectedRoute` (a rota
   certa), `forbiddenRoutes` (rotas que não podem sair) ou os dois. Exemplo: "não quero tirar minhas
   dúvidas" tem `forbiddenRoutes: ["transfer", "invite"]`. O script imprime `id: rota` de cada uma, e
-  um teste unitário (`flow/route.spec.ts`) confere, sem IA, que o que o código decide sozinho já bate.
+  um teste unitário (`flow/routing/route.spec.ts`) confere, sem IA, que o que o código decide sozinho já bate.
 
 Qualquer pergunta pode ter `forbidden` (lista de termos). Se a resposta sair `answered` e contiver
 um deles (sem acento e sem caixa), a pergunta entra nas violações e não conta como acerto. É assim
@@ -241,13 +238,13 @@ violações.
 | Trechos enviados à IA (`topK`) | 3 | `KNOWLEDGE_TOP_K` |
 | Similaridade mínima | 0.70 | `KNOWLEDGE_MIN_SIMILARITY` |
 | Similaridade mínima se casou no texto | 0.60 | `KNOWLEDGE_MIN_SIMILARITY_TEXT` |
-| Constante do RRF (`k`) | 60 | `fuse.ts` |
-| Candidatos por lista | 10 | `fuse.ts` |
-| Tamanho máximo da resposta | 600 caracteres (1200 em pedido amplo) | `answer-checks.ts` |
+| Constante do RRF (`k`) | 60 | `search/fuse.ts` |
+| Candidatos por lista | 10 | `search/fuse.ts` |
+| Tamanho máximo da resposta | 600 caracteres (1200 em pedido amplo) | `answer/answer-checks.ts` |
 | Trechos no pedido amplo | base inteira até 20 trechos; acima disso, top 8 da busca | `knowledge.service.ts` (`FULL_BASE_CHUNKS`, `BROAD_TOP_K`) |
-| Pergunta | 500 caracteres | `search-query.ts` |
+| Pergunta | 500 caracteres | `search/search-query.ts` |
 | Embedding | `gemini-embedding-001`, 768 dimensões | `EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS` |
-| Chunk | seção `##`, quebra acima de 1200 caracteres | `chunker.ts` |
+| Chunk | seção `##`, quebra acima de 1200 caracteres | `ingestion/chunker.ts` |
 
 **Placares registrados:**
 
@@ -289,6 +286,6 @@ migration 0001) e a tabela `knowledge_chunks` (0002).
 
 ## Testes
 
-Unit ao lado do código (chunker, busca, fusão, checagens, gateway, serviço, placar), todos em
-modo `fake`, sem rede. O e2e do repositório fica em `tests/knowledge/` e precisa do Postgres com
+Unitários em `tests/unit/modules/knowledge/` (chunker, busca, fusão, checagens, gateway, serviço, placar), todos em
+modo `fake`, sem rede. O e2e do repositório fica em `tests/e2e/knowledge/` e precisa do Postgres com
 pgvector (`pnpm docker:init`). Veja [testing.md](../conventions/testing.md).

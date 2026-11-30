@@ -14,9 +14,11 @@ import type {
   PriceCustomer,
   Product,
   Quote,
+  QuoteOptions,
 } from 'src/modules/catalog/contracts/catalog.types';
 import type {
   Customer,
+  CustomerCandidate,
   CustomerHistory,
   LastOrder,
   NewCustomer,
@@ -27,15 +29,23 @@ import type {
   ServiceHoursInfo,
 } from 'src/modules/handoff/contracts/handoff.types';
 import type { KnowledgeAnswer } from 'src/modules/knowledge/contracts/knowledge.types';
-import type { SaleOrder } from 'src/modules/order/contracts/order.types';
+import type { MetricEvent } from 'src/modules/metrics/contracts/metrics.types';
+import type {
+  CustomerSegment,
+  OrderStatus,
+  SaleAttemptStatus,
+  SaleOrder,
+} from 'src/modules/order/contracts/order.types';
 import type { IncomingContent, Reply } from '../contracts/conversation.types';
 
 export const MAX_CPF_ATTEMPTS = 3;
+export const MAX_QUANTITY = 10;
 
 export type Step =
   | 'askName'
   | 'askCpf'
   | 'askCpfPrefix'
+  | 'confirmCpf'
   | 'offerRepeat'
   | 'chooseAddress'
   | 'askNewAddress'
@@ -54,7 +64,7 @@ export type Step =
   | 'creatingSale'
   | 'saleFailed';
 
-export const CPF_STEPS: readonly Step[] = ['askCpf', 'askCpfPrefix'];
+export const CPF_STEPS: readonly Step[] = ['askCpf', 'askCpfPrefix', 'confirmCpf'];
 
 export interface RepeatOffer {
   product: Product;
@@ -65,8 +75,15 @@ export interface RepeatOffer {
 }
 
 export interface OrderState {
+  cycleId?: string;
   step: Step;
-  customer: { id?: number; name?: string; cpf?: string; tagId?: number | null };
+  pendingOrderStatus?: { resumeStep: Step | null; customer: OrderState['customer'] };
+  customer: {
+    id?: number;
+    name?: string;
+    cpf?: string;
+    tagId?: number | null;
+  };
   addresses?: Address[];
   boughtProductIds?: number[];
   lastOrder?: LastOrder;
@@ -78,14 +95,21 @@ export interface OrderState {
   productCandidates?: Product[];
   pendingAddressText?: string;
   product?: Product;
+  purchaseStarted?: true;
   quantity?: number;
+  requestedQuantity?: number;
   paymentOptions?: PaymentOption[];
   payment?: PaymentOption;
   quote?: Quote;
   changeFor?: number | null;
+  revision?: number;
   saleAttemptAt?: string;
   lastInboundAt?: string;
   remindedFor?: string;
+  questionModeSince?: string;
+  ambiguousText?: string;
+  registerAttempts?: number;
+  registerPending?: true;
 }
 
 export interface FlowInput {
@@ -109,11 +133,13 @@ export type HandleFn = (
 ) => Promise<StepResult>;
 
 export interface FlowTools {
+  track(event: MetricEvent): void;
   phone: string;
-  findCustomer(phone: string): Promise<Customer | null>;
+  cycleId?: string;
+  findCustomers(phone: string): Promise<CustomerCandidate[]>;
   createCustomer(input: NewCustomer): Promise<Customer>;
   customerHistory(customerId: number): Promise<CustomerHistory>;
-  isVerified(phone: string, customerId: number): Promise<boolean>;
+  verifiedCustomer(phone: string): Promise<number | null>;
   markVerified(phone: string, customerId: number): Promise<void>;
   registerCpfMismatch(phone: string): Promise<number>;
   isBlocked(phone: string): Promise<boolean>;
@@ -127,26 +153,35 @@ export interface FlowTools {
   answerQuestion(text: string): Promise<KnowledgeAnswer>;
   knowledgeTopics(): Promise<string[]>;
   listProducts(customer: PriceCustomer): Promise<Product[]>;
-  basePrices(): Promise<BasePrice[]>;
+  basePrices(customer?: PriceCustomer): Promise<BasePrice[]>;
   listPaymentOptions(): Promise<PaymentOption[]>;
   quote(
     customer: PriceCustomer,
     productId: number,
     paymentType: string,
     quantity: number,
+    options?: QuoteOptions,
   ): Promise<Quote | null>;
-  createSale(order: SaleOrder): Promise<number>;
+  latestOrderStatus(customerId: number, now: Date): Promise<OrderStatus | null>;
+  createSale(order: SaleOrder, attempt: { segment: CustomerSegment }): Promise<number>;
+  saleAttemptStatus(): Promise<SaleAttemptStatus | null>;
+  markAttemptStale(): Promise<void>;
   findRecentSale(order: SaleOrder, since: Date): Promise<number | null>;
   checkpoint(state: OrderState): Promise<void>;
   requestHandoff(request: HandoffRequest): Promise<HandoffOutcome>;
   serviceHours(): Promise<ServiceHoursInfo>;
   storePhone?: string;
+  demo: boolean;
+  mvpNotice: boolean;
   now(): Date;
 }
 
 export class ToolError extends Error {
-  constructor(cause: unknown) {
+  readonly state?: OrderState;
+
+  constructor(cause: unknown, options: { state?: OrderState } = {}) {
     super('Flow tool failed', { cause });
     this.name = 'ToolError';
+    this.state = options.state;
   }
 }

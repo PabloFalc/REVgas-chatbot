@@ -3,12 +3,18 @@ import type { Redis } from 'ioredis';
 import { PinoLogger } from 'nestjs-pino';
 import type { CacheGetParams, CacheSetParams, ICacheClient } from './cache-client.interface';
 import { REDIS } from './redis.client';
+import { scanKeyPages } from './redis-scan';
+import {
+  CLAIM_IF_SCORE_EQUALS,
+  DELETE_IF_EQUALS,
+  EXPIRE_IF_EQUALS,
+  INCREMENT_WITH_TTL,
+} from './redis-scripts';
 
-const DELETE_IF_EQUALS =
-  "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end";
-
-const CLAIM_IF_SCORE_EQUALS =
-  "if redis.call('zscore', KEYS[1], ARGV[1]) == ARGV[2] then return redis.call('zrem', KEYS[1], ARGV[1]) else return 0 end";
+export function errorInfo(error: unknown) {
+  if (error instanceof Error) return { name: error.name, message: error.message };
+  return { name: typeof error };
+}
 
 @Injectable()
 export class RedisService implements ICacheClient, OnApplicationShutdown {
@@ -21,28 +27,19 @@ export class RedisService implements ICacheClient, OnApplicationShutdown {
 
   async get<T>(params: CacheGetParams): Promise<T | null> {
     const { key, prefix } = params;
-    try {
-      const result = await this.redis.get(this._makePrefix(key, prefix));
-      if (!result) return null;
-      return JSON.parse(result) as T;
-    } catch (error) {
-      this.logger.error({ component: 'cache', err: error, prefix }, 'Cache get error');
-      return null;
-    }
+    const result = await this.redis.get(this._makePrefix(key, prefix));
+    if (!result) return null;
+    return JSON.parse(result) as T;
   }
 
   async set(params: CacheSetParams): Promise<void> {
     const { key, value, ttl, prefix } = params;
-    try {
-      const serialized = JSON.stringify(value);
-      const keyWithPrefix = this._makePrefix(key, prefix);
-      if (ttl) {
-        await this.redis.setex(keyWithPrefix, ttl, serialized);
-      } else {
-        await this.redis.set(keyWithPrefix, serialized);
-      }
-    } catch (error) {
-      this.logger.error({ component: 'cache', err: error, prefix }, 'Cache set error');
+    const serialized = JSON.stringify(value);
+    const keyWithPrefix = this._makePrefix(key, prefix);
+    if (ttl) {
+      await this.redis.setex(keyWithPrefix, ttl, serialized);
+    } else {
+      await this.redis.set(keyWithPrefix, serialized);
     }
   }
 
@@ -58,21 +55,12 @@ export class RedisService implements ICacheClient, OnApplicationShutdown {
 
   async exists(params: CacheGetParams): Promise<boolean> {
     const { key, prefix } = params;
-    try {
-      return (await this.redis.exists(this._makePrefix(key, prefix))) === 1;
-    } catch (error) {
-      this.logger.error({ component: 'cache', err: error, prefix }, 'Cache exists error');
-      return false;
-    }
+    return (await this.redis.exists(this._makePrefix(key, prefix))) === 1;
   }
 
   async delete(params: CacheGetParams): Promise<void> {
     const { key, prefix } = params;
-    try {
-      await this.redis.del(this._makePrefix(key, prefix));
-    } catch (error) {
-      this.logger.error({ component: 'cache', err: error, prefix }, 'Cache delete error');
-    }
+    await this.redis.del(this._makePrefix(key, prefix));
   }
 
   async deleteIfEquals(params: CacheGetParams & { value: unknown }): Promise<boolean> {
@@ -86,9 +74,24 @@ export class RedisService implements ICacheClient, OnApplicationShutdown {
       );
       return result === 1;
     } catch (error) {
-      this.logger.error({ component: 'cache', err: error, prefix }, 'Cache deleteIfEquals error');
+      this.logger.error(
+        { component: 'cache', error: errorInfo(error), prefix },
+        'Cache deleteIfEquals error',
+      );
       return false;
     }
+  }
+
+  async expireIfEquals(params: CacheGetParams & { value: unknown; ttl: number }): Promise<boolean> {
+    const { key, prefix, value, ttl } = params;
+    const result = await this.redis.eval(
+      EXPIRE_IF_EQUALS,
+      1,
+      this._makePrefix(key, prefix),
+      JSON.stringify(value),
+      ttl,
+    );
+    return result === 1;
   }
 
   async setKeepTtl(params: CacheGetParams & { value: unknown }): Promise<void> {
@@ -98,12 +101,12 @@ export class RedisService implements ICacheClient, OnApplicationShutdown {
 
   async increment(params: CacheGetParams & { ttl: number }): Promise<number> {
     const { key, prefix, ttl } = params;
-    const keyWithPrefix = this._makePrefix(key, prefix);
-    const count = await this.redis.incr(keyWithPrefix);
-    if (count === 1) {
-      await this.redis.expire(keyWithPrefix, ttl);
-    }
-    return count;
+    return (await this.redis.eval(
+      INCREMENT_WITH_TTL,
+      1,
+      this._makePrefix(key, prefix),
+      ttl,
+    )) as number;
   }
 
   async scheduleAdd(params: { set: string; member: string; at: number }): Promise<void> {
@@ -148,19 +151,18 @@ export class RedisService implements ICacheClient, OnApplicationShutdown {
 
   async clear(prefix: string): Promise<void> {
     try {
-      let cursor = '0';
-      do {
-        const [next, keys] = await this.redis.scan(cursor, 'MATCH', `${prefix}:*`, 'COUNT', 100);
-
-        if (keys.length > 0) {
-          await this.redis.unlink(...keys);
-        }
-
-        cursor = next;
-      } while (cursor !== '0');
+      for await (const keys of scanKeyPages(this.redis, prefix)) {
+        if (keys.length > 0) await this.redis.unlink(...keys);
+      }
     } catch (error) {
-      this.logger.error({ component: 'cache', err: error }, 'Cache clear error');
+      this.logger.error({ component: 'cache', error: errorInfo(error) }, 'Cache clear error');
     }
+  }
+
+  async scanKeys(prefix: string): Promise<string[]> {
+    const found: string[] = [];
+    for await (const keys of scanKeyPages(this.redis, prefix)) found.push(...keys);
+    return [...new Set(found)];
   }
 
   withPrefix(prefix: string): ICacheClient {

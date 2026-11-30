@@ -136,5 +136,5 @@ src/cli/chat/chat.session.ts  sessão: caixa de saída, menu atual e comandos
 src/cli/chat/chat.runtime.ts  sobe o app (createServer), REPL e encerramento
 ```
 
-As partes puras têm testes unitários ao lado (`*.spec.ts`); a sessão é testada com o
+As partes puras têm testes unitários em `tests/unit/cli/` (`*.spec.ts`); a sessão é testada com o
 `FakeWhatsappClient` de verdade.

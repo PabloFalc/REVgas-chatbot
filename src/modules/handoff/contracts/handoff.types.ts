@@ -1,6 +1,28 @@
-import type { Opening, ServiceWindow } from 'src/utils/service-hours';
+import type { Opening, ServiceWindow } from 'src/utils/time/service-hours';
 
-export type HandoffReason = 'customer_request' | 'sale_failed' | 'emergency';
+export type HandoffReason =
+  | 'customer_request'
+  | 'emergency'
+  | 'sale_failed'
+  | 'sale_rejected'
+  | 'sale_uncertain'
+  | 'sale_cancellation'
+  | 'quantity_limit'
+  | 'identity_failure';
+
+export type HandoffLabel =
+  | 'emergency'
+  | 'sale-failure'
+  | 'sale-cancellation'
+  | 'needs-review'
+  | 'customer-request';
+
+export type HandoffPriority = 'urgent' | 'high' | 'normal';
+
+export interface HandoffTicketMeta {
+  label: HandoffLabel;
+  priority: HandoffPriority;
+}
 
 export interface HandoffOrderSummary {
   stepLabel: string;
@@ -18,6 +40,7 @@ export interface HandoffRequest {
   phone: string;
   reason: HandoffReason;
   summary: HandoffOrderSummary | null;
+  cycleId?: string;
 }
 
 export type HandoffStatus = 'queued' | 'alreadyQueued' | 'active' | 'unavailable';
@@ -57,11 +80,19 @@ export type DeskEvent =
     };
 
 export interface HandoffState {
-  status: 'queued' | 'active';
+  status: 'opening' | 'queued' | 'active';
   conversationId: number;
   reason: HandoffReason | 'agent';
   since: string;
+  emergency?: boolean;
+  handoffId?: string;
+  cycleId?: string;
+  requestedAt?: string;
+  assumedAt?: string;
   lastAgentAt?: string;
+  resolvedAt?: string;
+  expiredAt?: string;
+  queueReplies?: number;
 }
 
 export interface DeskThread {

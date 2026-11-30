@@ -1,0 +1,194 @@
+{
+  "jornada": "06-correcao-de-quantidade",
+  "cliente": "cadastrado",
+  "entradas": [
+    "texto: oi",
+    "escolha: address:0",
+    "escolha: product:1",
+    "escolha: qty:1",
+    "escolha: pay:PIX",
+    "escolha: summary:fix",
+    "escolha: fix:quantity",
+    "escolha: qty:2",
+    "confirmar revisão 2 (current)"
+  ],
+  "turnos": [
+    {
+      "entrada": "texto: oi",
+      "passo": "- -> chooseAddress",
+      "revisao": null,
+      "respostas": [
+        {
+          "text": "Olá, Maria! Que bom te ver por aqui. Vamos fazer seu pedido?"
+        },
+        {
+          "body": "Para onde vai o gás?\n1. Rua das Flores, 120 – Centro, Teresina/PI\n2. Av. Frei Serafim, 900 – Centro, Teresina/PI",
+          "buttons": [
+            "address:0 | Endereço 1",
+            "address:1 | Endereço 2",
+            "address:new | Outro endereço"
+          ]
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "escolha: address:0",
+      "passo": "chooseAddress -> chooseProduct",
+      "revisao": null,
+      "respostas": [
+        {
+          "body": "Qual gás você quer?",
+          "buttonText": "Ver produtos",
+          "sections": [
+            {
+              "title": null,
+              "rows": [
+                "product:2 | Botijão P45 | ",
+                "product:1 | Botijão P13 | ",
+                "product:3 | Água mineral 20L | "
+              ]
+            }
+          ]
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "escolha: product:1",
+      "passo": "chooseProduct -> chooseQuantity",
+      "revisao": null,
+      "respostas": [
+        {
+          "body": "Quantos Botijão P13 você quer?",
+          "buttons": [
+            "qty:1 | 1",
+            "qty:2 | 2",
+            "qty:other | Outra"
+          ]
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "escolha: qty:1",
+      "passo": "chooseQuantity -> choosePayment",
+      "revisao": null,
+      "respostas": [
+        {
+          "body": "O pagamento é feito na entrega. Como você prefere pagar?",
+          "buttons": [
+            "pay:PIX | Pix",
+            "pay:MONEY | Dinheiro",
+            "pay:CARTAO_DE_CREDITO | Cartão de crédito"
+          ]
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "escolha: pay:PIX",
+      "passo": "choosePayment -> summary",
+      "revisao": 1,
+      "respostas": [
+        {
+          "body": "Confira seu pedido:\n1× Botijão P13\nRua das Flores, 120 – Centro\nPix\nTotal: R$ 110,00\nO pagamento é feito na entrega.",
+          "buttons": [
+            "summary:confirm:1:00000001 | Confirmar",
+            "summary:fix | Corrigir",
+            "summary:cancel | Cancelar pedido"
+          ]
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "escolha: summary:fix",
+      "passo": "summary -> chooseCorrection",
+      "revisao": 1,
+      "respostas": [
+        {
+          "body": "O que você quer corrigir?",
+          "buttons": [
+            "fix:product | Produto",
+            "fix:address | Endereço",
+            "fix:payment | Pagamento"
+          ]
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "escolha: fix:quantity",
+      "passo": "chooseCorrection -> chooseQuantity",
+      "revisao": 2,
+      "respostas": [
+        {
+          "body": "Quantos Botijão P13 você quer?",
+          "buttons": [
+            "qty:1 | 1",
+            "qty:2 | 2",
+            "qty:other | Outra"
+          ]
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "escolha: qty:2",
+      "passo": "chooseQuantity -> summary",
+      "revisao": 2,
+      "respostas": [
+        {
+          "body": "Confira seu pedido:\n2× Botijão P13\nRua das Flores, 120 – Centro\nPix\nTotal: R$ 220,00\nO pagamento é feito na entrega.",
+          "buttons": [
+            "summary:confirm:2:00000001 | Confirmar",
+            "summary:fix | Corrigir",
+            "summary:cancel | Cancelar pedido"
+          ]
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "escolha: summary:confirm:2:00000001",
+      "passo": "summary -> -",
+      "revisao": null,
+      "respostas": [
+        {
+          "text": "Pedido nº 4500 registrado na revenda. Total: R$ 220,00.\nO pagamento é feito na entrega. Se precisar de algo, é só chamar."
+        }
+      ],
+      "vendas": [
+        "registered x2"
+      ],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    }
+  ]
+}

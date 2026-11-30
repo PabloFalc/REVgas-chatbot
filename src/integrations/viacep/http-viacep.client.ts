@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { ViacepError } from '../../core/erros/viacep/viacep.errors';
+import { ViacepError } from '../../core/errors/viacep/viacep.errors';
+import { sendWithTimeout } from '../shared/http-outcome';
 import type { ViacepAddress, ViacepClient } from './viacep.client';
 
 const responseSchema = z.union([
@@ -32,36 +33,32 @@ export class HttpViacepClient implements ViacepClient {
       return null;
     }
 
-    let response: Response;
-    try {
-      response = await this.fetchFn(`${this.options.baseUrl}/${digits}/json/`, {
-        headers: { accept: 'application/json' },
-        signal: AbortSignal.timeout(this.options.timeoutMs),
-      });
-    } catch {
+    const outcome = await sendWithTimeout(
+      this.fetchFn,
+      `${this.options.baseUrl}/${digits}/json/`,
+      { headers: { accept: 'application/json' } },
+      this.options.timeoutMs,
+    );
+    if (outcome.kind === 'failure') {
       throw new ViacepError('Falha ao consultar o ViaCEP (rede ou timeout)');
     }
 
-    if (response.status >= 500) {
-      throw new ViacepError(`ViaCEP respondeu ${response.status}`, response.status);
+    if (outcome.status >= 500) {
+      throw new ViacepError(`ViaCEP respondeu ${outcome.status}`, outcome.status);
     }
-    if (response.status === 400 || response.status === 404) {
+    if (outcome.status === 400 || outcome.status === 404) {
       return null;
     }
-    if (!response.ok) {
-      throw new ViacepError(`ViaCEP respondeu ${response.status}`, response.status);
+    if (!outcome.ok) {
+      throw new ViacepError(`ViaCEP respondeu ${outcome.status}`, outcome.status);
+    }
+    if (typeof outcome.body === 'string') {
+      throw new ViacepError('Resposta do ViaCEP não é JSON', outcome.status);
     }
 
-    let payload: unknown;
-    try {
-      payload = await response.json();
-    } catch {
-      throw new ViacepError('Resposta do ViaCEP não é JSON', response.status);
-    }
-
-    const parsed = responseSchema.safeParse(payload);
+    const parsed = responseSchema.safeParse(outcome.body);
     if (!parsed.success) {
-      throw new ViacepError('Resposta do ViaCEP fora do formato esperado', response.status);
+      throw new ViacepError('Resposta do ViaCEP fora do formato esperado', outcome.status);
     }
     const data = parsed.data;
     if ('erro' in data) {

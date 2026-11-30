@@ -1,6 +1,8 @@
 export interface InterpretContext {
   products: string[];
   payments: { type: string; label: string }[];
+  step?: string;
+  order?: { product?: string; quantity?: number; payment?: string };
 }
 
 export type InterpretationTopic =
@@ -12,7 +14,15 @@ export type InterpretationTopic =
   | 'delivery_fee';
 
 export interface Interpretation {
-  intent: 'order' | 'question' | 'price' | 'handoff' | 'off_topic' | 'offense' | 'other';
+  intent:
+    | 'order_status'
+    | 'order'
+    | 'question'
+    | 'price'
+    | 'handoff'
+    | 'off_topic'
+    | 'offense'
+    | 'other';
   topic?: InterpretationTopic;
   unknownProduct?: string;
   products?: string[];

@@ -1,5 +1,12 @@
-import { ChatwootError } from '../../core/erros/chatwoot/chatwoot.errors';
-import type { ChatwootClient, ChatwootContact, ConversationStatus } from './chatwoot.client';
+import { ChatwootError } from '../../core/errors/chatwoot/chatwoot.errors';
+import { FailureQueue } from '../testing/failure-queue';
+import type {
+  ChatwootClient,
+  ChatwootContact,
+  ConversationPriority,
+  ConversationStatus,
+} from './chatwoot.client';
+import { type ChatwootFailureKind, failureFor } from './chatwoot-failure';
 
 export interface FakeChatwootMessage {
   id: number;
@@ -12,6 +19,8 @@ export interface FakeChatwootConversation {
   id: number;
   contactId: number;
   status: ConversationStatus;
+  labels: string[];
+  priority: ConversationPriority | null;
   messages: FakeChatwootMessage[];
 }
 
@@ -19,26 +28,30 @@ export class FakeChatwootClient implements ChatwootClient {
   readonly contacts: ChatwootContact[] = [];
   readonly conversations = new Map<number, FakeChatwootConversation>();
   private nextId = 1;
-  private failing = false;
+  private readonly failures = new FailureQueue<ChatwootFailureKind>();
   private readonly inboxId: number;
 
   constructor(options: { inboxId?: number } = {}) {
     this.inboxId = options.inboxId ?? 1;
   }
 
-  failNext(): void {
-    this.failing = true;
+  failNext(kind: ChatwootFailureKind = 'server_error', times = 1): void {
+    this.failures.failNext(kind, times);
+  }
+
+  clearFailures(): void {
+    this.failures.clearFailures();
   }
 
   clear(): void {
     this.contacts.length = 0;
     this.conversations.clear();
     this.nextId = 1;
-    this.failing = false;
+    this.failures.clearFailures();
   }
 
   async findContact(identifier: string): Promise<ChatwootContact | null> {
-    this.maybeFail();
+    this.maybeFail(true);
     return this.contacts.find(contact => contact.identifier === identifier) ?? null;
   }
 
@@ -79,6 +92,8 @@ export class FakeChatwootClient implements ChatwootClient {
       id,
       contactId: input.contactId,
       status: input.status,
+      labels: [],
+      priority: null,
       messages: [],
     });
     return { id };
@@ -105,6 +120,16 @@ export class FakeChatwootClient implements ChatwootClient {
     this.conversation(conversationId).status = status;
   }
 
+  async setLabels(conversationId: number, labels: string[]): Promise<void> {
+    this.maybeFail();
+    this.conversation(conversationId).labels = [...labels];
+  }
+
+  async setPriority(conversationId: number, priority: ConversationPriority): Promise<void> {
+    this.maybeFail();
+    this.conversation(conversationId).priority = priority;
+  }
+
   private conversation(id: number): FakeChatwootConversation {
     const conversation = this.conversations.get(id);
     if (!conversation) {
@@ -113,10 +138,10 @@ export class FakeChatwootClient implements ChatwootClient {
     return conversation;
   }
 
-  private maybeFail(): void {
-    if (this.failing) {
-      this.failing = false;
-      throw new ChatwootError('unavailable', 'Falha simulada do Chatwoot');
+  private maybeFail(read = false): void {
+    const kind = this.failures.take();
+    if (kind) {
+      throw failureFor(kind, read);
     }
   }
 }

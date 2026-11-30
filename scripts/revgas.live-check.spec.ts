@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { env } from '../src/config/env';
-import { RevgasForbiddenError } from '../src/core/erros/revgas/revgas.errors';
+import { RevgasForbiddenError } from '../src/core/errors/revgas/revgas.errors';
 import { createHttpRevgasClient } from '../src/integrations/revgas/http-revgas.client';
 import type { RevgasClient } from '../src/integrations/revgas/revgas.client';
 import {
@@ -50,6 +50,27 @@ describe.skipIf(!env.REVGAS_API_KEY)('RevGás API real (somente leitura)', () =>
     expect(page.data.some(deal => typeof deal.payment_type_establishment_id === 'number')).toBe(
       true,
     );
+  });
+
+  it('produtos de gás têm preço base nas formas de pagamento na entrega', async () => {
+    const products = await revgas.products.list();
+    const gas = products.data.filter(product => /^GLP/i.test(product.description));
+    expect(gas.length).toBeGreaterThan(0);
+
+    const deals = await revgas.deals.listAll();
+    const onDelivery = ['MONEY', 'PIX', 'CARTAO_DE_DEBITO', 'CARTAO_DE_CREDITO'];
+    const priced = gas.filter(product =>
+      onDelivery.every(paymentType =>
+        deals.some(
+          deal =>
+            deal.product_id === product.id &&
+            deal.type === 'PAYMENT_TYPE' &&
+            deal.payment_type === paymentType &&
+            Number(deal.suggested_value) > 0,
+        ),
+      ),
+    );
+    expect(priced.length).toBeGreaterThan(0);
   });
 
   it('lista vendas', async () => {

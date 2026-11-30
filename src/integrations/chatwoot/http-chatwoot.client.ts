@@ -1,14 +1,19 @@
 import type { z } from 'zod';
-import { ChatwootError, mapChatwootError } from '../../core/erros/chatwoot/chatwoot.errors';
-import { isTimeoutError } from '../../utils/guards';
-import { parseJsonOrText } from '../../utils/parse-json';
-import type { ChatwootClient, ChatwootContact, ConversationStatus } from './chatwoot.client';
+import { ChatwootError, mapChatwootError } from '../../core/errors/chatwoot/chatwoot.errors';
+import { sendWithTimeout } from '../shared/http-outcome';
+import type {
+  ChatwootClient,
+  ChatwootContact,
+  ConversationPriority,
+  ConversationStatus,
+} from './chatwoot.client';
 import {
   contactInboxResponseSchema,
   createContactResponseSchema,
   idResponseSchema,
   searchContactsResponseSchema,
 } from './chatwoot.schemas';
+import { buildRequestInit, type ChatwootMethod, transportError } from './shared/chatwoot-transport';
 
 export type ChatwootLogger = {
   info(obj: object, msg: string): void;
@@ -27,7 +32,6 @@ export type HttpChatwootOptions = {
   now?: () => number;
 };
 
-type Method = 'GET' | 'POST';
 type Credential = 'api' | 'bot';
 
 const noopLogger: ChatwootLogger = { info: () => undefined, warn: () => undefined };
@@ -134,6 +138,20 @@ export class HttpChatwootClient implements ChatwootClient {
     });
   }
 
+  async setLabels(conversationId: number, labels: string[]): Promise<void> {
+    await this.request('setLabels', 'POST', 'api', {
+      path: `/conversations/${conversationId}/labels`,
+      body: { labels },
+    });
+  }
+
+  async setPriority(conversationId: number, priority: ConversationPriority): Promise<void> {
+    await this.request('setPriority', 'POST', 'api', {
+      path: `/conversations/${conversationId}/toggle_priority`,
+      body: { priority },
+    });
+  }
+
   private parse<T extends z.ZodType>(schema: T, body: unknown): z.infer<T> {
     const parsed = schema.safeParse(body);
     if (!parsed.success) {
@@ -144,53 +162,35 @@ export class HttpChatwootClient implements ChatwootClient {
 
   private async request(
     op: string,
-    method: Method,
+    method: ChatwootMethod,
     credential: Credential,
     options: { path: string; body?: Record<string, unknown> },
   ): Promise<unknown> {
     const startedAt = this.now();
     const base = { component: 'chatwoot', op };
 
-    try {
-      const response = await this.fetchFn(`${this.root}${options.path}`, {
-        method,
-        headers: {
-          api_access_token: this.tokens[credential],
-          'Content-Type': 'application/json',
-        },
-        body: options.body ? JSON.stringify(options.body) : undefined,
-        signal: AbortSignal.timeout(this.timeoutMs),
-      });
-      const parsed = parseJsonOrText(await response.text());
-      const durationMs = this.now() - startedAt;
+    const outcome = await sendWithTimeout(
+      this.fetchFn,
+      `${this.root}${options.path}`,
+      buildRequestInit(method, this.tokens[credential], options.body),
+      this.timeoutMs,
+    );
+    const durationMs = this.now() - startedAt;
 
-      if (!response.ok) {
-        this.logger.warn(
-          { ...base, status: response.status, durationMs },
-          'chatwoot request failed',
-        );
-        throw mapChatwootError(response.status);
-      }
-      this.logger.info({ ...base, status: response.status, durationMs }, 'chatwoot request');
-      return parsed;
-    } catch (error) {
-      if (error instanceof ChatwootError) {
-        throw error;
-      }
-      const timedOut = isTimeoutError(error);
+    if (outcome.kind === 'failure') {
+      const { timedOut } = outcome;
       this.logger.warn(
-        { ...base, durationMs: this.now() - startedAt, error: timedOut ? 'timeout' : 'network' },
+        { ...base, durationMs, error: timedOut ? 'timeout' : 'network' },
         'chatwoot request failed',
       );
-      if (method === 'GET') {
-        throw new ChatwootError('unavailable', 'Chatwoot indisponível');
-      }
-      throw new ChatwootError(
-        'unknown_outcome',
-        timedOut
-          ? 'Chamada ao Chatwoot expirou; não se sabe se foi aplicada'
-          : 'Falha de rede na chamada ao Chatwoot; não se sabe se foi aplicada',
-      );
+      throw transportError(method, timedOut);
     }
+
+    if (!outcome.ok) {
+      this.logger.warn({ ...base, status: outcome.status, durationMs }, 'chatwoot request failed');
+      throw mapChatwootError(outcome.status);
+    }
+    this.logger.info({ ...base, status: outcome.status, durationMs }, 'chatwoot request');
+    return outcome.body;
   }
 }

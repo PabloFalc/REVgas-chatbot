@@ -59,3 +59,6 @@ docs/project/private/
 
 # Segredos do Chatwoot local (nunca commitar)
 docker/chatwoot.env
+
+docker/metabase.env
+docker/metabase.provision.env

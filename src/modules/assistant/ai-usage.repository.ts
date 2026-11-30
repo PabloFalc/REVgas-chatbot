@@ -2,10 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
 import { RedisService } from 'src/infra/cache/redis.service';
-import { maskPhone } from 'src/utils/mask';
+import { errorName } from 'src/utils/error-name';
+import { HOUR_SECONDS } from 'src/utils/time/duration';
 
 export const AI_USAGE_PREFIX = 'assistant:ai-usage';
-const AI_USAGE_TTL_SECONDS = 3_600;
+const AI_USAGE_TTL_SECONDS = HOUR_SECONDS;
 
 @Injectable()
 export class AiUsageRepository {
@@ -31,12 +32,11 @@ export class AiUsageRepository {
       this.logger.warn(
         {
           component: 'assistant',
-          phone: maskPhone(phone),
-          error: error instanceof Error ? error.name : 'unknown',
+          error: errorName(error),
         },
-        'Falha ao contar chamadas de IA; seguindo sem limite',
+        'Falha ao contar chamadas de IA; chamada bloqueada',
       );
-      return true;
+      return false;
     }
   }
 }

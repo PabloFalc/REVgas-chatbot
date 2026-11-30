@@ -1,0 +1,16 @@
+**/.env*
+docker/*.env
+segredos/
+node_modules
+dist
+coverage
+logs
+*.log
+.git
+docs/project/private
+.github
+.claude
+.vscode
+docs
+tests
+scripts
