@@ -7,7 +7,8 @@ import { isLeavableReason } from 'src/modules/handoff/contracts/queue-exit';
 import { wordsOf } from 'src/utils/option-match';
 import type { Reply, ReplyOption } from '../contracts/conversation.types';
 import type { FlowTools, OrderState, Step, StepResult } from './flow.types';
-import { msg, paymentLine } from './messages';
+import { paymentLine } from './message-format';
+import { msg } from './messages';
 import { buttons, text } from './replies';
 
 export const HANDOFF_CHOICE = 'handoff:request';
