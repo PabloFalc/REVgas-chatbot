@@ -666,6 +666,31 @@ describe('summary', () => {
     expect(callNames(tools.calls)).not.toContain('findRecentSale');
   });
 
+  it('incerteza com falha do handoff mantém o pedido em creatingSale e não libera nova venda', async () => {
+    let status: SaleAttemptStatus | null = null;
+    const createSale = vi.fn(async () => {
+      status = 'uncertain';
+      throw new ToolError(new SaleUncertainError('pendente'));
+    });
+    const tools = createFakeTools({
+      createSale,
+      saleAttemptStatus: async () => status,
+      requestHandoff: async () => {
+        throw new ToolError(new Error('redis fora'));
+      },
+    });
+    const result = await handlers.summary?.(base, pick(CONFIRM), tools);
+    expect(result?.state?.step).toBe('creatingSale');
+    expect(result?.replies).toEqual([
+      text(msg.saleUncertainNoAgent),
+      text(msg.talkToStore(tools.storePhone)),
+    ]);
+    const again = await handlers.creatingSale?.(result?.state as OrderState, pick(CONFIRM), tools);
+    expect(again?.state?.step).toBe('creatingSale');
+    expect(again?.replies).toEqual(result?.replies);
+    expect(createSale).toHaveBeenCalledOnce();
+  });
+
   it('429 no POST chama atendente e não oferece tentar de novo', async () => {
     let status: SaleAttemptStatus | null = null;
     const createSale = vi.fn(async () => {

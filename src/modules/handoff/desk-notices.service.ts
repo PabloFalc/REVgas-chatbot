@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
+import { errorName } from 'src/utils/error-name';
+import { maskPhone } from 'src/utils/mask';
 import type { HandoffState } from './contracts/handoff.types';
 import { EMERGENCY_NOTE, pendingSaleNote, WINDOW_CLOSED_NOTE } from './contracts/handoff-note';
 import { DeskGateway } from './desk.gateway';
@@ -23,7 +25,14 @@ export class DeskNoticesService {
 
   async announceEmergency(phone: string, state: HandoffState): Promise<void> {
     if (state.status === 'queued' && canLeave(state)) {
-      await this.repo.saveState(phone, { ...state, emergency: true });
+      try {
+        await this.repo.saveState(phone, { ...state, emergency: true });
+      } catch (error) {
+        this.logger.warn(
+          { component: 'handoff', from: maskPhone(phone), error: errorName(error) },
+          'Falha ao proteger o ticket de emergência contra a saída da fila',
+        );
+      }
     }
     try {
       await this.desk.postNote(state.conversationId, EMERGENCY_NOTE);

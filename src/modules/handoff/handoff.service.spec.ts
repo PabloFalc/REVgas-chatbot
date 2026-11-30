@@ -804,7 +804,9 @@ describe('HandoffService', () => {
       }
       const sent = JSON.stringify(recorded);
       expect(sent).not.toContain(PHONE);
-      expect(sent).not.toMatch(CPF_DIGITS);
+      for (const leaked of ['12345678909', '123.456.789-09', '123.456.789.09', '85999990000']) {
+        expect(sent).not.toContain(leaked);
+      }
       expect(sent).not.toContain('meu cpf');
       expect(sent).not.toContain('segredo');
       expect(sent).not.toContain('Rua das Flores');
@@ -1175,6 +1177,31 @@ describe('HandoffService fila: sair e voltar ao bot', () => {
 
     expect(states.get(PHONE)).toMatchObject({ reason: 'customer_request', emergency: true });
     expect(await service.canLeaveQueue(PHONE)).toBe(false);
+  });
+
+  it('falha ao gravar a proteção de emergência não derruba o aviso de já na fila', async () => {
+    const { service, repo } = await queuedSetup('customer_request');
+    vi.spyOn(repo, 'saveState').mockRejectedValueOnce(new Error('redis fora'));
+
+    const outcome = await service.requestHandoff({
+      phone: PHONE,
+      reason: 'emergency',
+      summary: null,
+    });
+
+    expect(outcome.status).toBe('alreadyQueued');
+  });
+
+  it('saída da fila com conversa removida no Chatwoot esquece também o contato guardado', async () => {
+    const { service, client, states, threads, contacts } = await queuedSetup();
+    contacts.set(PHONE, { contactId: 1, sourceId: 's' });
+    client.failNext('not_found');
+
+    expect(await service.leaveQueue(PHONE)).toBe('left');
+
+    expect(states.has(PHONE)).toBe(false);
+    expect(threads.has(PHONE)).toBe(false);
+    expect(contacts.has(PHONE)).toBe(false);
   });
 
   it('falha ao limpar o estado não conta saída da fila', async () => {

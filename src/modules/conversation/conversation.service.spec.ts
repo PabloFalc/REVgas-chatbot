@@ -790,6 +790,19 @@ describe('ConversationService fila de atendimento', () => {
     expect(runFlowMock).not.toHaveBeenCalled();
   });
 
+  it('emergência na fila não oferece o botão de sair da fila', async () => {
+    const { service, whatsapp, handoff } = setup();
+    handoff.routeFor.mockResolvedValueOnce('queued');
+    handoff.canLeaveQueue.mockResolvedValue(true);
+
+    await service.handle(parseWebhook(textWebhook('tem cheiro de gás aqui', 'wamid.Q4B')));
+
+    expect(whatsapp.sent).toHaveLength(2);
+    expect(whatsapp.sent[1]).toMatchObject({ type: 'text' });
+    expect(JSON.stringify(whatsapp.sent)).not.toContain(QUEUE_LEAVE_CHOICE);
+    expect(JSON.stringify(whatsapp.sent)).not.toContain(msg.queueExitHint);
+  });
+
   it('botão e mensagem não suportada na fila recebem só a espera', async () => {
     const { service, whatsapp, handoff, flowTools, orders, reminders } = setup();
     handoff.routeFor.mockResolvedValue('queued');

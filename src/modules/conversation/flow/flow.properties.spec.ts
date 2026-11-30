@@ -194,16 +194,10 @@ describe('propriedades do fluxo com sequências aleatórias', () => {
   });
 
   it('incerteza bloqueia nova venda no ciclo', async () => {
-    const withoutHandoffFailures = sequences.map(sequence => ({
-      ...sequence,
-      entries: sequence.entries.filter(
-        entry => !(entry.kind === 'fail' && entry.tool === 'requestHandoff'),
-      ),
-    }));
-    expect(await counterexample(properties.P6, withoutHandoffFailures)).toBeNull();
+    expect(await counterexample(properties.P6, sequences)).toBeNull();
   });
 
-  it.fails('incerteza seguida de falha do handoff devolve o pedido ao resumo e libera nova venda no ciclo (bug aberto)', async () => {
+  it('incerteza seguida de falha do handoff não libera nova venda no ciclo', async () => {
     const minimal: Sequence = {
       knownCustomer: true,
       entries: [

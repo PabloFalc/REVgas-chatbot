@@ -1,4 +1,7 @@
-import type { HandoffOrderSummary } from 'src/modules/handoff/contracts/handoff.types';
+import type {
+  HandoffOrderSummary,
+  HandoffOutcome,
+} from 'src/modules/handoff/contracts/handoff.types';
 import {
   SaleAlreadyRegisteredError,
   type SaleAttemptStatus,
@@ -116,13 +119,26 @@ function uncertainSummary(state: OrderState): HandoffOrderSummary | null {
   return rest;
 }
 
+async function requestUncertainHandoff(
+  creating: OrderState,
+  tools: FlowTools,
+): Promise<HandoffOutcome> {
+  try {
+    return await tools.requestHandoff({
+      phone: tools.phone,
+      reason: 'sale_uncertain',
+      summary: uncertainSummary(creating),
+    });
+  } catch (error) {
+    if (error instanceof ToolError)
+      return { status: 'unavailable', open: false, nextOpening: null };
+    throw error;
+  }
+}
+
 async function saleUncertain(state: OrderState, tools: FlowTools): Promise<StepResult> {
   const creating: OrderState = { ...state, step: 'creatingSale' };
-  const outcome = await tools.requestHandoff({
-    phone: tools.phone,
-    reason: 'sale_uncertain',
-    summary: uncertainSummary(creating),
-  });
+  const outcome = await requestUncertainHandoff(creating, tools);
   if (outcome.status === 'unavailable') {
     return {
       state: creating,

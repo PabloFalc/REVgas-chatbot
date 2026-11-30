@@ -16,6 +16,7 @@ Os tempos ficam em segundos e são escritos com `MINUTE_SECONDS`, `HOUR_SECONDS`
 | `conversation:offense` | 1 h | Contador de ofensas | `conversation.repository.ts` |
 | `conversation:emergency` | 10 min | Aviso de emergência já enviado | `conversation.repository.ts` |
 | `conversation:sale-notice` | 24 h | Aviso pendente de venda | `conversation.repository.ts` |
+| `conversation:recent-sale` | 10 min | Marca de que o cliente acabou de fechar uma venda | `conversation.repository.ts` |
 | `conversation:reminders` | sem TTL | Conjunto ordenado dos lembretes agendados | `conversation.repository.ts` |
 | `handoff:state` | 7 dias | Estado do handoff por telefone | `handoff.repository.ts` |
 | `handoff:thread` | 7 dias | Conversa do Chatwoot ligada ao telefone | `handoff.repository.ts` |
