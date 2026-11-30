@@ -318,7 +318,8 @@ export class ConversationService {
       (raw !== null && asksForAgent(raw)) ||
       (incoming.content.type === 'choice' && incoming.content.id === HANDOFF_CHOICE);
     const waiting = askedAgent ? msg.handoffAlreadyQueued : await this.queueNotice(phone, log);
-    const notice = (await this.canLeaveQueue(phone, log)) ? queueNotice(waiting) : text(waiting);
+    const leavable = !emergency && (await this.canLeaveQueue(phone, log));
+    const notice = leavable ? queueNotice(waiting) : text(waiting);
     const replies = [...(emergency ? [text(msg.emergency)] : []), notice];
     await this.sendAll(phone, replies, log);
     if (emergency) await this.flagEmergency(phone, log);
