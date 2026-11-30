@@ -1,4 +1,4 @@
-import { normalizeText } from './text';
+import { normalizeText } from 'src/utils/text';
 
 const PROFANE_WORDS = [
   'arrombada',
