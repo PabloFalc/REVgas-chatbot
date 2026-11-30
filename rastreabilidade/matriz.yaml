@@ -73,7 +73,7 @@
       line: 342
       text: "it('reconhece pelo telefone, saúda pelo primeiro nome e usa o endereço do cadastro', async () => {"
     - type: "unit"
-      file: "src/modules/conversation/flow/steps/customer.step.spec.ts"
+      file: "src/modules/conversation/flow/steps/customer/customer.step.spec.ts"
       line: 118
       text: "it('cliente com vínculo carrega histórico e segue para o fluxo', async () => {"
     - type: "golden"
@@ -632,12 +632,12 @@
     - module: "src/modules/conversation/flow/global-commands/order-status.ts"
       line: 26
       symbol: "export async function answerOrderStatus("
-    - module: "src/modules/conversation/flow/steps/customer.step.ts"
-      line: 147
+    - module: "src/modules/conversation/flow/steps/customer/customer.step.ts"
+      line: 88
       symbol: "const handleAskCpf: HandleFn = async (state, input, tools) => {"
   verification:
     - type: "unit"
-      file: "src/modules/conversation/flow/steps/customer.step.spec.ts"
+      file: "src/modules/conversation/flow/steps/customer/customer.step.spec.ts"
       line: 109
       text: "it('não verificado pede o CPF completo sem mostrar o nome', async () => {"
     - type: "unit"
@@ -685,16 +685,16 @@
     - module: "src/modules/conversation/conversation.repository.ts"
       line: 224
       symbol: "isBlocked(phone: string): Promise<boolean> {"
-    - module: "src/modules/conversation/flow/steps/customer.step.ts"
-      line: 166
+    - module: "src/modules/conversation/flow/steps/customer/customer.step.ts"
+      line: 138
       symbol: "const handleConfirmCpf: HandleFn = async (state, input, tools) => {"
   verification:
     - type: "unit"
-      file: "src/modules/conversation/flow/steps/customer.step.spec.ts"
+      file: "src/modules/conversation/flow/steps/customer/customer.step.spec.ts"
       line: 407
       text: "it('CPF que não confere oferece os botões e não revela o motivo', async () => {"
     - type: "unit"
-      file: "src/modules/conversation/flow/steps/customer.step.spec.ts"
+      file: "src/modules/conversation/flow/steps/customer/customer.step.spec.ts"
       line: 430
       text: "it('terceiro erro bloqueia e abre handoff de identidade', async () => {"
     - type: "unit"
@@ -724,15 +724,15 @@
   use_case: "verificar identidade em número reaproveitado"
   description: "Dado número que mudou de dono, quando o CPF não pertence a nenhum cadastro do telefone, então segue como cadastro novo sem dado do titular anterior"
   implementation:
-    - module: "src/modules/conversation/flow/steps/customer.step.ts"
-      line: 89
+    - module: "src/modules/conversation/flow/steps/customer/customer.step.ts"
+      line: 30
       symbol: "const OWNER_CHANGED_CHOICE = 'identity:owner-changed';"
     - module: "src/modules/conversation/flow/identity.ts"
       line: 23
       symbol: "export async function resolveIdentity(phone: string, tools: FlowTools): Promise<IdentityResult> {"
   verification:
     - type: "unit"
-      file: "src/modules/conversation/flow/steps/customer.step.spec.ts"
+      file: "src/modules/conversation/flow/steps/customer/customer.step.spec.ts"
       line: 486
       text: "it('número mudou de dono segue para cadastro novo sem dado anterior', async () => {"
     - type: "golden"
@@ -865,7 +865,7 @@
       line: 404
       text: "it('logs de identidade não contêm o telefone cru', async () => {"
     - type: "unit"
-      file: "src/modules/conversation/flow/steps/customer.step.spec.ts"
+      file: "src/modules/conversation/flow/steps/customer/customer.step.spec.ts"
       line: 521
       text: "it('respostas nunca repetem os dígitos digitados', async () => {"
     - type: "defect_repro"
@@ -1895,8 +1895,8 @@
     - module: "src/modules/assistant/assistant.gateway.ts"
       line: 141
       symbol: "async interpret(text: string, context: InterpretContext): Promise<Interpretation | null> {"
-    - module: "src/modules/conversation/flow/steps/customer.step.ts"
-      line: 147
+    - module: "src/modules/conversation/flow/steps/customer/customer.step.ts"
+      line: 88
       symbol: "const handleAskCpf: HandleFn = async (state, input, tools) => {"
   verification:
     - type: "unit"
@@ -1904,7 +1904,7 @@
       line: 208
       text: "it('descarta produto e pagamento fora do catálogo', () => {"
     - type: "unit"
-      file: "src/modules/conversation/flow/steps/customer.step.spec.ts"
+      file: "src/modules/conversation/flow/steps/customer/customer.step.spec.ts"
       line: 284
       text: "it('nome que não está no texto (inventado pela IA) não é aceito', async () => {"
   evidence:

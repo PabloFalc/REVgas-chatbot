@@ -106,7 +106,7 @@
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/customer.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/customer/customer.step.spec.ts",
         "line": 118,
         "text": "it('cliente com vínculo carrega histórico e segue para o fluxo', async () => {"
       },
@@ -921,15 +921,15 @@
         "symbol": "export async function answerOrderStatus("
       },
       {
-        "module": "src/modules/conversation/flow/steps/customer.step.ts",
-        "line": 147,
+        "module": "src/modules/conversation/flow/steps/customer/customer.step.ts",
+        "line": 88,
         "symbol": "const handleAskCpf: HandleFn = async (state, input, tools) => {"
       }
     ],
     "verification": [
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/customer.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/customer/customer.step.spec.ts",
         "line": 109,
         "text": "it('não verificado pede o CPF completo sem mostrar o nome', async () => {"
       },
@@ -999,21 +999,21 @@
         "symbol": "isBlocked(phone: string): Promise<boolean> {"
       },
       {
-        "module": "src/modules/conversation/flow/steps/customer.step.ts",
-        "line": 166,
+        "module": "src/modules/conversation/flow/steps/customer/customer.step.ts",
+        "line": 138,
         "symbol": "const handleConfirmCpf: HandleFn = async (state, input, tools) => {"
       }
     ],
     "verification": [
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/customer.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/customer/customer.step.spec.ts",
         "line": 407,
         "text": "it('CPF que não confere oferece os botões e não revela o motivo', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/customer.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/customer/customer.step.spec.ts",
         "line": 430,
         "text": "it('terceiro erro bloqueia e abre handoff de identidade', async () => {"
       },
@@ -1055,8 +1055,8 @@
     "description": "Dado número que mudou de dono, quando o CPF não pertence a nenhum cadastro do telefone, então segue como cadastro novo sem dado do titular anterior",
     "implementation": [
       {
-        "module": "src/modules/conversation/flow/steps/customer.step.ts",
-        "line": 89,
+        "module": "src/modules/conversation/flow/steps/customer/customer.step.ts",
+        "line": 30,
         "symbol": "const OWNER_CHANGED_CHOICE = 'identity:owner-changed';"
       },
       {
@@ -1068,7 +1068,7 @@
     "verification": [
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/customer.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/customer/customer.step.spec.ts",
         "line": 486,
         "text": "it('número mudou de dono segue para cadastro novo sem dado anterior', async () => {"
       },
@@ -1262,7 +1262,7 @@
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/customer.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/customer/customer.step.spec.ts",
         "line": 521,
         "text": "it('respostas nunca repetem os dígitos digitados', async () => {"
       },
@@ -2759,8 +2759,8 @@
         "symbol": "async interpret(text: string, context: InterpretContext): Promise<Interpretation | null> {"
       },
       {
-        "module": "src/modules/conversation/flow/steps/customer.step.ts",
-        "line": 147,
+        "module": "src/modules/conversation/flow/steps/customer/customer.step.ts",
+        "line": 88,
         "symbol": "const handleAskCpf: HandleFn = async (state, input, tools) => {"
       }
     ],
@@ -2773,7 +2773,7 @@
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/customer.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/customer/customer.step.spec.ts",
         "line": 284,
         "text": "it('nome que não está no texto (inventado pela IA) não é aceito', async () => {"
       }
