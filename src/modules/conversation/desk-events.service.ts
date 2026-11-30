@@ -3,6 +3,7 @@ import { PinoLogger } from 'nestjs-pino';
 import { WhatsappError } from 'src/core/erros/whatsapp/whatsapp.errors';
 import type { DeskEvent } from 'src/modules/handoff/contracts/handoff.types';
 import { HandoffService } from 'src/modules/handoff/handoff.service';
+import { errorName } from 'src/utils/error-name';
 import { maskPhone } from 'src/utils/mask';
 import { truncate } from 'src/utils/text';
 import { ConversationRepository } from './conversation.repository';
@@ -34,7 +35,7 @@ export class DeskEventsService {
             component: 'desk-events',
             kind: event.kind,
             phone: event.phone ? maskPhone(event.phone) : undefined,
-            error: error instanceof Error ? error.name : 'unknown',
+            error: errorName(error),
           },
           'Falha ao tratar evento do Chatwoot',
         );
@@ -118,7 +119,7 @@ export class DeskEventsService {
         {
           component: 'desk-events',
           phone: maskPhone(phone),
-          error: error instanceof Error ? error.name : 'unknown',
+          error: errorName(error),
         },
         'Falha ao cancelar o lembrete ao assumir o atendimento',
       );

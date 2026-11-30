@@ -11,6 +11,7 @@ import type {
 import type { DeskInbound } from 'src/modules/handoff/contracts/handoff.types';
 import { DeskMirrorService } from 'src/modules/handoff/desk-mirror.service';
 import { HandoffService } from 'src/modules/handoff/handoff.service';
+import { errorName } from 'src/utils/error-name';
 import { maskPhone } from 'src/utils/mask';
 import { BotEventsRepository } from '../metrics/bot-events.repository';
 import type { MetricEvent } from '../metrics/contracts/metrics.types';
@@ -102,7 +103,7 @@ function errorInfo(error: unknown) {
     return { kind: error.kind, status: error.status, code: error.code };
   }
   if (error instanceof RevgasError) return { kind: error.kind, status: error.status };
-  return { kind: 'unexpected', name: error instanceof Error ? error.name : typeof error };
+  return { kind: 'unexpected', name: errorName(error) };
 }
 
 @Injectable()
@@ -537,7 +538,7 @@ export class ConversationService {
         this.logger.warn(
           {
             ...log,
-            cause: error.cause instanceof Error ? error.cause.name : typeof error.cause,
+            cause: errorName(error.cause),
           },
           'Falha em ferramenta do fluxo',
         );
