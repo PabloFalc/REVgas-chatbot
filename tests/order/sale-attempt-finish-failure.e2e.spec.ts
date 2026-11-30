@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Test, type TestingModule } from '@nestjs/testing';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { DatabaseModule } from 'src/infra/database/database.module';
 import { DRIZZLE } from 'src/infra/database/drizzle-client';
@@ -50,7 +50,7 @@ describe('Falha ao gravar o resultado da tentativa (e2e, INV-07)', () => {
     expect(await repository.statusOf(cycleId)).toBe('pending');
     await db
       .update(saleAttempts)
-      .set({ updatedAt: new Date(Date.now() - 120_000) })
+      .set({ updatedAt: sql`now() - interval '2 minutes'` })
       .where(eq(saleAttempts.cycleId, cycleId));
 
     const swept = await repository.sweepStale('restart');

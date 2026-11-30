@@ -21,7 +21,7 @@ const saleOrder: SaleOrder = {
 
 describe('OrderService quando a gravação do resultado falha (INV-07)', () => {
   it('mantém a tentativa pendente consultável e preserva o erro original da venda', async () => {
-    const original = new RevgasUnknownOutcomeError('timeout no POST');
+    const original = new RevgasUnknownOutcomeError('timeout no POST', 'timeout');
     const rows = new Map<string, string>();
     const orders = {
       simulated: true,
