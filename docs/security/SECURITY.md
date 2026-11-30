@@ -198,7 +198,7 @@ Guard rails do fluxo (entregues, etapa B):
 - **Recusa e ofensa com texto fixo:** fora do assunto recebe recusa fixa; ofensa recebe texto fixo e,
   da 2ª vez, a oferta de atendente. O atendente só entra por toque no botão.
 - **Filtro de palavrões no código:** antes de qualquer etapa (e na primeira mensagem), depois só da
-  emergência, `src/utils/profanity.ts` procura palavrões por palavra inteira, sem acento, com letras
+  emergência, `src/modules/conversation/flow/profanity.ts` procura palavrões por palavra inteira, sem acento, com letras
   repetidas juntadas e troca de números e símbolos por letras ("p0rra", "c@ralho"). Se casar, o bot
   responde com o texto fixo de ofensa e repete a pergunta da etapa, sem gravar nada: nome, rua,
   bairro, número e busca de produto nunca recebem palavrão, mesmo sem IA. A ofensa pela IA continua

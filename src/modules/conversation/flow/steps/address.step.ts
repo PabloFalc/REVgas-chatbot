@@ -9,7 +9,6 @@ import {
   CustomerRejectedError,
 } from 'src/modules/customer/contracts/customer.types';
 import { onlyDigits } from 'src/utils/cpf';
-import { matchOption } from 'src/utils/option-match';
 import { normalizeText } from 'src/utils/text';
 import {
   type AskFn,
@@ -33,6 +32,7 @@ import { choiceOf, textOf } from '../input';
 import { routeIntent } from '../intent';
 import { msg } from '../messages';
 import { nextStep } from '../next-step';
+import { matchOption } from '../option-match';
 import { questionSignal } from '../question-signal';
 import { withoutQuestionMode } from '../repeat-question';
 import { buttons, list, text } from '../replies';

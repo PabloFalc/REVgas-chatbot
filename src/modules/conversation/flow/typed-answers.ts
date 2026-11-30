@@ -1,4 +1,4 @@
-import { wordsOf } from 'src/utils/option-match';
+import { wordsOf } from './option-match';
 
 const MAX_TYPED_QUANTITY = 99;
 

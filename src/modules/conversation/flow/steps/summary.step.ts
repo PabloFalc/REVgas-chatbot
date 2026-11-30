@@ -12,7 +12,6 @@ import {
   STALE_ATTEMPT_SECONDS,
 } from 'src/modules/order/contracts/order.types';
 import { formatMoney } from 'src/utils/money';
-import { matchOption, wordsOf } from 'src/utils/option-match';
 import { customerSegmentOf } from '../customer-segment';
 import {
   type AskFn,
@@ -29,6 +28,7 @@ import { handoff, handoffButton, handoffSummary } from '../handoff';
 import { choiceOf, textOf } from '../input';
 import { msg } from '../messages';
 import { nextStep } from '../next-step';
+import { matchOption, wordsOf } from '../option-match';
 import { buttons, text } from '../replies';
 import { yesNo } from '../typed-answers';
 
