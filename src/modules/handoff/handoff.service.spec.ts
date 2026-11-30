@@ -1179,6 +1179,19 @@ describe('HandoffService fila: sair e voltar ao bot', () => {
     expect(await service.canLeaveQueue(PHONE)).toBe(false);
   });
 
+  it('falha ao gravar a proteção de emergência não derruba o aviso de já na fila', async () => {
+    const { service, repo } = await queuedSetup('customer_request');
+    vi.spyOn(repo, 'saveState').mockRejectedValueOnce(new Error('redis fora'));
+
+    const outcome = await service.requestHandoff({
+      phone: PHONE,
+      reason: 'emergency',
+      summary: null,
+    });
+
+    expect(outcome.status).toBe('alreadyQueued');
+  });
+
   it('falha ao limpar o estado não conta saída da fila', async () => {
     const { service, repo, recorded } = await queuedSetup();
     vi.spyOn(repo, 'clearState').mockRejectedValueOnce(new Error('redis fora'));
