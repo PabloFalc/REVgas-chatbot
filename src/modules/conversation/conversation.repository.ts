@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { RedisService } from 'src/infra/cache/redis.service';
 import { DAY_SECONDS, HOUR_SECONDS, MINUTE_SECONDS } from 'src/utils/duration';
+import { errorName } from 'src/utils/error-name';
 import { maskPhone } from 'src/utils/mask';
 import type { SaleNotice } from './contracts/conversation.types';
 import { MAX_CPF_ATTEMPTS, type OrderState } from './flow/flow.types';
@@ -279,7 +280,7 @@ export class ConversationRepository {
         }
       } catch (error) {
         this.logger.warn(
-          { component: 'conversation', from: maskPhone(phone), err: error },
+          { component: 'conversation', from: maskPhone(phone), errorName: errorName(error) },
           'Falha ao renovar o lock do telefone; nova tentativa no próximo ciclo',
         );
       } finally {

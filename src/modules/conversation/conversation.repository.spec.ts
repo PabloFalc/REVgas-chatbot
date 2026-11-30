@@ -820,7 +820,11 @@ describe('ConversationRepository (renovação do lock do turno)', () => {
   it('falha ao renovar é logada sem o telefone e não derruba o turno', async () => {
     const { repository, cache, logger } = build();
     const slow = deferred();
-    vi.spyOn(cache, 'expireIfEquals').mockRejectedValue(new Error('redis fora'));
+    vi.spyOn(cache, 'expireIfEquals').mockRejectedValue(
+      Object.assign(new Error(`redis fora em ${LOCK_PREFIX}:${phone}`), {
+        command: { name: 'eval', args: [`${LOCK_PREFIX}:${phone}`] },
+      }),
+    );
 
     const run = repository.tryPhoneLock(phone, async () => {
       await slow.promise;
