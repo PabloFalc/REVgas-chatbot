@@ -7,6 +7,9 @@ import { REDIS } from './redis.client';
 const DELETE_IF_EQUALS =
   "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end";
 
+const EXPIRE_IF_EQUALS =
+  "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('expire', KEYS[1], ARGV[2]) else return 0 end";
+
 const CLAIM_IF_SCORE_EQUALS =
   "if redis.call('zscore', KEYS[1], ARGV[1]) == ARGV[2] then return redis.call('zrem', KEYS[1], ARGV[1]) else return 0 end";
 
@@ -82,6 +85,18 @@ export class RedisService implements ICacheClient, OnApplicationShutdown {
       );
       return false;
     }
+  }
+
+  async expireIfEquals(params: CacheGetParams & { value: unknown; ttl: number }): Promise<boolean> {
+    const { key, prefix, value, ttl } = params;
+    const result = await this.redis.eval(
+      EXPIRE_IF_EQUALS,
+      1,
+      this._makePrefix(key, prefix),
+      JSON.stringify(value),
+      ttl,
+    );
+    return result === 1;
   }
 
   async setKeepTtl(params: CacheGetParams & { value: unknown }): Promise<void> {
