@@ -12,6 +12,7 @@ import type { DeskInbound } from 'src/modules/handoff/contracts/handoff.types';
 import { DeskMirrorService, type ForwardResult } from 'src/modules/handoff/desk-mirror.service';
 import { type EmergencyResult, HandoffService } from 'src/modules/handoff/handoff.service';
 import { maskPhone } from 'src/utils/mask';
+import { sleep } from 'src/utils/sleep';
 import { BotEventsRepository } from '../metrics/bot-events.repository';
 import type { MetricEvent } from '../metrics/contracts/metrics.types';
 import type {
@@ -76,8 +77,6 @@ const TRANSIENT_KINDS = new Set<WhatsappErrorKind>([
   'rate_limited',
   'unknown_outcome',
 ]);
-
-const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
 function isTransient(error: unknown): boolean {
   return error instanceof WhatsappError && TRANSIENT_KINDS.has(error.kind);

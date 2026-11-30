@@ -325,20 +325,29 @@ const handleChooseCorrection: HandleFn = async (state, input, tools) => {
 
 const handleCreatingSale: HandleFn = async (state, _input, tools) => checkSaleAttempt(state, tools);
 
+async function recentSaleResult(
+  state: OrderState,
+  order: NonNullable<ReturnType<typeof buildOrder>>,
+  tools: FlowTools,
+): Promise<StepResult | null> {
+  const since = new Date(state.saleAttemptAt ?? tools.now().toISOString());
+  const existing = await tools.findRecentSale(order, since);
+  if (existing === null) return null;
+  return {
+    state: null,
+    replies: [saleCreated(existing, order.total, tools)],
+    saleId: existing,
+  };
+}
+
 export async function cancelAfterFailedSale(
   state: OrderState,
   tools: FlowTools,
 ): Promise<StepResult> {
   const order = buildOrder(state);
   if (order) {
-    const since = new Date(state.saleAttemptAt ?? tools.now().toISOString());
-    const existing = await tools.findRecentSale(order, since);
-    if (existing !== null)
-      return {
-        state: null,
-        replies: [saleCreated(existing, order.total, tools)],
-        saleId: existing,
-      };
+    const recent = await recentSaleResult(state, order, tools);
+    if (recent) return recent;
   }
   tools.track({ name: 'order_cancelled' });
   return { state: null, replies: [text(msg.cancelled)] };
@@ -361,14 +370,8 @@ const handleSaleFailed: HandleFn = async (state, input, tools) => {
   if (!order) return nextStep(state, tools);
   const status = await readAttempt(tools);
   if (status !== 'failed' && status !== null) return fromAttempt(status, state, tools);
-  const since = new Date(state.saleAttemptAt ?? tools.now().toISOString());
-  const existing = await tools.findRecentSale(order, since);
-  if (existing !== null)
-    return {
-      state: null,
-      replies: [saleCreated(existing, order.total, tools)],
-      saleId: existing,
-    };
+  const recent = await recentSaleResult(state, order, tools);
+  if (recent) return recent;
   return confirmWithFreshQuote(state, tools);
 };
 

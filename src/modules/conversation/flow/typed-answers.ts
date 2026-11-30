@@ -153,7 +153,8 @@ const OWN_ADDRESS_PHRASES = [
   /\besse endereco\b/,
 ];
 
-const OTHER_ADDRESS = /\b(?:outro|outra|novo|nova|diferente)\b/;
+const OTHER_ADDRESS_WORDS = new Set(['outro', 'outra', 'novo', 'nova', 'diferente']);
+const OTHER_ADDRESS = new RegExp(`\\b(?:${[...OTHER_ADDRESS_WORDS].join('|')})\\b`);
 
 function allIn(words: string[], ...sets: Set<string>[]): boolean {
   return words.every(word => sets.some(set => set.has(word)));
@@ -233,7 +234,6 @@ const OWN_ADDRESS_FRAME = new Set([
   'manda',
   'mande',
 ]);
-const OTHER_ADDRESS_WORDS = new Set(['outro', 'outra', 'novo', 'nova', 'diferente']);
 
 export function isOwnAddressAnswer(raw: string): boolean {
   const words = wordsOf(raw);

@@ -5,6 +5,7 @@ import { errorInfo, RedisService } from 'src/infra/cache/redis.service';
 import { DAY_SECONDS, HOUR_SECONDS, MINUTE_SECONDS } from 'src/utils/duration';
 import { errorName } from 'src/utils/error-name';
 import { maskPhone } from 'src/utils/mask';
+import { sleep } from 'src/utils/sleep';
 import type { SaleNotice } from './contracts/conversation.types';
 import { MAX_CPF_ATTEMPTS, type OrderState } from './flow/flow.types';
 
@@ -38,8 +39,6 @@ const LOCK_RETRY_MS = 250;
 const LOCK_MAX_WAIT_MS = 120_000;
 
 export type LockOutcome<T> = { ran: true; value: T } | { ran: false };
-
-const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
 @Injectable()
 export class ConversationRepository implements OnModuleDestroy {

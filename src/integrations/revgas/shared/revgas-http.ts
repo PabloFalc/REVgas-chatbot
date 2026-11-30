@@ -6,6 +6,7 @@ import {
   RevgasUnavailableError,
   RevgasUnknownOutcomeError,
 } from '../../../core/erros/revgas/revgas.errors';
+import { sleep } from '../../../utils/sleep';
 import { type HttpOutcome, sendWithTimeout } from '../../shared/http-outcome';
 import { maskQuery } from './mask';
 
@@ -37,9 +38,7 @@ export type RevgasRequest<S extends z.ZodType> = {
 const DEFAULT_MAX_RETRIES = 3;
 const BACKOFF_BASE_MS = 500;
 
-function defaultSleep(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
+const defaultSleep = sleep;
 
 export class RevgasHttp {
   private readonly baseUrl: string;
