@@ -81,8 +81,8 @@
         "symbol": "export async function resolveIdentity(phone: string, tools: FlowTools): Promise<IdentityResult> {"
       },
       {
-        "module": "src/modules/conversation/state/conversation.repository.ts",
-        "line": 177,
+        "module": "src/modules/conversation/state/identity.repository.ts",
+        "line": 28,
         "symbol": "async markVerified(phone: string, customerId: number): Promise<void> {"
       },
       {
@@ -989,13 +989,13 @@
         "symbol": "export async function checkCpf(phone: string, typed: string, tools: FlowTools): Promise<CpfCheck> {"
       },
       {
-        "module": "src/modules/conversation/state/conversation.repository.ts",
-        "line": 191,
+        "module": "src/modules/conversation/state/identity.repository.ts",
+        "line": 42,
         "symbol": "async registerCpfMismatch(phone: string): Promise<number> {"
       },
       {
-        "module": "src/modules/conversation/state/conversation.repository.ts",
-        "line": 232,
+        "module": "src/modules/conversation/state/identity.repository.ts",
+        "line": 83,
         "symbol": "isBlocked(phone: string): Promise<boolean> {"
       },
       {
@@ -1098,8 +1098,8 @@
     "description": "Dado vínculo de identidade gravado, quando passam 7 dias, então exige nova verificação",
     "implementation": [
       {
-        "module": "src/modules/conversation/state/conversation.repository.ts",
-        "line": 177,
+        "module": "src/modules/conversation/state/identity.repository.ts",
+        "line": 28,
         "symbol": "async markVerified(phone: string, customerId: number): Promise<void> {"
       }
     ],
@@ -1607,7 +1607,7 @@
       },
       {
         "module": "src/modules/conversation/state/conversation.repository.ts",
-        "line": 66,
+        "line": 60,
         "symbol": "async claimMessage(messageId: string): Promise<boolean> {"
       }
     ],
@@ -1663,7 +1663,7 @@
     "implementation": [
       {
         "module": "src/modules/conversation/state/conversation.repository.ts",
-        "line": 66,
+        "line": 60,
         "symbol": "async claimMessage(messageId: string): Promise<boolean> {"
       },
       {
