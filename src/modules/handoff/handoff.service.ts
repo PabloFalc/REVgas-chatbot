@@ -90,19 +90,20 @@ export class HandoffService {
     if (state && request.reason === 'emergency') await this.notices.announceEmergency(phone, state);
     if (state?.status === 'queued') return outcome('alreadyQueued');
     if (state?.status === 'active') return outcome('active');
-    const attempt = state?.status === 'opening' ? state : await this.startAttempt(phone, request);
+    const reused = state?.status === 'opening';
+    const attempt = reused ? state : await this.startAttempt(phone, request);
     const { conversationId } = attempt;
-    const opened = await this.openTicket(phone, conversationId);
+    const opened = await this.openTicket(phone, conversationId, reused);
     if (opened === 'refused') {
       this.events?.record({ name: 'desk_forward_failed', reason: 'handoff' });
-      await this.dropState(phone);
+      if (!reused) await this.dropState(phone);
       return outcome('unavailable');
     }
     if (opened === 'uncertain') {
       this.events?.record({ name: 'desk_forward_failed', reason: 'handoff_uncertain' });
       return outcome('unavailable');
     }
-    await this.repo.saveState(phone, toQueued(attempt));
+    await this.repo.saveState(phone, toQueued(attempt, request.reason));
     try {
       await this.desk.postNote(
         conversationId,
@@ -133,6 +134,7 @@ export class HandoffService {
   private async openTicket(
     phone: string,
     conversationId: number,
+    reused: boolean,
   ): Promise<'opened' | 'refused' | 'uncertain'> {
     try {
       await this.desk.setStatus(conversationId, 'open');
@@ -143,7 +145,9 @@ export class HandoffService {
         this.warn(
           phone,
           error,
-          'Falha ao abrir o ticket; o ticket não foi aberto para o atendente',
+          reused
+            ? 'Falha ao abrir o ticket; a tentativa anterior segue pendente e o estado foi mantido'
+            : 'Falha ao abrir o ticket; o ticket não foi aberto para o atendente',
         );
         return 'refused';
       }
