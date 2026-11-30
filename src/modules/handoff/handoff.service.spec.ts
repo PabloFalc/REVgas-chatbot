@@ -67,6 +67,76 @@ describe('HandoffService', () => {
       ).toBe('alreadyQueued');
     });
 
+    it('falha da nota não impede a abertura da conversa', async () => {
+      const { service, client, states } = setup();
+      vi.spyOn(client, 'createMessage').mockRejectedValueOnce(
+        new ChatwootError('unavailable', 'Chatwoot fora do ar'),
+      );
+      const outcome = await service.requestHandoff({
+        phone: PHONE,
+        reason: 'customer_request',
+        summary: null,
+      });
+      expect(outcome.status).toBe('queued');
+      const [conversation] = [...client.conversations.values()];
+      expect(conversation.status).toBe('open');
+      expect(states.get(PHONE)).toMatchObject({ status: 'queued' });
+    });
+
+    it('falha ao abrir a conversa não afirma fila: avisa, mede e desfaz o estado', async () => {
+      const { service, client, states, warnings, recorded } = setup();
+      const setLabels = vi.spyOn(client, 'setLabels');
+      vi.spyOn(client, 'setStatus').mockRejectedValueOnce(
+        new ChatwootError('unavailable', 'Chatwoot fora do ar'),
+      );
+      const outcome = await service.requestHandoff({
+        phone: PHONE,
+        reason: 'customer_request',
+        summary: null,
+      });
+      expect(outcome.status).toBe('unavailable');
+      expect(states.has(PHONE)).toBe(false);
+      expect(setLabels).not.toHaveBeenCalled();
+      expect(warnings).toContainEqual({
+        fields: expect.objectContaining({ component: 'handoff', error: 'unavailable' }),
+        message: expect.stringContaining('não foi aberto'),
+      });
+      expect(warnings.map(warning => warning.message).join()).not.toContain('mantido na fila');
+      expect(recorded).toContainEqual({ name: 'desk_forward_failed', reason: 'handoff' });
+      expect(JSON.stringify(warnings)).not.toContain(PHONE);
+    });
+
+    it('nova solicitação depois de abertura que falhou abre sem duplicar ticket nem nota', async () => {
+      const { service, client, states } = setup();
+      vi.spyOn(client, 'setStatus').mockRejectedValueOnce(
+        new ChatwootError('unavailable', 'Chatwoot fora do ar'),
+      );
+      const request = { phone: PHONE, reason: 'customer_request' as const, summary: null };
+      await service.requestHandoff(request);
+      const outcome = await service.requestHandoff(request);
+      expect(outcome.status).toBe('queued');
+      expect(client.conversations.size).toBe(1);
+      const [conversation] = [...client.conversations.values()];
+      expect(conversation.status).toBe('open');
+      expect(conversation.messages.filter(message => message.private)).toHaveLength(1);
+      expect(states.get(PHONE)).toMatchObject({ status: 'queued' });
+    });
+
+    it('404 ao abrir continua propagando para recriar a conversa', async () => {
+      const { service, client, threads } = setup();
+      vi.spyOn(client, 'setStatus').mockRejectedValueOnce(
+        new ChatwootError('not_found', 'Conversa sumiu', 404),
+      );
+      const outcome = await service.requestHandoff({
+        phone: PHONE,
+        reason: 'customer_request',
+        summary: null,
+      });
+      expect(outcome.status).toBe('queued');
+      expect(client.conversations.size).toBe(2);
+      expect(threads.get(PHONE)).toBeDefined();
+    });
+
     it('marca handoff com etiqueta e prioridade configuradas', async () => {
       const cases = [
         { reason: 'emergency', labels: ['emergency'], priority: 'urgent' },

@@ -60,6 +60,6 @@ export type MetricEvent = Cycle &
     | { name: 'handoff_queue_snapshot'; amount: number; durationMs?: number }
     | { name: 'summary_confirmation_rejected'; reason: 'stale_revision' }
     | { name: 'summary_changed'; fields: CommercialField[] }
-    | { name: 'desk_forward_failed'; reason: 'message' | 'emergency' }
+    | { name: 'desk_forward_failed'; reason: 'message' | 'emergency' | 'handoff' }
     | { name: 'reply_failed'; reason: WhatsappErrorKind | 'unexpected'; amount: number }
   );
