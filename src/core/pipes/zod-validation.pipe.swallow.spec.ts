@@ -14,7 +14,7 @@ describe('QE-005: erro que não é ZodError no ZodValidationPipe', () => {
 
   const metadata = { type: 'body', metatype: ThrowingDto } as unknown as ArgumentMetadata;
 
-  it.fails('QE-005 propaga o erro inesperado em vez de devolver undefined', () => {
+  it('QE-005 propaga o erro inesperado em vez de devolver undefined', () => {
     const pipe = new ZodValidationPipe();
 
     expect(() => pipe.transform({ name: 'Ana' }, metadata)).toThrow(failure);
