@@ -31,13 +31,13 @@ export class HandoffActiveStateService {
     if (!state) return null;
     const now = this.clock.now();
     if (!isExpired(state, now)) return state;
-    emitHandoffEvent(
-      this.events,
-      'handoff_expired',
+    emitHandoffEvent({
+      events: this.events,
+      name: 'handoff_expired',
       state,
-      state.handoffId ?? randomUUID(),
-      now.getTime() - Date.parse(state.requestedAt ?? state.since),
-    );
+      handoffId: state.handoffId ?? randomUUID(),
+      durationMs: now.getTime() - Date.parse(state.requestedAt ?? state.since),
+    });
     resolveCycle(this.events, state, 'handoff_expired');
     if (this.desk.enabled) {
       try {

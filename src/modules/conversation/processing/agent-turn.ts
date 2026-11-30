@@ -3,13 +3,21 @@ import { msg } from '../flow/messages/messages';
 import { text } from '../flow/messages/replies';
 import type { TurnDeps } from './turn';
 
-export async function agentTurn(
-  deps: TurnDeps,
-  phone: string,
-  inbound: DeskInbound,
-  emergency: boolean,
-  log: object,
-): Promise<void> {
+type AgentTurnInput = {
+  deps: TurnDeps;
+  phone: string;
+  inbound: DeskInbound;
+  emergency: boolean;
+  log: object;
+};
+
+export async function agentTurn({
+  deps,
+  phone,
+  inbound,
+  emergency,
+  log,
+}: AgentTurnInput): Promise<void> {
   const { conversations, sender, relay } = deps;
   const claimed = emergency && (await conversations.claimEmergencyNotice(phone));
   const instructed = claimed && (await sender.sendAll(phone, [text(msg.emergency)], log));

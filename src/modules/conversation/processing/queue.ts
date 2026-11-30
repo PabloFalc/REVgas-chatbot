@@ -5,13 +5,12 @@ import { errorInfo } from '../error-info';
 import type { OrderState } from '../flow/flow.types';
 import { detectEmergency } from '../flow/human-handoff/emergency';
 import {
-  asksForAgent,
-  asksToLeaveQueue,
   HANDOFF_CHOICE,
   ORDER_START_CHOICE,
   QUEUE_LEAVE_CHOICE,
   queueNotice,
 } from '../flow/human-handoff/handoff';
+import { asksForAgent, asksToLeaveQueue } from '../flow/human-handoff/handoff-intent';
 import { msg } from '../flow/messages/messages';
 import { text } from '../flow/messages/replies';
 import type { TurnDeps, TurnInput } from './turn';

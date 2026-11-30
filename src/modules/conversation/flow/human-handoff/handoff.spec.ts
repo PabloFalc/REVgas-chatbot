@@ -5,8 +5,6 @@ import { msg } from '../messages/messages';
 import { text } from '../messages/replies';
 import { createFakeTools, FAKE_PHONE } from '../testing/fake-tools';
 import {
-  asksForAgent,
-  asksToLeaveQueue,
   HANDOFF_CHOICE,
   handoff,
   handoffButton,
@@ -14,6 +12,7 @@ import {
   QUEUE_LEAVE_CHOICE,
   queueNotice,
 } from './handoff';
+import { asksForAgent, asksToLeaveQueue } from './handoff-intent';
 
 const state: OrderState = { step: 'askName', customer: {} };
 

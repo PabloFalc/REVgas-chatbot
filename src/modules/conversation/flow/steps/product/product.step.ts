@@ -20,13 +20,13 @@ import {
 const chooseProduct: AskFn = async (state, tools) => {
   const products = ordered(await tools.listProducts(priceCustomer(state)), state.boughtProductIds);
   if (products.length === 0) return { state, replies: [offer(msg.noProductsAvailable)] };
-  return showProducts(
-    { ...state, productOptions: products },
-    'chooseProduct',
+  return showProducts({
+    state: { ...state, productOptions: products },
+    step: 'chooseProduct',
     products,
-    true,
+    withSearch: true,
     tools,
-  );
+  });
 };
 
 const searchProduct: AskFn = async state => ({
@@ -96,7 +96,13 @@ const handleSearchProduct: HandleFn = async (state, input, tools) => {
   if (found.length === 0) {
     return { state: { ...next, step: 'searchProduct' }, replies: [text(msg.productNotFound)] };
   }
-  return showProducts(next, 'searchProduct', found, false, tools);
+  return showProducts({
+    state: next,
+    step: 'searchProduct',
+    products: found,
+    withSearch: false,
+    tools,
+  });
 };
 
 const pickProduct: AskFn = async state => {

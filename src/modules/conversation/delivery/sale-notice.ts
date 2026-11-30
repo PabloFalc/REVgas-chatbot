@@ -42,24 +42,34 @@ async function loadNotice(deps: KeepDeps, phone: string, log: object): Promise<S
   }
 }
 
-async function deliverNotice(
-  deps: SettleDeps,
-  phone: string,
-  notice: SaleNotice,
-  route: ConversationRoute,
-  log: object,
-): Promise<boolean> {
+type DeliverNoticeInput = {
+  deps: SettleDeps;
+  phone: string;
+  notice: SaleNotice;
+  route: ConversationRoute;
+  log: object;
+};
+
+async function deliverNotice({
+  deps,
+  phone,
+  notice,
+  route,
+  log,
+}: DeliverNoticeInput): Promise<boolean> {
   if (route === 'agent') return deps.handoff.notePendingSale(phone, notice.saleId);
   return deps.send(phone, notice.replies, log);
 }
 
-async function clearNotice(
-  deps: KeepDeps,
-  phone: string,
-  notice: SaleNotice,
-  route: ConversationRoute,
-  log: object,
-): Promise<void> {
+type ClearNoticeInput = {
+  deps: KeepDeps;
+  phone: string;
+  notice: SaleNotice;
+  route: ConversationRoute;
+  log: object;
+};
+
+async function clearNotice({ deps, phone, notice, route, log }: ClearNoticeInput): Promise<void> {
   try {
     await deps.conversations.clearSaleNotice(phone);
     deps.logger.info({ ...log, saleId: notice.saleId, route }, 'Aviso de venda pendente resolvido');
@@ -79,7 +89,7 @@ export async function settleSaleNotice(
 ): Promise<Reply[]> {
   const notice = await loadNotice(deps, phone, log);
   if (notice === null) return [];
-  if (!(await deliverNotice(deps, phone, notice, route, log))) return [];
-  await clearNotice(deps, phone, notice, route, log);
+  if (!(await deliverNotice({ deps, phone, notice, route, log }))) return [];
+  await clearNotice({ deps, phone, notice, route, log });
   return route === 'agent' ? [] : notice.replies;
 }

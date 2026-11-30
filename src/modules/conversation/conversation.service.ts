@@ -10,21 +10,17 @@ import { HandoffService } from 'src/modules/handoff/handoff.service';
 import { maskPhone } from 'src/utils/personal-data/mask';
 import { BotEventsRepository } from '../metrics/bot-events.repository';
 import { ReplySender } from './delivery/reply-sender';
-import { type ConversationRoute, settleSaleNotice } from './delivery/sale-notice';
+import { settleSaleNotice } from './delivery/sale-notice';
 import { WINDOW_CLOSED_CODE } from './desk/desk-events.service';
 import { DeskRelay } from './desk/desk-relay';
 import { errorInfo } from './error-info';
-import type { OrderState } from './flow/flow.types';
-import { detectEmergency } from './flow/human-handoff/emergency';
 import { msg } from './flow/messages/messages';
 import { text } from './flow/messages/replies';
 import { FlowToolsService } from './flow-tools/flow-tools';
 import { MessagingGateway } from './messaging.gateway';
-import { agentTurn } from './processing/agent-turn';
-import { botTurn } from './processing/bot-turn';
-import { toDeskInbound, toIncoming } from './processing/incoming';
-import { resumeFromQueue } from './processing/queue';
-import type { TurnDeps, TurnInput } from './processing/turn';
+import { toIncoming } from './processing/incoming';
+import { processTurn } from './processing/process-turn';
+import type { TurnDeps } from './processing/turn';
 import { ConversationRepository, type LockOutcome } from './state/conversation.repository';
 
 @Injectable()
@@ -106,7 +102,7 @@ export class ConversationService {
     try {
       outcome = await this.conversations.withPhoneLock(event.from, () => {
         started = true;
-        return this.processTurn(incoming, startedAt, log);
+        return processTurn(this.deps, incoming, startedAt, log);
       });
     } catch (error) {
       if (started) {
@@ -132,51 +128,6 @@ export class ConversationService {
       await this.messaging.markAsRead(messageId);
     } catch (error) {
       this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao marcar mensagem como lida');
-    }
-  }
-
-  private async processTurn(
-    incoming: TurnInput['incoming'],
-    startedAt: number,
-    log: object,
-  ): Promise<void> {
-    const phone = incoming.from;
-    const inbound = toDeskInbound(incoming.content);
-    const context = await this.loadContext(phone, log);
-    if (context === null) {
-      await this.deps.sender.sendAll(phone, [text(msg.unavailable)], log);
-      return;
-    }
-    const urgent = inbound.type === 'text' && detectEmergency(inbound.text);
-    const deferNotice = urgent && context.route !== 'agent';
-    const saleNotice = deferNotice
-      ? []
-      : await this.deps.settleSaleNotice(phone, context.route, log);
-    if (context.route === 'agent') {
-      await agentTurn(this.deps, phone, inbound, urgent, log);
-      return;
-    }
-    const input: TurnInput = { incoming, inbound, saleNotice, deferNotice, startedAt };
-    if (context.route === 'bot') {
-      await botTurn(this.deps, input, incoming, context.before, [], log);
-      return;
-    }
-    const resumed = await resumeFromQueue(this.deps, input, log);
-    if (resumed === null) return;
-    await botTurn(this.deps, input, resumed.turn, resumed.before, [text(msg.leftQueue)], log);
-  }
-
-  private async loadContext(
-    phone: string,
-    log: object,
-  ): Promise<{ route: ConversationRoute; before: OrderState | null } | null> {
-    try {
-      const route = await this.handoff.routeFor(phone);
-      const before = route === 'bot' ? await this.conversations.loadOrder(phone) : null;
-      return { route, before };
-    } catch (error) {
-      this.logger.error({ ...log, error: errorInfo(error) }, 'Falha ao ler o estado da conversa');
-      return null;
     }
   }
 

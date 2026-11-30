@@ -131,13 +131,13 @@ export class HandoffService {
     const handoffId = previous.handoffId ?? randomUUID();
     await this.repo.saveState(phone, toActive(previous, now, handoffId));
     await this.repo.saveThread(phone, { conversationId });
-    emitHandoffEvent(
-      this.events,
-      'handoff_assumed',
-      previous,
+    emitHandoffEvent({
+      events: this.events,
+      name: 'handoff_assumed',
+      state: previous,
       handoffId,
-      now.getTime() - Date.parse(requestedAt),
-    );
+      durationMs: now.getTime() - Date.parse(requestedAt),
+    });
     return { accepted: true, becameActive: true };
   }
 

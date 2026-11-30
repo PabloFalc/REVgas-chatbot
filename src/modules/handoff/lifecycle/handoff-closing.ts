@@ -25,13 +25,13 @@ export class HandoffClosing {
     }
     await repo.clearState(phone);
     await repo.clearThread(phone);
-    emitHandoffEvent(
+    emitHandoffEvent({
       events,
-      'handoff_left',
+      name: 'handoff_left',
       state,
-      state.handoffId ?? randomUUID(),
-      now.getTime() - Date.parse(state.requestedAt ?? state.since),
-    );
+      handoffId: state.handoffId ?? randomUUID(),
+      durationMs: now.getTime() - Date.parse(state.requestedAt ?? state.since),
+    });
     return 'left';
   }
 
@@ -43,13 +43,13 @@ export class HandoffClosing {
       if (state.status === 'active') {
         const resolvedAt = clock.now();
         const assumedAt = Date.parse(state.assumedAt ?? state.since);
-        emitHandoffEvent(
+        emitHandoffEvent({
           events,
-          'handoff_resolved',
+          name: 'handoff_resolved',
           state,
-          state.handoffId ?? randomUUID(),
-          resolvedAt.getTime() - assumedAt,
-        );
+          handoffId: state.handoffId ?? randomUUID(),
+          durationMs: resolvedAt.getTime() - assumedAt,
+        });
       }
       resolveCycle(events, state, 'human_resolved');
       await repo.clearState(phone);

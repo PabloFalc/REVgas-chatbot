@@ -85,13 +85,21 @@ function inputFor(entry: Entry, phone: string, cycles: string[], lastReplies: Re
   return { phone, content: { type: 'unsupported', originalType: 'image' } };
 }
 
-async function playTurn(
-  session: Session,
-  index: number,
-  entry: Entry,
-  state: OrderState | null,
-  lastReplies: Reply[],
-): Promise<TurnOutcome> {
+type PlayTurnInput = {
+  session: Session;
+  index: number;
+  entry: Entry;
+  state: OrderState | null;
+  lastReplies: Reply[];
+};
+
+async function playTurn({
+  session,
+  index,
+  entry,
+  state,
+  lastReplies,
+}: PlayTurnInput): Promise<TurnOutcome> {
   const { phone, cycles, failures, options } = session;
   const cycleId: string = state?.cycleId ?? cycleIdOf(cycles.length + 1);
   if (cycleId !== cycles[cycles.length - 1]) cycles.push(cycleId);
@@ -153,7 +161,13 @@ export async function simulate(sequence: Sequence, options: SimulateOptions = {}
       continue;
     }
     options.beforeTurn?.(index);
-    const outcome = await playTurn(session, index, entry, state, lastReplies);
+    const outcome = await playTurn({
+      session,
+      index,
+      entry,
+      state,
+      lastReplies,
+    });
     state = outcome.state;
     lastReplies = outcome.replies ?? lastReplies;
     turns.push(outcome.turn);

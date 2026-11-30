@@ -21,13 +21,15 @@ type Deps = {
 
 export type Advanced = { replies: Reply[]; result: StepResult; cycleId: string };
 
-async function persist(
-  deps: Deps,
-  phone: string,
-  state: OrderState | null,
-  now: Date,
-  log: object,
-): Promise<boolean> {
+type OrderUpdate = {
+  deps: Deps;
+  phone: string;
+  state: OrderState | null;
+  now: Date;
+  log: object;
+};
+
+async function persist({ deps, phone, state, now, log }: OrderUpdate): Promise<boolean> {
   try {
     if (state === null) {
       await deps.conversations.clearOrder(phone);
@@ -44,13 +46,7 @@ async function persist(
   }
 }
 
-async function updateReminder(
-  deps: Deps,
-  phone: string,
-  state: OrderState | null,
-  now: Date,
-  log: object,
-): Promise<void> {
+async function updateReminder({ deps, phone, state, now, log }: OrderUpdate): Promise<void> {
   try {
     if (state === null) {
       await deps.conversations.cancelReminder(phone);
@@ -63,13 +59,21 @@ async function updateReminder(
   }
 }
 
-async function runOrderFlow(
-  deps: Deps,
-  incoming: IncomingMessage,
-  before: OrderState | null,
-  cycleId: string,
-  log: object,
-): Promise<StepResult> {
+type RunOrderFlowInput = {
+  deps: Deps;
+  incoming: IncomingMessage;
+  before: OrderState | null;
+  cycleId: string;
+  log: object;
+};
+
+async function runOrderFlow({
+  deps,
+  incoming,
+  before,
+  cycleId,
+  log,
+}: RunOrderFlowInput): Promise<StepResult> {
   const phone = incoming.from;
   const tools = deps.flowTools.forPhone(
     phone,
@@ -89,7 +93,13 @@ export async function advanceOrder(
 ): Promise<Advanced> {
   const phone = incoming.from;
   const cycleId = before?.cycleId ?? randomUUID();
-  const result = await runOrderFlow(deps, incoming, before, cycleId, log);
+  const result = await runOrderFlow({
+    deps,
+    incoming,
+    before,
+    cycleId,
+    log,
+  });
 
   if (result.saleId !== undefined) {
     deps.logger.info(
@@ -106,8 +116,14 @@ export async function advanceOrder(
 
   if (result.state) result.state = { ...result.state, cycleId };
   const now = new Date();
-  const saved = await persist(deps, phone, result.state, now, log);
-  await updateReminder(deps, phone, result.state, now, log);
+  const saved = await persist({
+    deps,
+    phone,
+    state: result.state,
+    now,
+    log,
+  });
+  await updateReminder({ deps, phone, state: result.state, now, log });
 
   deps.logger.info(
     {

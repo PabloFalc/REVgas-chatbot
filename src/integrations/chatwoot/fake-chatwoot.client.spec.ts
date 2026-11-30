@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ChatwootError } from '../../core/errors/chatwoot/chatwoot.errors';
-import { type ChatwootFailureKind, FakeChatwootClient } from './fake-chatwoot.client';
+import type { ChatwootFailureKind } from './chatwoot-failure';
+import { FakeChatwootClient } from './fake-chatwoot.client';
 import { HttpChatwootClient } from './http-chatwoot.client';
 
 describe('FakeChatwootClient', () => {

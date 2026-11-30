@@ -23,14 +23,23 @@ async function ackAfterSale(deps: TurnDeps, input: TurnInput, log: object): Prom
   );
 }
 
-export async function botTurn(
-  deps: TurnDeps,
-  input: TurnInput,
-  turn: IncomingMessage,
-  before: OrderState | null,
-  confirmation: Reply[],
-  log: object,
-): Promise<void> {
+type BotTurnInput = {
+  deps: TurnDeps;
+  input: TurnInput;
+  turn: IncomingMessage;
+  before: OrderState | null;
+  confirmation: Reply[];
+  log: object;
+};
+
+export async function botTurn({
+  deps,
+  input,
+  turn,
+  before,
+  confirmation,
+  log,
+}: BotTurnInput): Promise<void> {
   const { incoming, inbound, saleNotice, deferNotice, startedAt } = input;
   if (before === null && (await isAckAfterSale(deps, turn, log))) {
     await ackAfterSale(deps, input, log);
