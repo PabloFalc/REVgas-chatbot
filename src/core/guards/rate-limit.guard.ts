@@ -10,7 +10,7 @@ import { ThrottlerError } from '../erros/throttler.error';
 
 @Injectable()
 class RateLimitGuard extends ThrottlerGuard {
-  protected throwThrottlingException(
+  protected override throwThrottlingException(
     _context: ExecutionContext,
     details: ThrottlerLimitDetail,
   ): Promise<void> {
