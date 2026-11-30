@@ -1071,6 +1071,42 @@ describe('ConversationService atendente', () => {
     expect(logger.error).not.toHaveBeenCalled();
   });
 
+  it('registra desk_forward_failed só quando o repasse da mensagem falha', async () => {
+    const { service, handoff, mirror, events } = setup();
+    handoff.routeFor.mockResolvedValue('agent');
+    mirror.forwardToAgent.mockResolvedValueOnce('failed');
+    mirror.forwardToAgent.mockResolvedValueOnce('delivered');
+    mirror.forwardToAgent.mockResolvedValueOnce('no_active_conversation');
+    mirror.forwardToAgent.mockResolvedValueOnce('desk_disabled');
+
+    for (const id of ['F1', 'F2', 'F3', 'F4']) {
+      await service.handle(parseWebhook(textWebhook('oi', `wamid.${id}`)));
+    }
+
+    const failed = events.record.mock.calls.filter(
+      ([event]) => event.name === 'desk_forward_failed',
+    );
+    expect(failed).toEqual([[{ name: 'desk_forward_failed', reason: 'message' }]]);
+  });
+
+  it('registra desk_forward_failed quando o aviso de emergência falha', async () => {
+    const { service, handoff, events } = setup();
+    handoff.routeFor.mockResolvedValue('agent');
+    handoff.flagEmergency.mockResolvedValueOnce('failed');
+    handoff.flagEmergency.mockResolvedValueOnce('delivered');
+    handoff.flagEmergency.mockResolvedValueOnce('no_active_conversation');
+    handoff.flagEmergency.mockResolvedValueOnce('desk_disabled');
+
+    for (const id of ['G1', 'G2', 'G3', 'G4']) {
+      await service.handle(parseWebhook(textWebhook('tem cheiro de gás aqui', `wamid.${id}`)));
+    }
+
+    const failed = events.record.mock.calls.filter(
+      ([event]) => event.name === 'desk_forward_failed',
+    );
+    expect(failed).toEqual([[{ name: 'desk_forward_failed', reason: 'emergency' }]]);
+  });
+
   it('emergência avisada ao atendente loga o sucesso', async () => {
     const { service, handoff, logger } = setup();
     handoff.routeFor.mockResolvedValueOnce('agent');

@@ -395,6 +395,7 @@ export class ConversationService {
       const result = await this.deskMirror.forwardToAgent(phone, inbound);
       if (result === 'delivered') this.logger.info(log, 'Mensagem repassada ao atendente');
       else this.logger.warn(log, FORWARD_NOT_DELIVERED[result]);
+      if (result === 'failed') this.track({ name: 'desk_forward_failed', reason: 'message' });
     } catch (error) {
       this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao repassar ao atendente');
     }
@@ -413,6 +414,7 @@ export class ConversationService {
       const result = await this.handoff.flagEmergency(phone);
       if (result === 'delivered') this.logger.info(log, 'Emergência avisada ao atendente');
       else this.logger.warn(log, EMERGENCY_NOT_NOTIFIED[result]);
+      if (result === 'failed') this.track({ name: 'desk_forward_failed', reason: 'emergency' });
     } catch (error) {
       this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao avisar a emergência');
     }
