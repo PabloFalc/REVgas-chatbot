@@ -36,6 +36,9 @@ export const envConfigSchema = z
     REDIS_TLS: z.stringbool().default(false),
     REDIS_DB: z.coerce.number().int().min(0).max(15).default(0),
 
+    SCHEDULERS_ENABLED: z.stringbool().default(true),
+    RATE_LIMIT_ENABLED: z.stringbool().default(true),
+    PRESSURE_ENABLED: z.stringbool().default(true),
     PRESSURE_MAX_HEAP_BYTES: z.coerce.number().default(500_000_000),
     PRESSURE_MAX_RSS_BYTES: z.coerce.number().default(800_000_000),
 
@@ -189,6 +192,18 @@ export const envConfigSchema = z
   .refine(value => value.NODE_ENV !== 'production' || !!value.REDIS_PASSWORD, {
     path: ['REDIS_PASSWORD'],
     message: 'REDIS_PASSWORD é obrigatório em produção',
+  })
+  .refine(value => value.NODE_ENV !== 'production' || value.SCHEDULERS_ENABLED, {
+    path: ['SCHEDULERS_ENABLED'],
+    message: 'SCHEDULERS_ENABLED não pode ser false em produção',
+  })
+  .refine(value => value.NODE_ENV !== 'production' || value.RATE_LIMIT_ENABLED, {
+    path: ['RATE_LIMIT_ENABLED'],
+    message: 'RATE_LIMIT_ENABLED não pode ser false em produção',
+  })
+  .refine(value => value.NODE_ENV !== 'production' || value.PRESSURE_ENABLED, {
+    path: ['PRESSURE_ENABLED'],
+    message: 'PRESSURE_ENABLED não pode ser false em produção',
   })
   .refine(value => value.REVGAS_MODE !== 'live' || value.REVGAS_ALLOW_LIVE_SALES, {
     path: ['REVGAS_ALLOW_LIVE_SALES'],

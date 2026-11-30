@@ -25,10 +25,10 @@ aplicação **não sobe** (fail-closed). Todo o código importa `env` desse mód
 
 | Variável | Obrigatória | Default | Função e consequências |
 |---|---|---|---|
-| `NODE_ENV` | Não | `development` | `development` \| `production` \| `test`. Controla hardening por ambiente (máscara de erros, `/health` enxuto, throttle real, Swagger desligado em produção). Valor errado relaxa proteções de produção. |
+| `NODE_ENV` | Não | `development` | `development` \| `production` \| `test`. Controla hardening por ambiente (máscara de erros, `/health` enxuto, Swagger desligado em produção). Valor errado relaxa proteções de produção. |
 | `PORT` | Não | `3100` | Porta HTTP. |
 | `HOST` | Não | `0.0.0.0` | Interface de bind. `0.0.0.0` aceita conexões externas (necessário em container). |
-| `LOG_LEVEL` | Não | por `NODE_ENV` (ver abaixo) | `fatal` \| `error` \| `warn` \| `info` \| `debug` \| `trace` \| `silent`. Sobrescreve o nível do logger (Pino). Sem ela, o default é `debug` em dev, `info` em produção e `silent` em test. Use para subir/baixar a verbosidade sem editar código — ex.: `LOG_LEVEL=trace` ao caçar um bug, ou `LOG_LEVEL=debug` para ligar logs ao depurar um teste. |
+| `LOG_LEVEL` | Não | por `NODE_ENV` (ver abaixo) | `fatal` \| `error` \| `warn` \| `info` \| `debug` \| `trace` \| `silent`. Sobrescreve o nível do logger (Pino). Sem ela, o default é `debug` em dev e `info` nos demais ambientes. A suíte de testes fixa `LOG_LEVEL=silent` em `vitest.config.ts` e `vitest.config.e2e.ts`. Use para subir/baixar a verbosidade sem editar código — ex.: `LOG_LEVEL=trace` ao caçar um bug, ou `LOG_LEVEL=debug` para ligar logs ao depurar um teste. |
 | `LOG_FILE` | Não | — | Caminho de um arquivo para os logs (a pasta é criada; acrescenta ao fim). Com ela, nada de log sai no terminal: em dev o texto é o mesmo do `pino-pretty`, sem cores; fora de dev, JSON. O `pnpm chat` liga sozinho (`logs/chat.log`, ver [chat-simulator.md](./chat-simulator.md)). |
 
 > **Logger (`src/config/plugins/pino.config.ts`).** Em **dev** a saída é colorida e legível
@@ -73,6 +73,16 @@ aplicação **não sobe** (fail-closed). Todo o código importa `env` desse mód
 | `REDIS_PASSWORD` | Em produção | vazio | Senha (`AUTH`). Sem ela, um Redis exposto fica aberto a quem alcança a porta — e ele guarda o rate limit e o estado das conversas. Em produção o boot falha sem ela. |
 | `REDIS_DB` | Não | `0` | Índice do banco lógico do Redis (0 a 15). Os e2e usam `1` (`vitest.config.e2e.ts`) para não dividir chaves com o bot em dev. Redis gerenciado com um banco só (cluster) aceita apenas `0`. |
 | `REDIS_TLS` | Não | `false` | Liga TLS (`rediss://`). `false` em dev; **ligue em produção**. Redis gerenciado (Upstash/ElastiCache/Redis Cloud/Railway) normalmente **exige** TLS. |
+
+## Comportamentos ligados por padrão
+
+| Variável | Obrigatória | Default | Função e consequências |
+|---|---|---|---|
+| `SCHEDULERS_ENABLED` | Não | `true` | `false` impede os cinco agendadores de iniciar: atualização do catálogo, lembretes, fotografia da fila de handoff, retenção de métricas e varredura de tentativas de venda. Só a suíte de testes desliga; em produção deixe sem definir. |
+| `RATE_LIMIT_ENABLED` | Não | `true` | `false` sobe os limites de taxa para 9999 por minuto (padrão, `/health` e webhooks). Só a suíte de testes desliga. |
+| `PRESSURE_ENABLED` | Não | `true` | `false` não registra o plugin Under Pressure (veja a seção abaixo). Só a suíte de testes desliga. |
+
+Com `NODE_ENV=production`, `SCHEDULERS_ENABLED`, `RATE_LIMIT_ENABLED` e `PRESSURE_ENABLED` em `false` fazem a validação falhar e a aplicação não sobe.
 
 ## Under Pressure (circuit breaker de memória)
 
@@ -177,7 +187,7 @@ API pública e gratuita, sem chave. Detalhes em `docs/guides/integrations/viacep
 
 | Variável | Obrigatória | Default | Função e consequências |
 |---|---|---|---|
-| `VIACEP_MODE` | Não | vazio = automático | `live` ou `fake`. Vazio: `fake` com `NODE_ENV=test`, `live` nos demais casos. Em `fake` a rede não é usada. |
+| `VIACEP_MODE` | Não | vazio = automático | `live` ou `fake`. Vazio: `live`. A suíte de testes fixa `fake` nos dois `vitest.config*.ts`. Em `fake` a rede não é usada. |
 | `VIACEP_API_URL` | Não | `https://viacep.com.br/ws` | URL base. Validada como URL; a barra final é removida. |
 | `VIACEP_TIMEOUT_MS` | Não | `5000` | Timeout de cada consulta. Estourou, a consulta falha com `ViacepError`. |
 
@@ -259,7 +269,7 @@ Além dos tipos, o schema aplica refinamentos que **derrubam o boot** se violado
 | Variável | Obrigatória | Default | Função e consequências |
 | --- | --- | --- | --- |
 | `METRICS_ENABLED` | Não | `true` | Liga os eventos do bot e sua limpeza. `false` desliga ambos sem alterar o fluxo. |
-| `METRICS_RETENTION_DAYS` | Não | `180` | Inteiro positivo. Eventos anteriores ao limite são removidos ao iniciar e a cada 24 horas; timer desligado em testes. |
-| `METRICS_QUEUE_SNAPSHOT_SECONDS` | Não | `300` | Inteiro de 30 em diante. Intervalo da fotografia da fila de handoff (`handoff_queue_snapshot`). Só roda com `METRICS_ENABLED=true`; timer desligado em testes. Com várias instâncias, uma trava no Redis evita fotografias duplicadas. |
+| `METRICS_RETENTION_DAYS` | Não | `180` | Inteiro positivo. Eventos anteriores ao limite são removidos ao iniciar e a cada 24 horas; desligado por `SCHEDULERS_ENABLED=false`. |
+| `METRICS_QUEUE_SNAPSHOT_SECONDS` | Não | `300` | Inteiro de 30 em diante. Intervalo da fotografia da fila de handoff (`handoff_queue_snapshot`). Só roda com `METRICS_ENABLED=true` e `SCHEDULERS_ENABLED=true`. Com várias instâncias, uma trava no Redis evita fotografias duplicadas. |
 
 O Metabase usa `docker/metabase.env`, ignorado pelo Git. `POSTGRES_PASSWORD` e `MB_DB_PASS` devem ter a mesma senha do banco de configuração; essa credencial é diferente da usada para ler `bot_events`. Setup e catálogo em [metrics.md](../modules/metrics.md).

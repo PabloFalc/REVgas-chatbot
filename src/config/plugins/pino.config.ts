@@ -8,9 +8,8 @@ import { createLogStream } from './log-stream';
 import { maskLogLine } from './mask-log-line';
 
 const isDev = env.NODE_ENV === 'development';
-const isTest = env.NODE_ENV === 'test';
 
-const level = env.LOG_LEVEL ?? (isTest ? 'silent' : isDev ? 'debug' : 'info');
+const level = env.LOG_LEVEL ?? (isDev ? 'debug' : 'info');
 
 type PinoRequest = IncomingMessage & { id?: string | number };
 

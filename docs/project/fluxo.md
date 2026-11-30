@@ -173,7 +173,7 @@ Se o cliente some no meio do pedido, o bot manda um lembrete aos 10 min sem mens
 - Nunca durante `creatingSale`.
 - Repete a pergunta da etapa atual com o aviso de que o pedido fica guardado por mais 5 minutos.
 - Não renova o TTL de 15 min do pedido: só mensagem do cliente renova.
-- O agendador varre a cada 30 s e fica desligado com `NODE_ENV=test`.
+- O agendador varre a cada 30 s e fica desligado com `SCHEDULERS_ENABLED=false`.
 - **No [modo dúvida](#modo-dúvida)** o agendamento é de 2 min 30 s (`QUESTION_NUDGE_AFTER_MS`, 150.000 ms): sai uma vez "Parece que sua dúvida foi resolvida. Vamos continuar seu pedido?" seguido da pergunta da etapa, e o modo dúvida termina. O aviso não renova o TTL, não grava `reminder_sent` e reagenda o lembrete de 10 min para `lastInboundAt + 600.000 ms`. Também não sai com handoff `queued` ou `active`. Linha do tempo: resposta em t=0, aviso entre 150 e 180 s, lembrete aos 600 s, expiração aos 900 s.
 
 ## Handoff para atendente

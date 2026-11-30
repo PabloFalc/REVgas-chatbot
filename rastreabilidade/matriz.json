@@ -20,7 +20,7 @@
       },
       {
         "module": "src/modules/order/order.service.ts",
-        "line": 75,
+        "line": 72,
         "symbol": "async createSale("
       }
     ],
@@ -830,7 +830,7 @@
       },
       {
         "module": "src/modules/order/order.service.ts",
-        "line": 75,
+        "line": 72,
         "symbol": "async createSale("
       }
     ],
@@ -1214,7 +1214,7 @@
     "implementation": [
       {
         "module": "src/config/plugins/pino.config.ts",
-        "line": 124,
+        "line": 123,
         "symbol": "export function redactPii<T>(value: T): T {"
       },
       {
@@ -1301,7 +1301,7 @@
     "implementation": [
       {
         "module": "src/modules/order/order.service.ts",
-        "line": 75,
+        "line": 72,
         "symbol": "async createSale("
       },
       {
@@ -1376,12 +1376,12 @@
     "implementation": [
       {
         "module": "src/modules/order/order.service.ts",
-        "line": 36,
+        "line": 37,
         "symbol": "function saleOutcomeOf(error: unknown): SaleAttemptOutcome {"
       },
       {
         "module": "src/modules/order/order.service.ts",
-        "line": 75,
+        "line": 72,
         "symbol": "async createSale("
       },
       {
@@ -1473,7 +1473,7 @@
     "implementation": [
       {
         "module": "src/modules/order/order.service.ts",
-        "line": 36,
+        "line": 37,
         "symbol": "function saleOutcomeOf(error: unknown): SaleAttemptOutcome {"
       },
       {
@@ -1724,12 +1724,12 @@
     "implementation": [
       {
         "module": "src/modules/order/sale-attempts.sweeper.ts",
-        "line": 39,
+        "line": 40,
         "symbol": "async sweep(errorKind: 'restart' | 'stale' = 'restart'): Promise<void> {"
       },
       {
         "module": "src/modules/order/order.service.ts",
-        "line": 142,
+        "line": 139,
         "symbol": "async markAttemptStale(cycleId: string | undefined, track: Track): Promise<void> {"
       },
       {
@@ -1815,17 +1815,17 @@
     "implementation": [
       {
         "module": "src/modules/conversation/conversation.service.ts",
-        "line": 513,
+        "line": 514,
         "symbol": "private async settleSaleNotice("
       },
       {
         "module": "src/modules/conversation/conversation.service.ts",
-        "line": 498,
+        "line": 499,
         "symbol": "private async keepSaleNotice(phone: string, notice: SaleNotice, log: object): Promise<void> {"
       },
       {
         "module": "src/modules/order/order.service.ts",
-        "line": 151,
+        "line": 148,
         "symbol": "private async finishAttempt(cycleId: string, outcome: SaleAttemptOutcome): Promise<void> {"
       }
     ],
@@ -1936,12 +1936,12 @@
       },
       {
         "module": "src/modules/conversation/conversation.service.ts",
-        "line": 144,
+        "line": 145,
         "symbol": "private async onMessage(event: InboundMessageEvent): Promise<void> {"
       },
       {
         "module": "src/modules/conversation/conversation.service.ts",
-        "line": 337,
+        "line": 338,
         "symbol": "private async waitInQueue("
       }
     ],
@@ -1967,13 +1967,13 @@
       {
         "type": "unit",
         "file": "src/modules/conversation/reminder.scheduler.spec.ts",
-        "line": 189,
+        "line": 191,
         "text": "it.each(['queued', 'agent'] as const)("
       },
       {
         "type": "unit",
         "file": "src/modules/conversation/reminder.scheduler.spec.ts",
-        "line": 209,
+        "line": 211,
         "text": "it('não envia lembrete quando existe handoff aberto', async () => {"
       },
       {
@@ -2020,7 +2020,7 @@
       },
       {
         "module": "src/modules/conversation/desk-events.service.ts",
-        "line": 83,
+        "line": 84,
         "symbol": "private async relayAgentMessage(phone: string, event: AgentMessage): Promise<void> {"
       },
       {
@@ -2681,7 +2681,7 @@
     "implementation": [
       {
         "module": "src/modules/assistant/ai-usage.repository.ts",
-        "line": 19,
+        "line": 20,
         "symbol": "async consume(phone: string, cost: number): Promise<boolean> {"
       }
     ],
@@ -3182,25 +3182,25 @@
       {
         "type": "unit",
         "file": "src/modules/conversation/reminder.scheduler.spec.ts",
-        "line": 70,
+        "line": 72,
         "text": "it('envia e salva mantendo o TTL', async () => {"
       },
       {
         "type": "unit",
         "file": "src/modules/conversation/reminder.scheduler.spec.ts",
-        "line": 146,
+        "line": 148,
         "text": "it('pedido expirado não envia', async () => {"
       },
       {
         "type": "unit",
         "file": "src/modules/conversation/reminder.scheduler.spec.ts",
-        "line": 209,
+        "line": 211,
         "text": "it('não envia lembrete quando existe handoff aberto', async () => {"
       },
       {
         "type": "unit",
         "file": "src/modules/conversation/reminder.scheduler.spec.ts",
-        "line": 361,
+        "line": 378,
         "text": "it('lembrete enviado aos 10 min não estende o TTL do pedido', async () => {"
       },
       {

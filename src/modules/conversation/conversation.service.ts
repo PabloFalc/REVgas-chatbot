@@ -10,6 +10,7 @@ import type {
 import type { DeskInbound } from 'src/modules/handoff/contracts/handoff.types';
 import { DeskMirrorService, type ForwardResult } from 'src/modules/handoff/desk-mirror.service';
 import { type EmergencyResult, HandoffService } from 'src/modules/handoff/handoff.service';
+import { errorName } from 'src/utils/error-name';
 import { maskPhone } from 'src/utils/mask';
 import { sleep } from 'src/utils/sleep';
 import { BotEventsRepository } from '../metrics/bot-events.repository';
@@ -566,7 +567,7 @@ export class ConversationService {
         this.logger.warn(
           {
             ...log,
-            cause: error.cause instanceof Error ? error.cause.name : typeof error.cause,
+            cause: errorName(error.cause),
           },
           'Falha em ferramenta do fluxo',
         );

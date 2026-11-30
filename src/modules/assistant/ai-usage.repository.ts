@@ -3,6 +3,7 @@ import { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
 import { RedisService } from 'src/infra/cache/redis.service';
 import { HOUR_SECONDS } from 'src/utils/duration';
+import { errorName } from 'src/utils/error-name';
 
 export const AI_USAGE_PREFIX = 'assistant:ai-usage';
 const AI_USAGE_TTL_SECONDS = HOUR_SECONDS;
@@ -31,7 +32,7 @@ export class AiUsageRepository {
       this.logger.warn(
         {
           component: 'assistant',
-          error: error instanceof Error ? error.name : 'unknown',
+          error: errorName(error),
         },
         'Falha ao contar chamadas de IA; chamada bloqueada',
       );

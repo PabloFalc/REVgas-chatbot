@@ -179,8 +179,9 @@ rotas que disparam erros do banco.
 
 `tests/app.e2e.spec.ts` cobre o app padrão: `GET /health` → `200`.
 
-Em `NODE_ENV=test` os rate limits ficam relaxados (limite 9999) e o logger fica `silent` (suba com
-`LOG_LEVEL=debug` ao depurar).
+Os dois `vitest.config*.ts` definem `RATE_LIMIT_ENABLED=false` (limite 9999), `SCHEDULERS_ENABLED=false`,
+`PRESSURE_ENABLED=false` e `LOG_LEVEL=silent` (suba com `LOG_LEVEL=debug` ao depurar). O `vitest.config.ts`
+também fixa `VIACEP_MODE=fake`.
 
 > O e2e roda no banco `<nome>_e2e`, não no de desenvolvimento. Mesmo assim a limpeza é
 > **escopada por suíte** (apaga só os dados daquele teste), porque as suítes compartilham esse banco

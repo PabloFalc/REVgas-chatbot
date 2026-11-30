@@ -5,6 +5,7 @@ import {
   type RevgasErrorKind,
   RevgasUnknownOutcomeError,
 } from 'src/core/erros/revgas/revgas.errors';
+import { errorName } from 'src/utils/error-name';
 import { toCents } from 'src/utils/money';
 import type { MetricEvent } from '../metrics/contracts/metrics.types';
 import {
@@ -48,10 +49,6 @@ function unknownReason(
   return errorKind === 'timeout' || errorKind === 'server_error' || errorKind === 'invalid_response'
     ? errorKind
     : 'other';
-}
-
-function errorName(error: unknown): string {
-  return error instanceof Error ? error.name : typeof error;
 }
 
 @Injectable()

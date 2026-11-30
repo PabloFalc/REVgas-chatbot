@@ -20,7 +20,7 @@ const address = await viacep.lookup('64000-000');
 | `live` | `GET {VIACEP_API_URL}/{cep}/json/` com `fetch` e `AbortSignal.timeout` |
 | `fake` | `FakeViacepClient` em memória, sem rede |
 
-Vazio: `fake` com `NODE_ENV=test`, `live` nos demais casos.
+Vazio: `live`. A suíte de testes fixa `fake`.
 
 ## Variáveis
 

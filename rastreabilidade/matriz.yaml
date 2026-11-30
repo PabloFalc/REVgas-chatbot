@@ -15,7 +15,7 @@
       line: 37
       symbol: "function buildOrder(state: OrderState): SaleOrder | null {"
     - module: "src/modules/order/order.service.ts"
-      line: 75
+      line: 72
       symbol: "async createSale("
   verification:
     - type: "unit"
@@ -570,7 +570,7 @@
       line: 10
       symbol: "export const OFFERED_PAYMENT_TYPES = ["
     - module: "src/modules/order/order.service.ts"
-      line: 75
+      line: 72
       symbol: "async createSale("
   verification:
     - type: "unit"
@@ -834,7 +834,7 @@
   description: "Dado CPF ou telefone cru, quando o sistema loga, anota no atendimento ou espelha no Chatwoot, então saem mascarados"
   implementation:
     - module: "src/config/plugins/pino.config.ts"
-      line: 124
+      line: 123
       symbol: "export function redactPii<T>(value: T): T {"
     - module: "src/utils/mask.ts"
       line: 7
@@ -894,7 +894,7 @@
   description: "Dado confirmação válida, quando a venda vai ao ERP, então a tentativa `pending` é gravada antes do POST, e sem gravação não há POST"
   implementation:
     - module: "src/modules/order/order.service.ts"
-      line: 75
+      line: 72
       symbol: "async createSale("
     - module: "src/modules/order/sale-attempts.repository.ts"
       line: 31
@@ -946,10 +946,10 @@
   description: "Dado POST sem resposta conclusiva (timeout, 429, resposta ilegível, erro de lock), quando a tentativa termina, então vira `uncertain`, o cliente vai a humano e não há retry"
   implementation:
     - module: "src/modules/order/order.service.ts"
-      line: 36
+      line: 37
       symbol: "function saleOutcomeOf(error: unknown): SaleAttemptOutcome {"
     - module: "src/modules/order/order.service.ts"
-      line: 75
+      line: 72
       symbol: "async createSale("
     - module: "src/modules/conversation/flow/steps/summary.step.ts"
       line: 194
@@ -1012,7 +1012,7 @@
   description: "Dado recusa definitiva do ERP (422), quando ocorre, então o cliente vê motivo próprio, sem número de pedido"
   implementation:
     - module: "src/modules/order/order.service.ts"
-      line: 36
+      line: 37
       symbol: "function saleOutcomeOf(error: unknown): SaleAttemptOutcome {"
     - module: "src/modules/conversation/flow/steps/summary.step.ts"
       line: 265
@@ -1185,10 +1185,10 @@
   description: "Dado `pending` com 60 s ou mais, quando a varredura ou a próxima mensagem passa, então vira `uncertain` e bloqueia nova venda do mesmo cliente"
   implementation:
     - module: "src/modules/order/sale-attempts.sweeper.ts"
-      line: 39
+      line: 40
       symbol: "async sweep(errorKind: 'restart' | 'stale' = 'restart'): Promise<void> {"
     - module: "src/modules/order/order.service.ts"
-      line: 142
+      line: 139
       symbol: "async markAttemptStale(cycleId: string | undefined, track: Track): Promise<void> {"
     - module: "src/modules/conversation/flow/steps/summary.step.ts"
       line: 194
@@ -1247,13 +1247,13 @@
   description: "Dado venda criada, quando falha o envio ao cliente ou a limpeza de estado, então a venda não se perde e o número é entregue depois"
   implementation:
     - module: "src/modules/conversation/conversation.service.ts"
-      line: 513
+      line: 514
       symbol: "private async settleSaleNotice("
     - module: "src/modules/conversation/conversation.service.ts"
-      line: 498
+      line: 499
       symbol: "private async keepSaleNotice(phone: string, notice: SaleNotice, log: object): Promise<void> {"
     - module: "src/modules/order/order.service.ts"
-      line: 151
+      line: 148
       symbol: "private async finishAttempt(cycleId: string, outcome: SaleAttemptOutcome): Promise<void> {"
   verification:
     - type: "unit"
@@ -1330,10 +1330,10 @@
       line: 201
       symbol: "async routeFor(phone: string): Promise<'bot' | 'queued' | 'agent'> {"
     - module: "src/modules/conversation/conversation.service.ts"
-      line: 144
+      line: 145
       symbol: "private async onMessage(event: InboundMessageEvent): Promise<void> {"
     - module: "src/modules/conversation/conversation.service.ts"
-      line: 337
+      line: 338
       symbol: "private async waitInQueue("
   verification:
     - type: "unit"
@@ -1350,11 +1350,11 @@
       text: "it('rota agent: repassa ao atendente sem fluxo, pedido, lembrete nem resposta', async () => {"
     - type: "unit"
       file: "src/modules/conversation/reminder.scheduler.spec.ts"
-      line: 189
+      line: 191
       text: "it.each(['queued', 'agent'] as const)("
     - type: "unit"
       file: "src/modules/conversation/reminder.scheduler.spec.ts"
-      line: 209
+      line: 211
       text: "it('não envia lembrete quando existe handoff aberto', async () => {"
     - type: "property"
       file: "src/modules/conversation/conversation.properties.spec.ts"
@@ -1387,7 +1387,7 @@
       line: 224
       symbol: "async markAgentMessage("
     - module: "src/modules/conversation/desk-events.service.ts"
-      line: 83
+      line: 84
       symbol: "private async relayAgentMessage(phone: string, event: AgentMessage): Promise<void> {"
     - module: "src/modules/handoff/handoff.service.ts"
       line: 291
@@ -1841,7 +1841,7 @@
   description: "Dado mais de 30 chamadas de IA por hora do mesmo telefone, ou Redis fora, então a chamada é bloqueada"
   implementation:
     - module: "src/modules/assistant/ai-usage.repository.ts"
-      line: 19
+      line: 20
       symbol: "async consume(phone: string, cost: number): Promise<boolean> {"
   verification:
     - type: "unit"
@@ -2185,19 +2185,19 @@
   verification:
     - type: "unit"
       file: "src/modules/conversation/reminder.scheduler.spec.ts"
-      line: 70
+      line: 72
       text: "it('envia e salva mantendo o TTL', async () => {"
     - type: "unit"
       file: "src/modules/conversation/reminder.scheduler.spec.ts"
-      line: 146
+      line: 148
       text: "it('pedido expirado não envia', async () => {"
     - type: "unit"
       file: "src/modules/conversation/reminder.scheduler.spec.ts"
-      line: 209
+      line: 211
       text: "it('não envia lembrete quando existe handoff aberto', async () => {"
     - type: "unit"
       file: "src/modules/conversation/reminder.scheduler.spec.ts"
-      line: 361
+      line: 378
       text: "it('lembrete enviado aos 10 min não estende o TTL do pedido', async () => {"
     - type: "unit"
       file: "src/modules/conversation/conversation.repository.spec.ts"

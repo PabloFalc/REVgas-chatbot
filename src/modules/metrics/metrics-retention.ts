@@ -18,7 +18,7 @@ export class MetricsRetention implements OnModuleInit, OnModuleDestroy {
   }
 
   onModuleInit(): void {
-    if (env.NODE_ENV === 'test' || !env.METRICS_ENABLED) return;
+    if (!env.SCHEDULERS_ENABLED || !env.METRICS_ENABLED) return;
     void this.prune();
     this.timer = setInterval(() => void this.prune(), RETENTION_INTERVAL_MS);
     this.timer.unref();

@@ -35,7 +35,7 @@ export class ReminderScheduler implements OnModuleInit, OnModuleDestroy {
   }
 
   onModuleInit(): void {
-    if (env.NODE_ENV === 'test') return;
+    if (!env.SCHEDULERS_ENABLED) return;
     this.timer = setInterval(() => void this.tick(), TICK_INTERVAL_MS);
     this.timer.unref();
   }

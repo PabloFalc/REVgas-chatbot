@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { errorName } from 'src/utils/error-name';
 import { createLogger } from '../../config/plugins/pino.config';
 import { removeLongDigitRuns } from '../../utils/cpf';
 import { PII_MARKER, sanitizeForLlm } from '../../utils/pii';
@@ -52,10 +53,6 @@ function sanitizeQuestion(question: string): string | null {
   return /[\p{L}\p{N}]/u.test(clean.replace(PII_MARKER, '')) ? clean : null;
 }
 
-function nameOf(error: unknown): string {
-  return error instanceof Error ? error.name : typeof error;
-}
-
 @Injectable()
 export class KnowledgeService {
   private readonly logger = createLogger('Knowledge');
@@ -90,7 +87,7 @@ export class KnowledgeService {
       return [...new Set(titles.map(title => title.replace(PART_SUFFIX, '')))];
     } catch (error) {
       this.logger.warn(
-        { component: 'knowledge', reason: 'unavailable', errorName: nameOf(error) },
+        { component: 'knowledge', reason: 'unavailable', errorName: errorName(error) },
         'Assuntos da base indisponíveis',
       );
       return [];
@@ -119,7 +116,7 @@ export class KnowledgeService {
     try {
       draft = await this.answers.draft(clean, sources, style);
     } catch (error) {
-      return this.unknown('unavailable', sources.length, { errorName: nameOf(error) });
+      return this.unknown('unavailable', sources.length, { errorName: errorName(error) });
     }
 
     if (draft.answer === null) return this.unknown('not_in_sources', sources.length);
@@ -153,7 +150,7 @@ export class KnowledgeService {
       if (all.length === 0) return { status: 'index_empty' };
       if (all.length <= FULL_BASE_CHUNKS) return { status: 'ok', chunks: all };
     } catch (error) {
-      return { status: 'unavailable', errorName: nameOf(error) };
+      return { status: 'unavailable', errorName: errorName(error) };
     }
     return this.searchSanitized(question, BROAD_TOP_K);
   }
@@ -170,7 +167,7 @@ export class KnowledgeService {
       if (byVector.length === 0) return { status: 'index_empty' };
       return { status: 'ok', chunks: fuseCandidates(byVector, byText, { ...this.config, topK }) };
     } catch (error) {
-      return { status: 'unavailable', errorName: nameOf(error) };
+      return { status: 'unavailable', errorName: errorName(error) };
     }
   }
 

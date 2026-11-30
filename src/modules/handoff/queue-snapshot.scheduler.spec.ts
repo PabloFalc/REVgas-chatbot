@@ -89,7 +89,9 @@ describe('QueueSnapshotScheduler', () => {
     );
   });
 
-  it('não inicia no ambiente de teste', () => {
+  it('não inicia com SCHEDULERS_ENABLED desligado', () => {
+    vi.spyOn(env, 'SCHEDULERS_ENABLED', 'get').mockReturnValue(false);
+    vi.spyOn(env, 'METRICS_ENABLED', 'get').mockReturnValue(true);
     const { scheduler, repo } = setup();
     scheduler.onModuleInit();
     expect(repo.claimQueueSnapshot).not.toHaveBeenCalled();
@@ -97,7 +99,7 @@ describe('QueueSnapshotScheduler', () => {
 
   it('fotografa ao iniciar, repete no intervalo e para ao destruir', async () => {
     vi.useFakeTimers();
-    vi.spyOn(env, 'NODE_ENV', 'get').mockReturnValue('development');
+    vi.spyOn(env, 'SCHEDULERS_ENABLED', 'get').mockReturnValue(true);
     vi.spyOn(env, 'METRICS_ENABLED', 'get').mockReturnValue(true);
     const { scheduler, events } = setup();
     scheduler.onModuleInit();

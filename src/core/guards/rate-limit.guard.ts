@@ -31,7 +31,7 @@ const throttler = ThrottlerModule.forRootAsync({
       {
         name: 'default',
         ttl: 60_000,
-        limit: env.NODE_ENV === 'test' ? 9999 : 50,
+        limit: env.RATE_LIMIT_ENABLED ? 50 : 9999,
         blockDuration: 60_000,
       },
     ],
