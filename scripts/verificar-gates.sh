@@ -13,7 +13,6 @@ src/modules/conversation/flow/steps/address.step.ts:458
 src/modules/conversation/flow/free-text.ts:321
 src/modules/conversation/flow/steps/summary.step.ts:390
 src/modules/conversation/flow/messages.ts:240
-src/modules/handoff/handoff.service.ts:336
 src/modules/conversation/flow/testing/simulation.ts:271
 src/modules/conversation/flow/typed-answers.ts:243
 src/modules/conversation/flow/testing/arbitraries.ts:243
