@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_QUANTITY, type OrderState } from './flow.types';
 import { queueNotice } from './handoff';
-import { msg } from './messages';
+import { msg } from './messages/messages';
+import { text } from './messages/replies';
 import { nextStep } from './next-step';
-import { text } from './replies';
 import './steps';
 import { createFakeTools } from './testing/fake-tools';
 

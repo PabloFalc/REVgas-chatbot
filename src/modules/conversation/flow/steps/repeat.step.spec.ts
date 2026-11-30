@@ -1,9 +1,9 @@
 import type { LastOrder } from 'src/modules/customer/contracts/customer.types';
 import { describe, expect, it, vi } from 'vitest';
 import { type FlowInput, type OrderState, ToolError } from '../flow.types';
-import { msg } from '../messages';
+import { msg } from '../messages/messages';
+import { buttons, text } from '../messages/replies';
 import { nextStep } from '../next-step';
-import { buttons, text } from '../replies';
 import { createFakeTools, FAKE_PHONE } from '../testing/fake-tools';
 import { handlers } from './index';
 import { offerOrNext } from './repeat.step';

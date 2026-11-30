@@ -7,8 +7,8 @@ import {
   type StepResult,
 } from './flow.types';
 import { handoffReply, handoffSummary } from './handoff';
-import { msg } from './messages';
-import { text } from './replies';
+import { msg } from './messages/messages';
+import { text } from './messages/replies';
 import { asks } from './steps/registry';
 
 async function goTo(state: OrderState, step: Step, tools: FlowTools): Promise<StepResult> {

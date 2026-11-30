@@ -4,7 +4,7 @@ import type { OrderStatus } from 'src/modules/order/contracts/order.types';
 import { formatMoney } from 'src/utils/money';
 import { parseBrasiliaTimestamp } from 'src/utils/parse-brasilia-timestamp';
 import type { Opening, ServiceWindow } from 'src/utils/service-hours';
-import type { OrderState } from './flow.types';
+import type { OrderState } from '../flow.types';
 
 export function storeContact(phone?: string): string {
   return phone ? `Fale com a revenda: ${phone}.` : 'Fale direto com a revenda.';

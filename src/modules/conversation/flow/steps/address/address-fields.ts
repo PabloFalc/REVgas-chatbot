@@ -1,7 +1,7 @@
 import type { AddressDraft, AddressField } from 'src/modules/address/contracts/address.types';
-import type { OrderState, StepResult } from '../flow.types';
-import { msg } from '../messages';
-import { text } from '../replies';
+import type { OrderState, StepResult } from '../../flow.types';
+import { msg } from '../../messages/messages';
+import { text } from '../../messages/replies';
 
 export const CEP_PATTERN = /^\s*\d{5}-?\d{3}\s*$/;
 const NUMBER_PATTERN = /^(\d{1,5}(?!\d)[a-zA-Z]?)\s*[,-]?\s*(.*)$/;

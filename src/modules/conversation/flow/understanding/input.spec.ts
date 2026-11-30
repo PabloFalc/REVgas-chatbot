@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FlowInput } from './flow.types';
+import type { FlowInput } from '../flow.types';
 import { choiceOf, clip, textOf } from './input';
 
 const choice: FlowInput = { phone: '1', content: { type: 'choice', id: 'product:12' } };

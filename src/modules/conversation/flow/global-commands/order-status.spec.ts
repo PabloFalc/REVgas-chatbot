@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { runFlow } from './flow';
-import type { OrderState } from './flow.types';
-import { msg } from './messages';
+import { runFlow } from '../flow';
+import type { OrderState } from '../flow.types';
+import { msg } from '../messages/messages';
+import { text } from '../messages/replies';
+import { createFakeTools, FAKE_PHONE } from '../testing/fake-tools';
 import { isOrderStatusQuestion } from './order-status';
-import { text } from './replies';
-import { createFakeTools, FAKE_PHONE } from './testing/fake-tools';
 
 const input = (body: string, phone = FAKE_PHONE) => ({
   phone,

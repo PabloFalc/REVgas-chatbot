@@ -14,12 +14,12 @@ import {
   SaleUncertainError,
 } from 'src/modules/order/contracts/order.types';
 import { describe, expect, it, vi } from 'vitest';
-import { runFlow } from '../flow';
-import { type FlowInput, type FlowTools, type OrderState, ToolError } from '../flow.types';
-import { msg } from '../messages';
-import { text } from '../replies';
-import { createFakeTools, FAKE_NOW, FAKE_PHONE } from '../testing/fake-tools';
-import { asks, handlers } from './index';
+import { runFlow } from '../../flow';
+import { type FlowInput, type FlowTools, type OrderState, ToolError } from '../../flow.types';
+import { msg } from '../../messages/messages';
+import { text } from '../../messages/replies';
+import { createFakeTools, FAKE_NOW, FAKE_PHONE } from '../../testing/fake-tools';
+import { asks, handlers } from '../index';
 import { cancelAfterFailedSale } from './summary.step';
 
 const pick = (id: string): FlowInput => ({

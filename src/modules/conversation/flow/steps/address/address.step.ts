@@ -19,24 +19,24 @@ import {
   type Step,
   type StepResult,
   ToolError,
-} from '../flow.types';
+} from '../../flow.types';
+import { handoffButton, identityHandoff, STEP_LABELS } from '../../handoff';
+import { msg } from '../../messages/messages';
+import { buttons, list, text } from '../../messages/replies';
+import { nextStep } from '../../next-step';
+import { withoutQuestionMode } from '../../repeat-question';
 import {
   fixedQuestion,
   freeText,
   interpretQuestion,
   keepOfferedProduct,
   reaskAmbiguous,
-} from '../free-text';
-import { handoffButton, identityHandoff, STEP_LABELS } from '../handoff';
-import { choiceOf, textOf } from '../input';
-import { routeIntent } from '../intent';
-import { msg } from '../messages';
-import { nextStep } from '../next-step';
-import { matchOption } from '../option-match';
-import { questionSignal } from '../question-signal';
-import { withoutQuestionMode } from '../repeat-question';
-import { buttons, list, text } from '../replies';
-import { isOwnAddressAnswer, mentionsOwnAddress, yesNo } from '../typed-answers';
+} from '../../understanding/free-text';
+import { choiceOf, textOf } from '../../understanding/input';
+import { routeIntent } from '../../understanding/intent';
+import { matchOption } from '../../understanding/option-match';
+import { questionSignal } from '../../understanding/question-signal';
+import { isOwnAddressAnswer, mentionsOwnAddress, yesNo } from '../../understanding/typed-answers';
 import { applyField, CEP_PATTERN, splitNumber, unitOnly } from './address-fields';
 
 const BUTTON_LIMIT = 2;

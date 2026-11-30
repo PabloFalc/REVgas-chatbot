@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { OrderState } from './flow.types';
-import { msg } from './messages';
+import { msg } from './messages/messages';
+import { text } from './messages/replies';
 import { QUESTION_NUDGE_AFTER_MS, REMINDER_AFTER_MS, reminderFor } from './reminder';
-import { text } from './replies';
 import { createFakeTools } from './testing/fake-tools';
 
 const at = (time: string) => new Date(`2026-10-21T${time}:00-03:00`).toISOString();

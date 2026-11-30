@@ -5,25 +5,25 @@ import type {
 import type { Product } from 'src/modules/catalog/contracts/catalog.types';
 import { removeCpfMentions, removeLongDigitRuns } from 'src/utils/cpf';
 import { normalizeText } from 'src/utils/text';
-import type { Reply } from '../contracts/conversation.types';
-import { applyInterpretation, type Catalog } from './apply-interpretation';
-import { isCapabilitiesQuestion } from './capabilities';
+import type { Reply } from '../../contracts/conversation.types';
 import {
   CPF_STEPS,
   type FlowTools,
   type OrderState,
   type Step,
   type StepResult,
-} from './flow.types';
-import { offer, STEP_LABELS } from './handoff';
+} from '../flow.types';
+import { offer, STEP_LABELS } from '../handoff';
+import { msg } from '../messages/messages';
+import { text } from '../messages/replies';
+import { nextStep } from '../next-step';
+import { repeatQuestion } from '../repeat-question';
+import { asks } from '../steps/registry';
+import { applyInterpretation, type Catalog } from './apply-interpretation';
+import { isCapabilitiesQuestion } from './capabilities';
 import { cleanItem, isAnswerRoute, matchProducts, routeIntent } from './intent';
-import { msg } from './messages';
-import { nextStep } from './next-step';
 import { matchOption } from './option-match';
 import { isQuestionInvite } from './question-invite';
-import { repeatQuestion } from './repeat-question';
-import { text } from './replies';
-import { asks } from './steps/registry';
 import { mentionsOwnAddress } from './typed-answers';
 
 export const MIN_CONFIDENCE = 0.6;

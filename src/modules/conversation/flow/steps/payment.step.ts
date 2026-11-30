@@ -2,14 +2,14 @@ import type { PaymentOption } from 'src/modules/catalog/contracts/catalog.types'
 import { parseMoney } from 'src/utils/money';
 import { normalizeText } from 'src/utils/text';
 import type { AskFn, FlowTools, HandleFn, OrderState, Step } from '../flow.types';
-import { freeText, freeTextOr, reaskAmbiguous } from '../free-text';
 import { offer } from '../handoff';
-import { choiceOf, textOf } from '../input';
-import { msg } from '../messages';
+import { msg } from '../messages/messages';
+import { buttons, list, text } from '../messages/replies';
 import { nextStep } from '../next-step';
-import { matchOption } from '../option-match';
-import { buttons, list, text } from '../replies';
-import { isSkip, yesNo } from '../typed-answers';
+import { freeText, freeTextOr, reaskAmbiguous } from '../understanding/free-text';
+import { choiceOf, textOf } from '../understanding/input';
+import { matchOption } from '../understanding/option-match';
+import { isSkip, yesNo } from '../understanding/typed-answers';
 
 const BUTTON_LIMIT = 3;
 const CHANGE_FILLERS = new Set(['reais', 'real', 'pra', 'para', 'troco', 'de', 'o', 'os', 'e']);

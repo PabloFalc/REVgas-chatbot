@@ -1,4 +1,4 @@
-import type { FlowInput } from './flow.types';
+import type { FlowInput } from '../flow.types';
 
 export function textOf(input: FlowInput): string | null {
   return input.content.type === 'text' ? input.content.text : null;

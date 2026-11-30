@@ -1,5 +1,5 @@
-import type { Reply } from '../contracts/conversation.types';
-import { clip } from './input';
+import type { Reply } from '../../contracts/conversation.types';
+import { clip } from '../understanding/input';
 
 const BUTTON_TITLE = 20;
 const ROW_TITLE = 24;

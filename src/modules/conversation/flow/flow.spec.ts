@@ -15,8 +15,8 @@ import {
   ToolError,
 } from './flow.types';
 import { HANDOFF_CHOICE, ORDER_START_CHOICE, offer, queueNotice } from './handoff';
-import { msg } from './messages';
-import { buttons, text } from './replies';
+import { msg } from './messages/messages';
+import { buttons, text } from './messages/replies';
 import { asks, handlers } from './steps';
 import { createFakeTools, FAKE_NOW, FAKE_PHONE, type FakeTools } from './testing/fake-tools';
 

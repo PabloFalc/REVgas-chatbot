@@ -19,7 +19,7 @@ import type { SaleAttemptsRepository } from '../order/sale-attempts.repository';
 import type { ConversationRepository } from './conversation.repository';
 import { runFlow } from './flow/flow';
 import type { FlowInput, OrderState, StepResult } from './flow/flow.types';
-import { msg } from './flow/messages';
+import { msg } from './flow/messages/messages';
 import { FlowToolsService } from './flow-tools';
 
 const PHONE = '5586988887777';

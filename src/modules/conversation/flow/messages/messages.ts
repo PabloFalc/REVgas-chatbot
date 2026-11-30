@@ -4,7 +4,7 @@ import type { OrderStatus } from 'src/modules/order/contracts/order.types';
 import { formatMoney } from 'src/utils/money';
 import type { Opening, ServiceWindow } from 'src/utils/service-hours';
 import { firstName } from 'src/utils/text';
-import { MAX_QUANTITY, type OrderState, type RepeatOffer, type Step } from './flow.types';
+import { MAX_QUANTITY, type OrderState, type RepeatOffer, type Step } from '../flow.types';
 import {
   addressFull,
   addressLabel,

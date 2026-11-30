@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { FlowInput, OrderState } from '../flow.types';
 import { offer } from '../handoff';
-import { msg } from '../messages';
-import { text } from '../replies';
+import { msg } from '../messages/messages';
+import { text } from '../messages/replies';
 import { createFakeTools, FAKE_PHONE } from '../testing/fake-tools';
 import { asks, handlers } from './index';
 

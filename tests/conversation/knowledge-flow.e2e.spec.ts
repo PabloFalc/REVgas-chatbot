@@ -21,7 +21,7 @@ import {
   REMINDER_SET,
 } from 'src/modules/conversation/conversation.repository';
 import { ConversationService } from 'src/modules/conversation/conversation.service';
-import { msg } from 'src/modules/conversation/flow/messages';
+import { msg } from 'src/modules/conversation/flow/messages/messages';
 import supertest from 'supertest';
 import { trackHandling } from '../handling';
 import { createApp } from '../setup-e2e';

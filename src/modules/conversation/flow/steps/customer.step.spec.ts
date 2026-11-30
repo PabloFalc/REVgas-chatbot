@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { type FlowInput, type OrderState, ToolError } from '../flow.types';
 import { HANDOFF_CHOICE, ORDER_START_CHOICE } from '../handoff';
-import { msg } from '../messages';
-import { buttons, text } from '../replies';
+import { msg } from '../messages/messages';
+import { buttons, text } from '../messages/replies';
 import { createFakeTools, FAKE_NOW, FAKE_PHONE } from '../testing/fake-tools';
 import { asks, handlers, start } from './customer.step';
 import './index';

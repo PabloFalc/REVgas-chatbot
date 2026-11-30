@@ -24,7 +24,7 @@ import {
   ORDER_PREFIX,
   REMINDER_SET,
 } from 'src/modules/conversation/conversation.repository';
-import { msg } from 'src/modules/conversation/flow/messages';
+import { msg } from 'src/modules/conversation/flow/messages/messages';
 import {
   CONTACT_PREFIX,
   HANDOFF_PREFIX,

@@ -4,14 +4,14 @@ import type {
 } from 'src/modules/assistant/contracts/assistant.types';
 import type { PriceCustomer, Product } from 'src/modules/catalog/contracts/catalog.types';
 import { normalizeText } from 'src/utils/text';
-import type { Reply, ReplyOption } from '../contracts/conversation.types';
-import type { FlowRoute } from '../contracts/flow-route';
-import type { FlowTools, OrderState, StepResult } from './flow.types';
-import { handoffButton, offer, orderStartButton, resumeOrderButton } from './handoff';
-import { msg } from './messages';
-import { orderStatus } from './order-status';
-import { repeatQuestion } from './repeat-question';
-import { BUTTONS_BODY_LIMIT, buttons, text } from './replies';
+import type { Reply, ReplyOption } from '../../contracts/conversation.types';
+import type { FlowRoute } from '../../contracts/flow-route';
+import type { FlowTools, OrderState, StepResult } from '../flow.types';
+import { orderStatus } from '../global-commands/order-status';
+import { handoffButton, offer, orderStartButton, resumeOrderButton } from '../handoff';
+import { msg } from '../messages/messages';
+import { BUTTONS_BODY_LIMIT, buttons, text } from '../messages/replies';
+import { repeatQuestion } from '../repeat-question';
 
 export const OFFENSE_AFTER = 2;
 

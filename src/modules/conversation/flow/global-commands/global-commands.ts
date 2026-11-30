@@ -1,8 +1,7 @@
 import type { Interpretation } from 'src/modules/assistant/contracts/assistant.types';
 import { normalizeText } from 'src/utils/text';
-import { cancelKind, isGiveUp, isThanks } from './closing';
-import { detectEmergency } from './emergency';
-import type { FlowInput, FlowTools, OrderState, StepResult } from './flow.types';
+import { detectEmergency } from '../emergency';
+import type { FlowInput, FlowTools, OrderState, StepResult } from '../flow.types';
 import {
   asksForAgent,
   CANCELLATION_CHOICE,
@@ -15,17 +14,22 @@ import {
   offer,
   requestReasonFor,
   resumeOrderButton,
-} from './handoff';
-import { textOf } from './input';
-import { routeIntent } from './intent';
-import { msg } from './messages';
+} from '../handoff';
+import { msg } from '../messages/messages';
+import { buttons, text as textReply } from '../messages/replies';
+import { repeatQuestion, withoutQuestionMode } from '../repeat-question';
+import { asks, start } from '../steps';
+import {
+  cancelAfterFailedSale,
+  checkSaleAttempt,
+  discardDraft,
+} from '../steps/summary/summary.step';
+import { textOf } from '../understanding/input';
+import { routeIntent } from '../understanding/intent';
+import { hasProfanity } from '../understanding/profanity';
+import { isPausePhrase } from '../understanding/question-signal';
+import { cancelKind, isGiveUp, isThanks } from './closing';
 import { isOrderStatusQuestion, orderStatus } from './order-status';
-import { hasProfanity } from './profanity';
-import { isPausePhrase } from './question-signal';
-import { repeatQuestion, withoutQuestionMode } from './repeat-question';
-import { buttons, text as textReply } from './replies';
-import { asks, start } from './steps';
-import { cancelAfterFailedSale, checkSaleAttempt, discardDraft } from './steps/summary.step';
 
 const DISCOUNT = ['desconto', 'promocao', 'mais barato'];
 const OFFENSE: Interpretation = { intent: 'offense', confidence: 1 };

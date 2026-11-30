@@ -19,8 +19,8 @@ import { OrderService } from '../order/order.service';
 import { ConversationRepository } from './conversation.repository';
 import type { FlowTools, OrderState } from './flow/flow.types';
 import { MAX_CPF_ATTEMPTS } from './flow/flow.types';
-import { STUCK_AFTER } from './flow/free-text';
-import { OFFENSE_AFTER } from './flow/intent';
+import { STUCK_AFTER } from './flow/understanding/free-text';
+import { OFFENSE_AFTER } from './flow/understanding/intent';
 
 const INTERPRET_COST = 1;
 const QUESTION_COST = 2;

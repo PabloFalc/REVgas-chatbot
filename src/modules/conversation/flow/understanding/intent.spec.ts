@@ -2,13 +2,13 @@ import type { Interpretation } from 'src/modules/assistant/contracts/assistant.t
 import type { BasePrice } from 'src/modules/catalog/contracts/catalog.types';
 import type { ServiceWindow } from 'src/utils/service-hours';
 import { describe, expect, it, vi } from 'vitest';
-import type { FlowTools, OrderState } from './flow.types';
-import { HANDOFF_CHOICE, ORDER_START_CHOICE, offer } from './handoff';
+import type { FlowTools, OrderState } from '../flow.types';
+import { HANDOFF_CHOICE, ORDER_START_CHOICE, offer } from '../handoff';
+import { msg } from '../messages/messages';
+import { buttons, text } from '../messages/replies';
 import { routeIntent } from './intent';
-import { msg } from './messages';
-import { buttons, text } from './replies';
-import './steps';
-import { createFakeTools, FAKE_NOW } from './testing/fake-tools';
+import '../steps';
+import { createFakeTools, FAKE_NOW } from '../testing/fake-tools';
 
 const p13 = { id: 1, name: 'Botijão P13' };
 const p45 = { id: 2, name: 'Botijão P45' };

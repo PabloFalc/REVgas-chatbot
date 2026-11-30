@@ -12,7 +12,7 @@ import {
   STALE_ATTEMPT_SECONDS,
 } from 'src/modules/order/contracts/order.types';
 import { formatMoney } from 'src/utils/money';
-import { customerSegmentOf } from '../customer-segment';
+import { customerSegmentOf } from '../../customer-segment';
 import {
   type AskFn,
   type FlowInput,
@@ -22,15 +22,15 @@ import {
   type Step,
   type StepResult,
   ToolError,
-} from '../flow.types';
-import { freeText } from '../free-text';
-import { handoff, handoffButton, handoffSummary } from '../handoff';
-import { choiceOf, textOf } from '../input';
-import { msg } from '../messages';
-import { nextStep } from '../next-step';
-import { matchOption, wordsOf } from '../option-match';
-import { buttons, text } from '../replies';
-import { yesNo } from '../typed-answers';
+} from '../../flow.types';
+import { handoff, handoffButton, handoffSummary } from '../../handoff';
+import { msg } from '../../messages/messages';
+import { buttons, text } from '../../messages/replies';
+import { nextStep } from '../../next-step';
+import { freeText } from '../../understanding/free-text';
+import { choiceOf, textOf } from '../../understanding/input';
+import { matchOption, wordsOf } from '../../understanding/option-match';
+import { yesNo } from '../../understanding/typed-answers';
 
 const STALE_ATTEMPT_MS = STALE_ATTEMPT_SECONDS * 1000;
 

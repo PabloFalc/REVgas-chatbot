@@ -20,7 +20,7 @@ import {
 } from 'src/modules/conversation/conversation.repository';
 import { ConversationService } from 'src/modules/conversation/conversation.service';
 import { DeskEventsService } from 'src/modules/conversation/desk-events.service';
-import { msg } from 'src/modules/conversation/flow/messages';
+import { msg } from 'src/modules/conversation/flow/messages/messages';
 import {
   CONTACT_PREFIX,
   DESK_EVENT_PREFIX,

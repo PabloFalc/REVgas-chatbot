@@ -6,14 +6,14 @@ import {
   type StepResult,
   ToolError,
 } from './flow.types';
-import { readFirstMessage } from './free-text';
-import { globalCommand } from './global-commands';
-import { textOf } from './input';
-import { msg } from './messages';
+import { globalCommand } from './global-commands/global-commands';
+import { msg } from './messages/messages';
+import { text } from './messages/replies';
 import { nextStep } from './next-step';
 import { withoutQuestionMode } from './repeat-question';
-import { text } from './replies';
 import { handlers, start } from './steps';
+import { readFirstMessage } from './understanding/free-text';
+import { textOf } from './understanding/input';
 
 export { ToolError };
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { OrderState } from '../flow.types';
-import { msg } from '../messages';
-import { text } from '../replies';
+import type { OrderState } from '../../flow.types';
+import { msg } from '../../messages/messages';
+import { text } from '../../messages/replies';
 import { applyField, CEP_PATTERN, splitNumber, unitOnly } from './address-fields';
 
 const state: OrderState = { step: 'askAddressField', customer: {}, missingField: 'number' };

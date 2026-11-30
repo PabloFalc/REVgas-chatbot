@@ -10,20 +10,20 @@ import {
   type Step,
   type StepResult,
 } from '../flow.types';
+import { answerOrderStatus } from '../global-commands/order-status';
+import { handoffSummary, identityHandoff } from '../handoff';
+import { checkCpf, resolveIdentity } from '../identity';
+import { msg } from '../messages/messages';
+import { buttons, text } from '../messages/replies';
+import { nextStep } from '../next-step';
 import {
   fixedQuestion,
   freeText,
   freeTextOr,
   keepOfferedProduct,
   looksLikeOrder,
-} from '../free-text';
-import { handoffSummary, identityHandoff } from '../handoff';
-import { checkCpf, resolveIdentity } from '../identity';
-import { textOf } from '../input';
-import { msg } from '../messages';
-import { nextStep } from '../next-step';
-import { answerOrderStatus } from '../order-status';
-import { buttons, text } from '../replies';
+} from '../understanding/free-text';
+import { textOf } from '../understanding/input';
 import { offerOrNext } from './repeat.step';
 
 const MAX_NAME_LENGTH = 100;

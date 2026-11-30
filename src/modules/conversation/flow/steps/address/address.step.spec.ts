@@ -6,13 +6,13 @@ import {
 import { handoffNote } from 'src/modules/handoff/contracts/handoff-note';
 import type { KnowledgeAnswer } from 'src/modules/knowledge/contracts/knowledge.types';
 import { describe, expect, it, vi } from 'vitest';
-import { type FlowInput, type OrderState, ToolError } from '../flow.types';
-import { handoffButton } from '../handoff';
-import { msg } from '../messages';
-import { buttons, text } from '../replies';
-import { createFakeTools, FAKE_NOW, FAKE_PHONE } from '../testing/fake-tools';
+import { type FlowInput, type OrderState, ToolError } from '../../flow.types';
+import { handoffButton } from '../../handoff';
+import { msg } from '../../messages/messages';
+import { buttons, text } from '../../messages/replies';
+import { createFakeTools, FAKE_NOW, FAKE_PHONE } from '../../testing/fake-tools';
+import { asks as registry } from '../registry';
 import { asks, handlers } from './address.step';
-import { asks as registry } from './registry';
 
 const say = (body: string): FlowInput => ({
   phone: FAKE_PHONE,

@@ -24,7 +24,7 @@ import {
   LOCK_PREFIX,
   ORDER_PREFIX,
 } from 'src/modules/conversation/conversation.repository';
-import { msg } from 'src/modules/conversation/flow/messages';
+import { msg } from 'src/modules/conversation/flow/messages/messages';
 import type { HandoffState } from 'src/modules/handoff/contracts/handoff.types';
 import {
   CONTACT_PREFIX,

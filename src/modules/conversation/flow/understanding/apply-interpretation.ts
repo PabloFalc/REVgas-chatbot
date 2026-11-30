@@ -2,7 +2,7 @@ import type { Interpretation } from 'src/modules/assistant/contracts/assistant.t
 import type { PaymentOption, Product } from 'src/modules/catalog/contracts/catalog.types';
 import type { CommercialField } from 'src/modules/metrics/contracts/metrics.types';
 import { normalizeText } from 'src/utils/text';
-import type { OrderState } from './flow.types';
+import type { OrderState } from '../flow.types';
 import { matchProducts } from './intent';
 
 const OTHER_ADDRESS_NOTE = 'entrega em outro endereço';

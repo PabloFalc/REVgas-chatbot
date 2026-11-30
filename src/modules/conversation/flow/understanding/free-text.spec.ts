@@ -3,8 +3,13 @@ import type {
   InterpretContext,
 } from 'src/modules/assistant/contracts/assistant.types';
 import { describe, expect, it, vi } from 'vitest';
+import { type FlowInput, type FlowTools, MAX_QUANTITY, type OrderState } from '../flow.types';
+import { HANDOFF_CHOICE, ORDER_START_CHOICE, offer } from '../handoff';
+import { msg } from '../messages/messages';
+import { buttons, text } from '../messages/replies';
+import { handlers } from '../steps';
+import { createFakeTools, FAKE_NOW, type FakeTools } from '../testing/fake-tools';
 import { applyInterpretation, type Catalog } from './apply-interpretation';
-import { type FlowInput, type FlowTools, MAX_QUANTITY, type OrderState } from './flow.types';
 import {
   freeText,
   isGreetingOnly,
@@ -14,11 +19,6 @@ import {
   seedFromInterpretation,
   shouldInterpret,
 } from './free-text';
-import { HANDOFF_CHOICE, ORDER_START_CHOICE, offer } from './handoff';
-import { msg } from './messages';
-import { buttons, text } from './replies';
-import { handlers } from './steps';
-import { createFakeTools, FAKE_NOW, type FakeTools } from './testing/fake-tools';
 
 const agentBtn = { id: HANDOFF_CHOICE, title: msg.talkToAgent };
 const resumeBtn = { id: ORDER_START_CHOICE, title: msg.resumeOrder };

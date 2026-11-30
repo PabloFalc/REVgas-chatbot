@@ -1,11 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { FlowInput, OrderState } from './flow.types';
+import type { FlowInput, OrderState } from '../flow.types';
+import {
+  cancellationButton,
+  handoffButton,
+  offer,
+  orderStartButton,
+  queueNotice,
+} from '../handoff';
+import { msg } from '../messages/messages';
+import { buttons, text } from '../messages/replies';
+import { asks } from '../steps';
+import { createFakeTools, FAKE_NOW, FAKE_PHONE } from '../testing/fake-tools';
 import { globalCommand } from './global-commands';
-import { cancellationButton, handoffButton, offer, orderStartButton, queueNotice } from './handoff';
-import { msg } from './messages';
-import { buttons, text } from './replies';
-import { asks } from './steps';
-import { createFakeTools, FAKE_NOW, FAKE_PHONE } from './testing/fake-tools';
 
 const state: OrderState = { step: 'askName', customer: {} };
 const question = { type: 'text', text: 'pergunta da etapa' } as const;

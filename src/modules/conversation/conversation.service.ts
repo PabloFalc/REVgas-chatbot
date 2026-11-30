@@ -24,10 +24,10 @@ import type {
 import { ConversationRepository, type LockOutcome } from './conversation.repository';
 import { WINDOW_CLOSED_CODE } from './desk-events.service';
 import { errorInfo } from './error-info';
-import { isAcknowledgement } from './flow/closing';
 import { detectEmergency } from './flow/emergency';
 import { runFlow } from './flow/flow';
 import { CPF_STEPS, type OrderState, type StepResult, type ToolError } from './flow/flow.types';
+import { isAcknowledgement } from './flow/global-commands/closing';
 import {
   asksForAgent,
   asksToLeaveQueue,
@@ -36,10 +36,10 @@ import {
   QUEUE_LEAVE_CHOICE,
   queueNotice,
 } from './flow/handoff';
-import { isStepChoice } from './flow/input';
-import { msg } from './flow/messages';
+import { msg } from './flow/messages/messages';
+import { text } from './flow/messages/replies';
 import { QUESTION_NUDGE_AFTER_MS, REMINDER_AFTER_MS } from './flow/reminder';
-import { text } from './flow/replies';
+import { isStepChoice } from './flow/understanding/input';
 import { FlowToolsService } from './flow-tools';
 import { MessagingGateway } from './messaging.gateway';
 import { replyText } from './reply-text';

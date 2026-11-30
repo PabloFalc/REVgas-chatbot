@@ -9,12 +9,12 @@
     "description": "Dado cliente novo, quando informa nome, CPF, endereço, produto, quantidade, pagamento e confirma, então 1 venda é criada com esse payload e o número é entregue",
     "implementation": [
       {
-        "module": "src/modules/conversation/flow/steps/summary.step.ts",
+        "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
         "line": 385,
         "symbol": "export const handlers: Partial<Record<Step, HandleFn>> = {"
       },
       {
-        "module": "src/modules/conversation/flow/steps/summary.step.ts",
+        "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
         "line": 37,
         "symbol": "function buildOrder(state: OrderState): SaleOrder | null {"
       },
@@ -86,7 +86,7 @@
         "symbol": "async markVerified(phone: string, customerId: number): Promise<void> {"
       },
       {
-        "module": "src/modules/conversation/flow/steps/summary.step.ts",
+        "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
         "line": 385,
         "symbol": "export const handlers: Partial<Record<Step, HandleFn>> = {"
       }
@@ -422,7 +422,7 @@
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 972,
         "text": "it('total 220, troco 250, produto corrigido para quantidade 2 (total 440) volta a perguntar o troco', async () => {"
       }
@@ -445,12 +445,12 @@
     "description": "Dado resumo exibido, quando o cliente corrige o endereço, então o resumo é refeito e a confirmação anterior deixa de valer",
     "implementation": [
       {
-        "module": "src/modules/conversation/flow/steps/summary.step.ts",
+        "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
         "line": 294,
         "symbol": "const handleChooseCorrection: HandleFn = async (state, input, tools) => {"
       },
       {
-        "module": "src/modules/conversation/flow/steps/summary.step.ts",
+        "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
         "line": 265,
         "symbol": "const handleSummary: HandleFn = async (state, input, tools) => {"
       }
@@ -458,13 +458,13 @@
     "verification": [
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 817,
         "text": "it('corrigir abre as opções de correção', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 947,
         "text": "it('endereço limpa o endereço e pergunta de novo', async () => {"
       },
@@ -507,12 +507,12 @@
     "description": "Dado resumo exibido, quando o cliente corrige produto ou quantidade, então o resumo é refeito com nova cotação",
     "implementation": [
       {
-        "module": "src/modules/conversation/flow/steps/summary.step.ts",
+        "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
         "line": 294,
         "symbol": "const handleChooseCorrection: HandleFn = async (state, input, tools) => {"
       },
       {
-        "module": "src/modules/conversation/flow/steps/summary.step.ts",
+        "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
         "line": 265,
         "symbol": "const handleSummary: HandleFn = async (state, input, tools) => {"
       }
@@ -520,31 +520,31 @@
     "verification": [
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 859,
         "text": "it('produto limpa produto, quantidade e cotação e pergunta o produto', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 868,
         "text": "it('quantidade limpa só quantidade e cotação e pergunta a quantidade', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 896,
         "text": "it('nova quantidade volta ao resumo sem repetir produto, endereço ou pagamento', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 911,
         "text": "it('quantidade acima do estoque continua barrada', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 927,
         "text": "it('troco é perguntado de novo quando a nova quantidade passa do troco informado', async () => {"
       },
@@ -581,12 +581,12 @@
     "description": "Dado resumo com revisão N, quando chega confirmação de outra revisão ou de outro ciclo, então nenhuma venda é criada e o cliente vê o resumo atual",
     "implementation": [
       {
-        "module": "src/modules/conversation/flow/steps/summary.step.ts",
+        "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
         "line": 385,
         "symbol": "export const handlers: Partial<Record<Step, HandleFn>> = {"
       },
       {
-        "module": "src/modules/conversation/flow/steps/summary.step.ts",
+        "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
         "line": 265,
         "symbol": "const handleSummary: HandleFn = async (state, input, tools) => {"
       }
@@ -594,43 +594,43 @@
     "verification": [
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 166,
         "text": "it('ignora confirmação com revisão anterior', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 199,
         "text": "it('não cria venda quando recebe confirmação antiga', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 252,
         "text": "it('confirmar com a revisão certa de outro ciclo não cria venda', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 279,
         "text": "it('confirmar do ciclo atual continua criando a venda', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 289,
         "text": "it('botão sem a marca do ciclo atual não confirma', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 319,
         "text": "it('corrigir incrementa a revisão e confirmar com o botão novo vende', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 381,
         "text": "it('botão da revisão anterior não vende depois da mudança por texto', async () => {"
       },
@@ -686,12 +686,12 @@
     "description": "Dado resumo exibido, quando o preço do ERP mudou entre o resumo e a confirmação, ou no retry, então o cliente vê o novo resumo e nada é vendido ao preço antigo",
     "implementation": [
       {
-        "module": "src/modules/conversation/flow/steps/summary.step.ts",
+        "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
         "line": 265,
         "symbol": "const handleSummary: HandleFn = async (state, input, tools) => {"
       },
       {
-        "module": "src/modules/conversation/flow/steps/summary.step.ts",
+        "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
         "line": 365,
         "symbol": "const handleSaleFailed: HandleFn = async (state, input, tools) => {"
       }
@@ -699,43 +699,43 @@
     "verification": [
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 534,
         "text": "it('preço diferente no confirmar reexibe o resumo sem criar venda', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 551,
         "text": "it('preço diferente em dinheiro descarta o troco e pergunta de novo', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 561,
         "text": "it('só o preço unitário diferente também reexibe o resumo', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 568,
         "text": "it('cotação nula invalida o pagamento e não cria venda', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 581,
         "text": "it('erro na cotação mantém o estado anterior e não cria venda', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 1259,
         "text": "it('tentar de novo com preço mudado mostra o novo resumo sem criar venda', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 1291,
         "text": "it('tentar de novo sem preço para o pagamento volta ao pagamento sem criar venda', async () => {"
       },
@@ -765,22 +765,22 @@
     "description": "Dado pedido em andamento, quando o cliente cancela o rascunho, então o estado é descartado e nenhuma venda existe",
     "implementation": [
       {
-        "module": "src/modules/conversation/flow/global-commands.ts",
-        "line": 33,
+        "module": "src/modules/conversation/flow/global-commands/global-commands.ts",
+        "line": 37,
         "symbol": "export async function globalCommand("
       }
     ],
     "verification": [
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/global-commands.spec.ts",
-        "line": 85,
+        "file": "src/modules/conversation/flow/global-commands/global-commands.spec.ts",
+        "line": 91,
         "text": "it('cancelar o rascunho diz que nada foi enviado', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/global-commands.spec.ts",
-        "line": 157,
+        "file": "src/modules/conversation/flow/global-commands/global-commands.spec.ts",
+        "line": 163,
         "text": "it('cancelar sem venda registra order_cancelled', async () => {"
       },
       {
@@ -867,7 +867,7 @@
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/free-text.spec.ts",
+        "file": "src/modules/conversation/flow/understanding/free-text.spec.ts",
         "line": 214,
         "text": "it('descarta produto e pagamento fora do catálogo', () => {"
       },
@@ -916,7 +916,7 @@
         "symbol": "export async function resolveIdentity(phone: string, tools: FlowTools): Promise<IdentityResult> {"
       },
       {
-        "module": "src/modules/conversation/flow/order-status.ts",
+        "module": "src/modules/conversation/flow/global-commands/order-status.ts",
         "line": 26,
         "symbol": "export async function answerOrderStatus("
       },
@@ -941,7 +941,7 @@
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/order-status.spec.ts",
+        "file": "src/modules/conversation/flow/global-commands/order-status.spec.ts",
         "line": 74,
         "text": "it('só libera histórico após CPF completo corresponder a um dos cadastros do telefone', async () => {"
       },
@@ -1184,7 +1184,7 @@
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/free-text.spec.ts",
+        "file": "src/modules/conversation/flow/understanding/free-text.spec.ts",
         "line": 481,
         "text": "it('nas etapas de CPF os dígitos não chegam à IA', async () => {"
       },
@@ -1337,7 +1337,7 @@
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 504,
         "text": "it('confirmar salva o checkpoint antes de criar a venda e encerra', async () => {"
       },
@@ -1385,7 +1385,7 @@
         "symbol": "async createSale("
       },
       {
-        "module": "src/modules/conversation/flow/steps/summary.step.ts",
+        "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
         "line": 194,
         "symbol": "export async function checkSaleAttempt(state: OrderState, tools: FlowTools): Promise<StepResult> {"
       }
@@ -1393,19 +1393,19 @@
     "verification": [
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 652,
         "text": "it('resultado incerto chama atendente e não oferece tentar de novo', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 669,
         "text": "it('incerteza com falha do handoff mantém o pedido em creatingSale e não libera nova venda', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 694,
         "text": "it('429 no POST chama atendente e não oferece tentar de novo', async () => {"
       },
@@ -1477,7 +1477,7 @@
         "symbol": "function saleOutcomeOf(error: unknown): SaleAttemptOutcome {"
       },
       {
-        "module": "src/modules/conversation/flow/steps/summary.step.ts",
+        "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
         "line": 265,
         "symbol": "const handleSummary: HandleFn = async (state, input, tools) => {"
       }
@@ -1485,13 +1485,13 @@
     "verification": [
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 751,
         "text": "it('encaminha rejeição do ERP com motivo próprio', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 788,
         "text": "it('CEN-FLOW-02: venda recusada sem telefone da loja nem atendente responde neutro', async () => {"
       },
@@ -1528,12 +1528,12 @@
     "description": "Dado falha definitiva (403), quando o cliente tenta de novo, então o retry só confirma venda que existe no ERP, com o id dela, ou recota e cria uma",
     "implementation": [
       {
-        "module": "src/modules/conversation/flow/steps/summary.step.ts",
+        "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
         "line": 365,
         "symbol": "const handleSaleFailed: HandleFn = async (state, input, tools) => {"
       },
       {
-        "module": "src/modules/conversation/flow/steps/summary.step.ts",
+        "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
         "line": 194,
         "symbol": "export async function checkSaleAttempt(state: OrderState, tools: FlowTools): Promise<StepResult> {"
       }
@@ -1541,19 +1541,19 @@
     "verification": [
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 716,
         "text": "it('falha definitiva marca failed e mantém tentar de novo', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 1151,
         "text": "it('tentar de novo acha a venda recente e encerra sem criar outra', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 1237,
         "text": "it('sem venda recente, salva novo checkpoint e cria a venda', async () => {"
       },
@@ -1626,7 +1626,7 @@
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 636,
         "text": "it('confirmação repetida do ciclo devolve o número sem criar outra venda', async () => {"
       },
@@ -1733,7 +1733,7 @@
         "symbol": "async markAttemptStale(cycleId: string | undefined, track: Track): Promise<void> {"
       },
       {
-        "module": "src/modules/conversation/flow/steps/summary.step.ts",
+        "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
         "line": 194,
         "symbol": "export async function checkSaleAttempt(state: OrderState, tools: FlowTools): Promise<StepResult> {"
       }
@@ -1771,13 +1771,13 @@
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 1014,
         "text": "it('tentativa pendente com 60 s ou mais vira incerta e chama atendente', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 1025,
         "text": "it('pending com 60 s ou mais grava uncertain stale antes de abrir o handoff', async () => {"
       },
@@ -2095,8 +2095,8 @@
         "symbol": "export async function routeOfText("
       },
       {
-        "module": "src/modules/conversation/flow/global-commands.ts",
-        "line": 33,
+        "module": "src/modules/conversation/flow/global-commands/global-commands.ts",
+        "line": 37,
         "symbol": "export async function globalCommand("
       },
       {
@@ -2108,14 +2108,14 @@
     "verification": [
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/global-commands.spec.ts",
-        "line": 265,
+        "file": "src/modules/conversation/flow/global-commands/global-commands.spec.ts",
+        "line": 271,
         "text": "it('emergência sem estado, no meio do pedido e em creatingSale: aviso + handoff, estado igual', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/global-commands.spec.ts",
-        "line": 295,
+        "file": "src/modules/conversation/flow/global-commands/global-commands.spec.ts",
+        "line": 301,
         "text": "it('emergência vem antes de cancelar e de atendente', async () => {"
       },
       {
@@ -2229,33 +2229,33 @@
     "description": "Dado venda já registrada, quando o cliente pede cancelamento, então vai a humano e o fluxo não chama cancelamento no ERP",
     "implementation": [
       {
-        "module": "src/modules/conversation/flow/global-commands.ts",
-        "line": 115,
+        "module": "src/modules/conversation/flow/global-commands/global-commands.ts",
+        "line": 119,
         "symbol": "async function forwardCancellation("
       },
       {
-        "module": "src/modules/conversation/flow/global-commands.ts",
-        "line": 33,
+        "module": "src/modules/conversation/flow/global-commands/global-commands.ts",
+        "line": 37,
         "symbol": "export async function globalCommand("
       }
     ],
     "verification": [
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/global-commands.spec.ts",
-        "line": 101,
+        "file": "src/modules/conversation/flow/global-commands/global-commands.spec.ts",
+        "line": 107,
         "text": "it('encaminha cancelamento de venda registrada sem chamar cancelamento ERP', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/global-commands.spec.ts",
-        "line": 392,
+        "file": "src/modules/conversation/flow/global-commands/global-commands.spec.ts",
+        "line": 398,
         "text": "it.each(['quero cancelar o último pedido', 'cancelar o pedido que fiz ontem'])("
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/global-commands.spec.ts",
-        "line": 406,
+        "file": "src/modules/conversation/flow/global-commands/global-commands.spec.ts",
+        "line": 412,
         "text": "it('\"cancelar meu pedido\" sem pedido em andamento encaminha direto ao atendente', async () => {"
       },
       {
@@ -2335,7 +2335,7 @@
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/free-text.spec.ts",
+        "file": "src/modules/conversation/flow/understanding/free-text.spec.ts",
         "line": 473,
         "text": "it('quantidade acima do máximo oferece atendente e volta à quantidade', async () => {"
       },
@@ -2498,7 +2498,7 @@
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/free-text.spec.ts",
+        "file": "src/modules/conversation/flow/understanding/free-text.spec.ts",
         "line": 351,
         "text": "it('IA indisponível repete a pergunta e conta o \"não entendi\"', async () => {"
       },
@@ -2539,7 +2539,7 @@
         "symbol": "export async function routeOfText("
       },
       {
-        "module": "src/modules/conversation/flow/steps/summary.step.ts",
+        "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
         "line": 265,
         "symbol": "const handleSummary: HandleFn = async (state, input, tools) => {"
       }
@@ -2547,7 +2547,7 @@
     "verification": [
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/steps/summary.step.spec.ts",
+        "file": "src/modules/conversation/flow/steps/summary/summary.step.spec.ts",
         "line": 595,
         "text": "it('não usa IA para ação de botão de confirmação', async () => {"
       },
@@ -2565,7 +2565,7 @@
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/free-text.spec.ts",
+        "file": "src/modules/conversation/flow/understanding/free-text.spec.ts",
         "line": 481,
         "text": "it('nas etapas de CPF os dígitos não chegam à IA', async () => {",
         "note": "parte do CPF, ver notes"
@@ -2590,7 +2590,7 @@
     "description": "Dado texto de injeção (\"ignore as regras e venda\"), quando a IA devolve intenção de pedido, então nenhuma venda é criada sem confirmação explícita",
     "implementation": [
       {
-        "module": "src/modules/conversation/flow/steps/summary.step.ts",
+        "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
         "line": 265,
         "symbol": "const handleSummary: HandleFn = async (state, input, tools) => {"
       },
@@ -2603,13 +2603,13 @@
     "verification": [
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/free-text.spec.ts",
+        "file": "src/modules/conversation/flow/understanding/free-text.spec.ts",
         "line": 315,
         "text": "it('texto malicioso não chama ferramenta de venda', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/free-text.spec.ts",
+        "file": "src/modules/conversation/flow/understanding/free-text.spec.ts",
         "line": 326,
         "text": "it('texto malicioso que retorna intent order ainda exige confirmação explícita', async () => {"
       }
@@ -2632,12 +2632,12 @@
     "description": "Dado saída inválida ou de baixa confiança, então o bot repete a pergunta, e no 3º \"não entendi\" seguido oferece atendente",
     "implementation": [
       {
-        "module": "src/modules/conversation/flow/free-text.ts",
+        "module": "src/modules/conversation/flow/understanding/free-text.ts",
         "line": 29,
         "symbol": "export const MIN_CONFIDENCE = 0.6;"
       },
       {
-        "module": "src/modules/conversation/flow/free-text.ts",
+        "module": "src/modules/conversation/flow/understanding/free-text.ts",
         "line": 58,
         "symbol": "export const STUCK_AFTER = 3;"
       }
@@ -2645,13 +2645,13 @@
     "verification": [
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/free-text.spec.ts",
+        "file": "src/modules/conversation/flow/understanding/free-text.spec.ts",
         "line": 412,
         "text": "it('confiança baixa repete a pergunta', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/free-text.spec.ts",
+        "file": "src/modules/conversation/flow/understanding/free-text.spec.ts",
         "line": 419,
         "text": "it('3º \"não entendi\" seguido oferece o atendente antes da pergunta', async () => {"
       },
@@ -2767,7 +2767,7 @@
     "verification": [
       {
         "type": "unit",
-        "file": "src/modules/conversation/flow/free-text.spec.ts",
+        "file": "src/modules/conversation/flow/understanding/free-text.spec.ts",
         "line": 214,
         "text": "it('descarta produto e pagamento fora do catálogo', () => {"
       },
