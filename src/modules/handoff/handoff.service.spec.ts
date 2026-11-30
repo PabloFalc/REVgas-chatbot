@@ -106,6 +106,69 @@ describe('HandoffService', () => {
       expect(JSON.stringify(warnings)).not.toContain(PHONE);
     });
 
+    it('resultado incerto na abertura com ticket aplicado segue como fila', async () => {
+      const { service, client, states } = setup();
+      const setStatus = client.setStatus.bind(client);
+      vi.spyOn(client, 'setStatus').mockImplementationOnce(async (id, status) => {
+        await setStatus(id, status);
+        throw new ChatwootError('unknown_outcome', 'Chamada ao Chatwoot expirou');
+      });
+      const outcome = await service.requestHandoff({
+        phone: PHONE,
+        reason: 'customer_request',
+        summary: null,
+      });
+      const [conversation] = [...client.conversations.values()];
+      expect(conversation.status).toBe('open');
+      expect(outcome.status).toBe('queued');
+      expect(states.get(PHONE)).toMatchObject({
+        status: 'queued',
+        conversationId: conversation.id,
+      });
+    });
+
+    it('resultado incerto persistente não afirma fila: erro, métrica própria e estado limpo', async () => {
+      const { service, client, states, errors, recorded } = setup();
+      vi.spyOn(client, 'setStatus').mockRejectedValue(
+        new ChatwootError('unknown_outcome', 'Chamada ao Chatwoot expirou'),
+      );
+      const outcome = await service.requestHandoff({
+        phone: PHONE,
+        reason: 'customer_request',
+        summary: null,
+      });
+      expect(outcome.status).toBe('unavailable');
+      expect(client.setStatus).toHaveBeenCalledTimes(2);
+      expect(states.has(PHONE)).toBe(false);
+      expect(errors).toContainEqual({
+        fields: expect.objectContaining({ component: 'handoff', error: 'unknown_outcome' }),
+        message: expect.stringContaining('incerto'),
+      });
+      expect(recorded).toContainEqual({ name: 'desk_forward_failed', reason: 'handoff_uncertain' });
+      expect(recorded).not.toContainEqual({ name: 'desk_forward_failed', reason: 'handoff' });
+      expect(JSON.stringify(errors)).not.toContain(PHONE);
+    });
+
+    it('recusa comprovada com falha ao limpar o estado deixa erro e métrica visíveis', async () => {
+      const { service, client, repo, states, errors, recorded } = setup();
+      vi.spyOn(client, 'setStatus').mockRejectedValueOnce(
+        new ChatwootError('unavailable', 'Chatwoot fora do ar'),
+      );
+      vi.spyOn(repo, 'clearState').mockRejectedValueOnce(new Error('redis fora'));
+      const outcome = await service.requestHandoff({
+        phone: PHONE,
+        reason: 'customer_request',
+        summary: null,
+      });
+      expect(outcome.status).toBe('unavailable');
+      expect(states.get(PHONE)).toMatchObject({ status: 'queued' });
+      expect(errors).toContainEqual({
+        fields: expect.objectContaining({ component: 'handoff' }),
+        message: expect.stringContaining('estado'),
+      });
+      expect(recorded).toContainEqual({ name: 'desk_forward_failed', reason: 'handoff_cleanup' });
+    });
+
     it('nova solicitação depois de abertura que falhou abre sem duplicar ticket nem nota', async () => {
       const { service, client, states } = setup();
       vi.spyOn(client, 'setStatus').mockRejectedValueOnce(
