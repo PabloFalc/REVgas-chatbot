@@ -27,13 +27,13 @@ import {
   THREAD_PREFIX,
 } from 'src/modules/handoff/handoff.repository';
 import supertest from 'supertest';
-import { createApp } from '../setup-e2e';
-import { ConversationDriver, type ReplyView, viewOf } from '../support/conversation-driver';
+import { ConversationDriver, type ReplyView, viewOf } from '../../support/conversation-driver';
 import {
   agentMessageWebhook,
   resolvedWebhook,
   signedHeaders,
-} from '../support/integrations/chatwoot/webhook.testing';
+} from '../../support/integrations/chatwoot/webhook.testing';
+import { createApp } from '../setup-e2e';
 
 vi.hoisted(() => {
   process.env.SERVICE_HOURS = '';

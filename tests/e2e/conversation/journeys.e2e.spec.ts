@@ -28,13 +28,13 @@ import {
   THREAD_PREFIX,
 } from 'src/modules/handoff/handoff.repository';
 import supertest from 'supertest';
-import { createApp } from '../setup-e2e';
-import { ConversationDriver } from '../support/conversation-driver';
+import { ConversationDriver } from '../../support/conversation-driver';
 import {
   agentMessageWebhook,
   resolvedWebhook,
   signedHeaders,
-} from '../support/integrations/chatwoot/webhook.testing';
+} from '../../support/integrations/chatwoot/webhook.testing';
+import { createApp } from '../setup-e2e';
 
 const DESK_SECRET = 'e2e-chatwoot-webhook-secret';
 const DESK_PATH = '/webhooks/chatwoot';

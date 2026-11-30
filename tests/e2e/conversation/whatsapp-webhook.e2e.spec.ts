@@ -13,9 +13,9 @@ import {
   ORDER_PREFIX,
 } from 'src/modules/conversation/state/conversation.repository';
 import supertest from 'supertest';
+import { textWebhook } from '../../support/integrations/whatsapp/webhook.testing';
 import { trackHandling } from '../handling';
 import { createApp } from '../setup-e2e';
-import { textWebhook } from '../support/integrations/whatsapp/webhook.testing';
 
 const SECRET = 'e2e-whatsapp-app-secret-0123456789';
 const VERIFY = 'e2e-whatsapp-verify-token';

@@ -33,7 +33,7 @@
       },
       {
         "type": "e2e",
-        "file": "tests/conversation/journeys.e2e.spec.ts",
+        "file": "tests/e2e/conversation/journeys.e2e.spec.ts",
         "line": 183,
         "text": "it('cliente novo compra do primeiro oi até o número do pedido', async () => {"
       },
@@ -52,7 +52,7 @@
       },
       {
         "type": "golden",
-        "file": "tests/conversation/journeys.golden.e2e.spec.ts",
+        "file": "tests/e2e/conversation/journeys.golden.e2e.spec.ts",
         "line": 193,
         "text": "it('cliente novo compra do primeiro oi até o número do pedido', async () => {"
       }
@@ -204,7 +204,7 @@
       },
       {
         "type": "golden",
-        "file": "tests/conversation/journeys.golden.e2e.spec.ts",
+        "file": "tests/e2e/conversation/journeys.golden.e2e.spec.ts",
         "line": 215,
         "text": "it('cliente recorrente repete o pedido e a venda fica incerta', async () => {"
       }
@@ -636,7 +636,7 @@
       },
       {
         "type": "e2e",
-        "file": "tests/conversation/journeys.e2e.spec.ts",
+        "file": "tests/e2e/conversation/journeys.e2e.spec.ts",
         "line": 256,
         "text": "it('botão de confirmar de ciclo anterior não cria venda', async () => {"
       },
@@ -791,7 +791,7 @@
       },
       {
         "type": "e2e",
-        "file": "tests/conversation/whatsapp-webhook.e2e.spec.ts",
+        "file": "tests/e2e/conversation/whatsapp-webhook.e2e.spec.ts",
         "line": 134,
         "text": "it('\"cancelar\" encerra o pedido em andamento', async () => {"
       }
@@ -1331,7 +1331,7 @@
       },
       {
         "type": "e2e",
-        "file": "tests/order/sale-attempts.repository.e2e.spec.ts",
+        "file": "tests/e2e/order/sale-attempts.repository.e2e.spec.ts",
         "line": 70,
         "text": "it('índice único impede duas tentativas no mesmo ciclo', async () => {"
       },
@@ -1350,7 +1350,7 @@
       },
       {
         "type": "e2e",
-        "file": "tests/order/sale-attempt-finish-failure.e2e.spec.ts",
+        "file": "tests/e2e/order/sale-attempt-finish-failure.e2e.spec.ts",
         "line": 32,
         "text": "it('a linha continua pending quando o finish falha e a varredura a converte em uncertain', async () => {",
         "note": "G8"
@@ -1435,7 +1435,7 @@
       },
       {
         "type": "e2e",
-        "file": "tests/conversation/sale-concurrency.e2e.spec.ts",
+        "file": "tests/e2e/conversation/sale-concurrency.e2e.spec.ts",
         "line": 275,
         "text": "it('mantém tentativa incerta consultável após expirar o estado Redis', async () => {"
       },
@@ -1448,7 +1448,7 @@
       },
       {
         "type": "golden",
-        "file": "tests/conversation/journeys.golden.e2e.spec.ts",
+        "file": "tests/e2e/conversation/journeys.golden.e2e.spec.ts",
         "line": 215,
         "text": "it('cliente recorrente repete o pedido e a venda fica incerta', async () => {"
       }
@@ -1614,13 +1614,13 @@
     "verification": [
       {
         "type": "e2e",
-        "file": "tests/conversation/sale-concurrency.e2e.spec.ts",
+        "file": "tests/e2e/conversation/sale-concurrency.e2e.spec.ts",
         "line": 217,
         "text": "it('confirma duas mensagens concorrentes como uma única venda e envia um número', async () => {"
       },
       {
         "type": "e2e",
-        "file": "tests/conversation/sale-concurrency.e2e.spec.ts",
+        "file": "tests/e2e/conversation/sale-concurrency.e2e.spec.ts",
         "line": 246,
         "text": "it('uma confirmação posterior à venda não cria outra venda', async () => {"
       },
@@ -1681,7 +1681,7 @@
       },
       {
         "type": "e2e",
-        "file": "tests/conversation/whatsapp-webhook.e2e.spec.ts",
+        "file": "tests/e2e/conversation/whatsapp-webhook.e2e.spec.ts",
         "line": 147,
         "text": "it('não responde de novo quando a Meta reenvia o mesmo evento', async () => {"
       },
@@ -1699,7 +1699,7 @@
       },
       {
         "type": "e2e",
-        "file": "tests/conversation/sale-concurrency.e2e.spec.ts",
+        "file": "tests/e2e/conversation/sale-concurrency.e2e.spec.ts",
         "line": 318,
         "text": "it('não cria segunda venda para a mesma tentativa quando a deduplicação Redis falha', async () => {"
       }
@@ -1753,19 +1753,19 @@
       },
       {
         "type": "e2e",
-        "file": "tests/order/sale-attempts.repository.e2e.spec.ts",
+        "file": "tests/e2e/order/sale-attempts.repository.e2e.spec.ts",
         "line": 134,
         "text": "it('recusa tentativa nova com incerta recente do mesmo cliente em outro ciclo', async () => {"
       },
       {
         "type": "e2e",
-        "file": "tests/order/sale-attempts.repository.e2e.spec.ts",
+        "file": "tests/e2e/order/sale-attempts.repository.e2e.spec.ts",
         "line": 223,
         "text": "it('varredura periódica marca a pendente antiga como stale', async () => {"
       },
       {
         "type": "e2e",
-        "file": "tests/order/sale-attempts.repository.e2e.spec.ts",
+        "file": "tests/e2e/order/sale-attempts.repository.e2e.spec.ts",
         "line": 276,
         "text": "it('pending marcado stale bloqueia venda nova do mesmo cliente em outro ciclo', async () => {"
       },
@@ -1790,7 +1790,7 @@
       },
       {
         "type": "e2e",
-        "file": "tests/order/sale-attempt-finish-failure.e2e.spec.ts",
+        "file": "tests/e2e/order/sale-attempt-finish-failure.e2e.spec.ts",
         "line": 32,
         "text": "it('a linha continua pending quando o finish falha e a varredura a converte em uncertain', async () => {",
         "note": "G8: a varredura converte pending em uncertain"
@@ -1856,7 +1856,7 @@
       },
       {
         "type": "defect_repro",
-        "file": "tests/order/sale-attempt-registered-blocked.e2e.spec.ts",
+        "file": "tests/e2e/order/sale-attempt-registered-blocked.e2e.spec.ts",
         "line": 57,
         "text": "it.fails('QE-021 o cliente com venda já registrada no ERP não fica bloqueado para a próxima compra', async () => {",
         "note": "QE-021, it.fails: venda registrada com resultado não gravado bloqueia a próxima compra"
@@ -1907,7 +1907,7 @@
       },
       {
         "type": "golden",
-        "file": "tests/conversation/journeys.golden.e2e.spec.ts",
+        "file": "tests/e2e/conversation/journeys.golden.e2e.spec.ts",
         "line": 242,
         "text": "it('handoff com atendente silencia o bot e devolve a conversa depois', async () => {"
       }
@@ -1985,13 +1985,13 @@
       },
       {
         "type": "golden",
-        "file": "tests/conversation/journeys.golden.e2e.spec.ts",
+        "file": "tests/e2e/conversation/journeys.golden.e2e.spec.ts",
         "line": 215,
         "text": "it('cliente recorrente repete o pedido e a venda fica incerta', async () => {"
       },
       {
         "type": "golden",
-        "file": "tests/conversation/journeys.golden.e2e.spec.ts",
+        "file": "tests/e2e/conversation/journeys.golden.e2e.spec.ts",
         "line": 242,
         "text": "it('handoff com atendente silencia o bot e devolve a conversa depois', async () => {"
       }
@@ -2032,7 +2032,7 @@
     "verification": [
       {
         "type": "e2e",
-        "file": "tests/conversation/chatwoot-webhook.e2e.spec.ts",
+        "file": "tests/e2e/conversation/chatwoot-webhook.e2e.spec.ts",
         "line": 212,
         "text": "it('atendente pelo WhatsApp, resposta humana, bot em silêncio e volta após resolver', async () => {"
       },
@@ -2062,7 +2062,7 @@
       },
       {
         "type": "golden",
-        "file": "tests/conversation/journeys.golden.e2e.spec.ts",
+        "file": "tests/e2e/conversation/journeys.golden.e2e.spec.ts",
         "line": 242,
         "text": "it('handoff com atendente silencia o bot e devolve a conversa depois', async () => {"
       }
@@ -2816,13 +2816,13 @@
       },
       {
         "type": "e2e",
-        "file": "tests/metrics/bot-events.e2e.spec.ts",
+        "file": "tests/e2e/metrics/bot-events.e2e.spec.ts",
         "line": 92,
         "text": "it('grava turnos e venda sem dados pessoais nas colunas', async () => {"
       },
       {
         "type": "e2e",
-        "file": "tests/metrics/bot-events.e2e.spec.ts",
+        "file": "tests/e2e/metrics/bot-events.e2e.spec.ts",
         "line": 146,
         "text": "it('insert rejeitado mantém exatamente as mensagens enviadas', async () => {"
       }
@@ -2864,25 +2864,25 @@
       },
       {
         "type": "e2e",
-        "file": "tests/metrics/bot-events.e2e.spec.ts",
+        "file": "tests/e2e/metrics/bot-events.e2e.spec.ts",
         "line": 163,
         "text": "it('classifica eventos antigos como simulados e mantém o default true', async () => {"
       },
       {
         "type": "e2e",
-        "file": "tests/metrics/bot-events.e2e.spec.ts",
+        "file": "tests/e2e/metrics/bot-events.e2e.spec.ts",
         "line": 516,
         "text": "it('exclui tentativas simuladas do valor vendido por padrão', async () => {"
       },
       {
         "type": "e2e",
-        "file": "tests/metrics/bot-events.e2e.spec.ts",
+        "file": "tests/e2e/metrics/bot-events.e2e.spec.ts",
         "line": 767,
         "text": "it('inclui simulações somente quando o modo é pedido explicitamente', async () => {"
       },
       {
         "type": "e2e",
-        "file": "tests/metrics/bot-events.e2e.spec.ts",
+        "file": "tests/e2e/metrics/bot-events.e2e.spec.ts",
         "line": 951,
         "text": "it('consultas dos gráficos excluem simulados com nao e incluem com sim', async () => {"
       }
@@ -2918,25 +2918,25 @@
     "verification": [
       {
         "type": "e2e",
-        "file": "tests/metrics/bot-events.e2e.spec.ts",
+        "file": "tests/e2e/metrics/bot-events.e2e.spec.ts",
         "line": 549,
         "text": "it('calcula 7 vendas em 9 ciclos maduros', async () => {"
       },
       {
         "type": "e2e",
-        "file": "tests/metrics/bot-events.e2e.spec.ts",
+        "file": "tests/e2e/metrics/bot-events.e2e.spec.ts",
         "line": 558,
         "text": "it('calcula 7 vendas em 10 intenções totais', async () => {"
       },
       {
         "type": "e2e",
-        "file": "tests/metrics/bot-events.e2e.spec.ts",
+        "file": "tests/e2e/metrics/bot-events.e2e.spec.ts",
         "line": 567,
         "text": "it('não classifica ciclos cancelados ou incertos como abandonados', async () => {"
       },
       {
         "type": "e2e",
-        "file": "tests/metrics/bot-events.e2e.spec.ts",
+        "file": "tests/e2e/metrics/bot-events.e2e.spec.ts",
         "line": 1395,
         "text": "it('classifica 5 ciclos automáticos, 2 humanos, 2 abandonados e 1 pendente', async () => {"
       }
@@ -2977,13 +2977,13 @@
     "verification": [
       {
         "type": "e2e",
-        "file": "tests/metrics/bot-events.e2e.spec.ts",
+        "file": "tests/e2e/metrics/bot-events.e2e.spec.ts",
         "line": 633,
         "text": "it('mede espera da fila até a assunção do handoff', async () => {"
       },
       {
         "type": "e2e",
-        "file": "tests/metrics/bot-events.e2e.spec.ts",
+        "file": "tests/e2e/metrics/bot-events.e2e.spec.ts",
         "line": 1365,
         "text": "it('usa o snapshot mais recente como fila atual', async () => {"
       },
@@ -3026,7 +3026,7 @@
     "verification": [
       {
         "type": "e2e",
-        "file": "tests/metrics/bot-events.e2e.spec.ts",
+        "file": "tests/e2e/metrics/bot-events.e2e.spec.ts",
         "line": 735,
         "text": "it('não usa bot_events como fonte de vendas financeiras', async () => {"
       }
@@ -3067,13 +3067,13 @@
     "verification": [
       {
         "type": "e2e",
-        "file": "tests/conversation/whatsapp-webhook.e2e.spec.ts",
+        "file": "tests/e2e/conversation/whatsapp-webhook.e2e.spec.ts",
         "line": 158,
         "text": "it('assinatura inválida ou ausente → 401 e nada é enviado', async () => {"
       },
       {
         "type": "e2e",
-        "file": "tests/conversation/whatsapp-webhook.e2e.spec.ts",
+        "file": "tests/e2e/conversation/whatsapp-webhook.e2e.spec.ts",
         "line": 167,
         "text": "it('corpo que não é JSON não tem corpo cru para conferir → 401', async () => {"
       },
@@ -3127,19 +3127,19 @@
     "verification": [
       {
         "type": "e2e",
-        "file": "tests/conversation/chatwoot-webhook.e2e.spec.ts",
+        "file": "tests/e2e/conversation/chatwoot-webhook.e2e.spec.ts",
         "line": 131,
         "text": "it('sem assinatura → 401', async () => {"
       },
       {
         "type": "e2e",
-        "file": "tests/conversation/chatwoot-webhook.e2e.spec.ts",
+        "file": "tests/e2e/conversation/chatwoot-webhook.e2e.spec.ts",
         "line": 139,
         "text": "it('timestamp velho → 401', async () => {"
       },
       {
         "type": "e2e",
-        "file": "tests/conversation/chatwoot-webhook.e2e.spec.ts",
+        "file": "tests/e2e/conversation/chatwoot-webhook.e2e.spec.ts",
         "line": 147,
         "text": "it('assinado com corpo que não é evento → 400', async () => {"
       },
@@ -3211,7 +3211,7 @@
       },
       {
         "type": "e2e",
-        "file": "tests/conversation/journeys.e2e.spec.ts",
+        "file": "tests/e2e/conversation/journeys.e2e.spec.ts",
         "line": 274,
         "text": "it('confirmar depois de o pedido expirar não cria venda', async () => {"
       }

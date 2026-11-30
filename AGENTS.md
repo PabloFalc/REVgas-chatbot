@@ -90,7 +90,7 @@ Pontos de partida para achar o padrão antes de escrever. Cada linha cita arquiv
 | Teste | `it('envia e salva mantendo o TTL')` em `tests/unit/modules/conversation/reminder.scheduler.spec.ts` |
 | Helper | `isValidCpf` em `src/utils/personal-data/cpf.ts`; procure antes de duplicar validação |
 | Configuração | `src/config/env.ts`; leia o schema, nunca valores secretos |
-| E2E | pasta `tests/` |
+| E2E | pasta `tests/e2e/` |
 
 Mantenha dependências concretas na composição; steps recebem ferramentas.
 Não importe Nest, Redis ou HTTP nos steps para contornar FlowTools.

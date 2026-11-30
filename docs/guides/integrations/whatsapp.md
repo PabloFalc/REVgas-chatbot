@@ -109,7 +109,7 @@ ids repetidos são ignorados por 24h.
   caracteres) → 400. O verify token é mascarado nos logs de requisição.
 - `POST /webhooks/whatsapp`:
   1. Confere `X-Hub-Signature-256` (HMAC-SHA256 do **corpo cru** com o app secret). Inválida → 401.
-     Por isso o app sobe com `rawBody: true` (`main.ts` e `tests/setup-e2e.ts`).
+     Por isso o app sobe com `rawBody: true` (`main.ts` e `tests/e2e/setup-e2e.ts`).
      Corpo que não é JSON (ex.: `text/plain`) não tem corpo cru e também recebe 401.
   2. Lê os eventos. Payloads que não são do WhatsApp, campos diferentes de `messages` e eventos de
      outro `phone_number_id` (ou sem ele) são ignorados. Com `WHATSAPP_ALLOWED_SENDERS` preenchida,

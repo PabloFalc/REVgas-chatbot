@@ -5,7 +5,7 @@ O projeto usa **Vitest** para testes unitários e e2e. As duas suítes têm conf
 | Suíte | Config | Onde ficam | O que sobe |
 | --- | --- | --- | --- |
 | Unit | `vitest.config.ts` | `tests/unit/**/*.spec.ts` | nada externo (mocks/DI em memória) |
-| E2e | `vitest.config.e2e.ts` | `tests/**/*.e2e.spec.ts` | app real + Postgres + Redis |
+| E2e | `vitest.config.e2e.ts` | `tests/e2e/**/*.e2e.spec.ts` | app real + Postgres + Redis |
 
 Comandos:
 
@@ -58,7 +58,7 @@ describe('HealthService', () => {
 });
 ```
 
-O unitário fica em `tests/unit/`, espelhando a árvore de `src/`. O e2e fica em `tests/`.
+O unitário fica em `tests/unit/`, espelhando a árvore de `src/`. O e2e fica em `tests/e2e/`.
 
 ### Asserção pelo resultado, mocks tipados e nome do spec
 
@@ -129,8 +129,8 @@ await expect(repository.loadOrder(phone)).resolves.toBeNull();
 - `createFakeCache()` implementa o que os repositórios usam do `RedisService` (`get`, `set` com TTL, `setIfAbsent`, `deleteIfEquals`, `setKeepTtl`, `increment`, `schedule*`, `clear`, `scanKeys`, `withPrefix`). `cache.ttl({ prefix, key })` devolve os segundos restantes (`-1` sem prazo, `-2` ausente), como o comando `TTL`.
 - Sem argumentos, o relógio é o `Date.now()`, então `cache.advance(ms)` avança junto os timers falsos do Vitest (`vi.useFakeTimers()` antes). Use isso quando o código testado também espera (`withPhoneLock`, `sleep`).
 - Com `createFakeCache({ clock: createManualClock() })` o tempo só anda por `cache.advance(ms)`, sem tocar nos timers.
-- O fake e o `RedisService` passam pela mesma lista de comportamentos (`tests/support/infra/cache/cache-behaviors.ts`): `fake-cache.spec.ts` roda no unitário e `tests/cache/redis-parity.e2e.spec.ts` roda contra o Redis real. Ao mudar uma primitiva do `RedisService`, acrescente o caso nessa lista.
-- Para provar que algo **não** aconteceu (nenhuma resposta, nenhum envio) num e2e, não espere um tempo fixo: use `trackHandling` (`tests/handling.ts`) e aguarde `settle()`, que resolve quando o `handle` do webhook terminou.
+- O fake e o `RedisService` passam pela mesma lista de comportamentos (`tests/support/infra/cache/cache-behaviors.ts`): `fake-cache.spec.ts` roda no unitário e `tests/e2e/cache/redis-parity.e2e.spec.ts` roda contra o Redis real. Ao mudar uma primitiva do `RedisService`, acrescente o caso nessa lista.
+- Para provar que algo **não** aconteceu (nenhuma resposta, nenhum envio) num e2e, não espere um tempo fixo: use `trackHandling` (`tests/e2e/handling.ts`) e aguarde `settle()`, que resolve quando o `handle` do webhook terminou.
 
 ## Cobertura
 
@@ -155,18 +155,18 @@ O job `e2e-tests` roda `pnpm test:e2e --coverage` e publica a pasta `coverage/` 
 
 > **Pré-requisitos do e2e:** Postgres e Redis no ar. O e2e usa um banco separado, derivado da
 > `DATABASE_URL` com o sufixo `_e2e` (ex.: `revgas` vira `revgas_e2e`). O `globalSetup`
-> (`tests/global-setup-e2e.ts`) cria o banco se não existir e aplica as migrations a cada execução,
+> (`tests/e2e/global-setup-e2e.ts`) cria o banco se não existir e aplica as migrations a cada execução,
 > então o banco de desenvolvimento não recebe resíduo dos testes. O usuário da `DATABASE_URL` precisa
 > poder criar bancos e a extensão `vector`. O unitário (`pnpm test`) não lê `.env`: o
 > `vitest.config.ts` define o ambiente.
 
 > O Postgres do e2e precisa ter o **pgvector** (imagem `pgvector/pgvector:pg17`, já no
 > `docker-compose.yml`) e as migrations aplicadas (`pnpm db:migrate`). A suíte
-> `tests/knowledge/` usa a tabela `knowledge_chunks`; veja
+> `tests/e2e/knowledge/` usa a tabela `knowledge_chunks`; veja
 > [knowledge.md](../modules/knowledge.md#banco-local-pgvector).
 
 E2e sobe o app **inteiro** (Fastify + DI + plugins) e faz requisições HTTP de verdade via
-`supertest`. O app é criado pelo helper `createApp` (`tests/setup-e2e.ts`), que já roda
+`supertest`. O app é criado pelo helper `createApp` (`tests/e2e/setup-e2e.ts`), que já roda
 `setupPlugins` e fica em `NODE_ENV=test`.
 
 ```ts
@@ -174,10 +174,10 @@ export async function createApp(extraImports: (Type | DynamicModule)[] = []): Pr
 ```
 
 `createApp` monta um módulo de teste `[AppModule, ...extraImports]`. Os `extraImports` servem para
-montar módulos só de teste — ex.: `tests/core/drizzle-exception.e2e.spec.ts` passa um módulo com
+montar módulos só de teste — ex.: `tests/e2e/core/drizzle-exception.e2e.spec.ts` passa um módulo com
 rotas que disparam erros do banco.
 
-`tests/app.e2e.spec.ts` cobre o app padrão: `GET /health` → `200`.
+`tests/e2e/app.e2e.spec.ts` cobre o app padrão: `GET /health` → `200`.
 
 Os dois `vitest.config*.ts` definem `RATE_LIMIT_ENABLED=false` (limite 9999), `SCHEDULERS_ENABLED=false`,
 `PRESSURE_ENABLED=false` e `LOG_LEVEL=silent` (suba com `LOG_LEVEL=debug` ao depurar). O `vitest.config.ts`
@@ -187,7 +187,7 @@ também fixa `VIACEP_MODE=fake`.
 > **escopada por suíte** (apaga só os dados daquele teste), porque as suítes compartilham esse banco
 > e nunca se usa `TRUNCATE` global.
 
-Estrutura típica de uma suíte que grava no banco (ver `tests/metrics/bot-events.e2e.spec.ts`):
+Estrutura típica de uma suíte que grava no banco (ver `tests/e2e/metrics/bot-events.e2e.spec.ts`):
 
 ```ts
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
@@ -238,15 +238,15 @@ simulador com `app.get(WHATSAPP_CLIENT)` (é um `FakeWhatsappClient`: `sent`, `r
 assine o corpo com `signPayload` (`src/integrations/whatsapp/webhook/signature.ts`). Use ids de
 mensagem únicos: ids repetidos são ignorados por 24h no Redis. O webhook responde 200 antes de
 processar, então espere o envio com `vi.waitFor(() => expect(whatsapp.sent).toHaveLength(1))`. Exemplo:
-`tests/conversation/whatsapp-webhook.e2e.spec.ts`.
+`tests/e2e/conversation/whatsapp-webhook.e2e.spec.ts`.
 
 ### Chatwoot sempre simulado
 
-O mesmo arquivo define `CHATWOOT_MODE=fake`, `CHATWOOT_INBOX_ID=1` e um `CHATWOOT_WEBHOOK_SECRET` de teste, então nenhum teste depende de um Chatwoot rodando. Pegue o simulador com `app.get(CHATWOOT_CLIENT)` para conferir contatos, conversas, mensagens e notas, e assine o corpo do webhook com `signChatwootPayload` (`src/integrations/chatwoot/webhook/signature.ts`). Use ids de mensagem únicos (dedup de 24h no Redis). Exemplo: `tests/conversation/chatwoot-webhook.e2e.spec.ts`.
+O mesmo arquivo define `CHATWOOT_MODE=fake`, `CHATWOOT_INBOX_ID=1` e um `CHATWOOT_WEBHOOK_SECRET` de teste, então nenhum teste depende de um Chatwoot rodando. Pegue o simulador com `app.get(CHATWOOT_CLIENT)` para conferir contatos, conversas, mensagens e notas, e assine o corpo do webhook com `signChatwootPayload` (`src/integrations/chatwoot/webhook/signature.ts`). Use ids de mensagem únicos (dedup de 24h no Redis). Exemplo: `tests/e2e/conversation/chatwoot-webhook.e2e.spec.ts`.
 
 ## Checklist para uma suíte e2e nova
 
-1. Crie `tests/<área>/<algo>.e2e.spec.ts`.
+1. Crie `tests/e2e/<área>/<algo>.e2e.spec.ts`.
 2. Use `createApp` + `supertest` no `beforeAll`.
 3. Escolha ids, telefones e ids de mensagem **exclusivos** dessa suíte.
 4. Apague no `afterAll` só as linhas que a suíte criou.

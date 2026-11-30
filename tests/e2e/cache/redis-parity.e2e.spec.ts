@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { redis } from 'src/infra/cache/redis.client';
 import { RedisService } from 'src/infra/cache/redis.service';
-import { CACHE_BEHAVIORS } from '../support/infra/cache/cache-behaviors';
+import { CACHE_BEHAVIORS } from '../../support/infra/cache/cache-behaviors';
 
 describe('RedisService contra o contrato do fake de cache (e2e)', () => {
   const client = redis();

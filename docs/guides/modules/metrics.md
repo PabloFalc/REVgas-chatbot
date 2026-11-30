@@ -93,7 +93,7 @@ O usuário `metrics_reader` tem CONNECT, USAGE no schema, SELECT em `bot_events`
 
 Cada ciclo da demonstração usa um UUID no intervalo `0de00de0-0000-4000-8000-000000000000` a `...ffffffffffff`, que é o marcador. O comando apaga apenas linhas simuladas dentro desse intervalo, nas duas tabelas, e reinsere tudo na mesma transação, então pode ser repetido. `pnpm metrics:seed-demo --clear` só remove a demonstração. Os dados não têm telefone, CPF, nome nem endereço, e as vendas usam `customer_id = 0`. O comando recusa rodar com `NODE_ENV=production` e recusa host de `DATABASE_URL` que não seja local (`localhost`, `127.0.0.1`, `::1`, `postgres`), a menos que `SEED_ALLOW_REMOTE=true` esteja definida.
 
-O código fica em `src/cli/metrics-seed-demo.ts` e `src/cli/metrics-seed-demo/`. Os testes são `tests/unit/cli/metrics-seed-demo/metrics-seed-demo.data.spec.ts` (geração), `tests/unit/cli/metrics-seed-demo/metrics-seed-demo.target.spec.ts` (decisão de host e produção) e `tests/metrics/demo-seed.e2e.spec.ts` (seed e `--clear` não tocam linhas alheias).
+O código fica em `src/cli/metrics-seed-demo.ts` e `src/cli/metrics-seed-demo/`. Os testes são `tests/unit/cli/metrics-seed-demo/metrics-seed-demo.data.spec.ts` (geração), `tests/unit/cli/metrics-seed-demo/metrics-seed-demo.target.spec.ts` (decisão de host e produção) e `tests/e2e/metrics/demo-seed.e2e.spec.ts` (seed e `--clear` não tocam linhas alheias).
 
 ## Deploy
 
@@ -161,7 +161,7 @@ A espera do supervisor traz mediana, p90 e contagem na consulta; o dashboard mos
 
 A fonte canônica dos quatro SQLs P0 é o repositório de planejamento (`docs/metricas/sql/`). A cópia em `docs/guides/metrics/sql/` existe para o teste E2E e deve ficar idêntica byte a byte (`cmp`). Os cinco SQLs derivados (`gestor-funil-diario`, `supervisor-handoffs`, `tecnico-*`) nasceram neste repositório e ainda não existem no de planejamento.
 
-O teste `tests/metrics/bot-events.e2e.spec.ts` cobre os números sobre uma fixture sintética, a recusa de `dias` fora do intervalo (parâmetro vinculado e número colado no texto), o controle de simulados (inclusive nas cinco consultas derivadas, com um caso que prova simulado fora com `nao` e dentro com `sim`), a ausência de colunas de identificação nos resultados e no texto dos SQLs, e o papel restrito. Para o papel, ele cria um papel temporário com os mesmos `GRANT` de `docker/metabase/metrics-reader.sql` e confere que os cards publicados executam, que `customer_id`, `erp_sale_id` e `SELECT *` em `sale_attempts` são negados e que nenhuma outra tabela do schema `public` é legível. Tudo termina em rollback. Esse teste não substitui a conferência manual no Metabase: variáveis, valores padrão, coleções e permissões de quem vê os cards precisam ser verificados na instância real.
+O teste `tests/e2e/metrics/bot-events.e2e.spec.ts` cobre os números sobre uma fixture sintética, a recusa de `dias` fora do intervalo (parâmetro vinculado e número colado no texto), o controle de simulados (inclusive nas cinco consultas derivadas, com um caso que prova simulado fora com `nao` e dentro com `sim`), a ausência de colunas de identificação nos resultados e no texto dos SQLs, e o papel restrito. Para o papel, ele cria um papel temporário com os mesmos `GRANT` de `docker/metabase/metrics-reader.sql` e confere que os cards publicados executam, que `customer_id`, `erp_sale_id` e `SELECT *` em `sale_attempts` são negados e que nenhuma outra tabela do schema `public` é legível. Tudo termina em rollback. Esse teste não substitui a conferência manual no Metabase: variáveis, valores padrão, coleções e permissões de quem vê os cards precisam ser verificados na instância real.
 
 O funil agrupa pelo dia do primeiro evento do ciclo dentro do intervalo. Os cards consideram apenas eventos no período escolhido; ciclos cortados pela janela podem ficar incompletos. Recuperações de venda contam como eventos `sale created`; o funil deduplica por ciclo. Ofertas de handoff podem se repetir após o limiar.
 
@@ -186,4 +186,4 @@ pnpm build
 pnpm test:e2e
 ```
 
-Os e2e exigem Postgres e Redis locais e rodam no banco `<nome>_e2e`, criado e migrado pelo `globalSetup`. `tests/metrics/bot-events.e2e.spec.ts` acompanha o webhook até uma venda fake, consulta apenas os ciclos do teste e compara as mensagens com o INSERT rejeitado.
+Os e2e exigem Postgres e Redis locais e rodam no banco `<nome>_e2e`, criado e migrado pelo `globalSetup`. `tests/e2e/metrics/bot-events.e2e.spec.ts` acompanha o webhook até uma venda fake, consulta apenas os ciclos do teste e compara as mensagens com o INSERT rejeitado.

@@ -22,14 +22,14 @@ import {
   THREAD_PREFIX,
 } from 'src/modules/handoff/handoff.repository';
 import supertest from 'supertest';
-import { trackHandling } from '../handling';
-import { createApp } from '../setup-e2e';
 import {
   agentMessageWebhook,
   resolvedWebhook,
   signedHeaders,
-} from '../support/integrations/chatwoot/webhook.testing';
-import { textWebhook } from '../support/integrations/whatsapp/webhook.testing';
+} from '../../support/integrations/chatwoot/webhook.testing';
+import { textWebhook } from '../../support/integrations/whatsapp/webhook.testing';
+import { trackHandling } from '../handling';
+import { createApp } from '../setup-e2e';
 
 const WHATSAPP_SECRET = 'e2e-whatsapp-app-secret-0123456789';
 const DESK_SECRET = 'e2e-chatwoot-webhook-secret';

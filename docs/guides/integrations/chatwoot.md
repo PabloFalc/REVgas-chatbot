@@ -261,7 +261,7 @@ do cliente vai como `[CPF ocultado]`; em qualquer etapa, trechos que casam com o
 
 1. Confere `X-Chatwoot-Signature: sha256=<hex>`: HMAC-SHA256 de `` `${timestamp}.${corpo cru}` ``
    com `CHATWOOT_WEBHOOK_SECRET`, em tempo constante. O corpo cru exige `rawBody: true` (já ligado
-   em `main.ts` e `tests/setup-e2e.ts`).
+   em `main.ts` e `tests/e2e/setup-e2e.ts`).
 2. O Chatwoot não confere a idade do `X-Chatwoot-Timestamp` (segundos Unix); **nós** recusamos
    diferença maior que **300 s**.
 3. Sem segredo configurado (ou modo `off`), recusa tudo: 401. Nunca aceita sem assinatura.
@@ -294,7 +294,7 @@ fila, o cliente recebe a resposta antiga com o telefone da revenda.
 
 `pnpm test` e `pnpm test:e2e` usam `CHATWOOT_MODE=fake` e não precisam do Chatwoot. Para ver o que o
 bot enviou ao Chatwoot nos e2e, pegue o simulador com `app.get(CHATWOOT_CLIENT)`; exemplo em
-`tests/conversation/chatwoot-webhook.e2e.spec.ts`.
+`tests/e2e/conversation/chatwoot-webhook.e2e.spec.ts`.
 
 ## Limitações conhecidas
 
