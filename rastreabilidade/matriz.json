@@ -1931,7 +1931,7 @@
     "implementation": [
       {
         "module": "src/modules/handoff/handoff.service.ts",
-        "line": 189,
+        "line": 188,
         "symbol": "async routeFor(phone: string): Promise<'bot' | 'queued' | 'agent'> {"
       },
       {
@@ -2015,7 +2015,7 @@
     "implementation": [
       {
         "module": "src/modules/handoff/handoff.service.ts",
-        "line": 212,
+        "line": 211,
         "symbol": "async markAgentMessage("
       },
       {
@@ -2025,7 +2025,7 @@
       },
       {
         "module": "src/modules/handoff/handoff.service.ts",
-        "line": 279,
+        "line": 278,
         "symbol": "async endFromDesk(phone: string, conversationId: number): Promise<boolean> {"
       }
     ],
@@ -2101,7 +2101,7 @@
       },
       {
         "module": "src/modules/handoff/handoff.service.ts",
-        "line": 196,
+        "line": 195,
         "symbol": "flagEmergency(phone: string): Promise<EmergencyResult> {"
       }
     ],
@@ -2371,12 +2371,12 @@
       },
       {
         "module": "src/modules/handoff/handoff.service.ts",
-        "line": 253,
+        "line": 252,
         "symbol": "async leaveQueue(phone: string): Promise<'left' | 'kept' | 'not_queued'> {"
       },
       {
         "module": "src/modules/handoff/handoff.service.ts",
-        "line": 279,
+        "line": 278,
         "symbol": "async endFromDesk(phone: string, conversationId: number): Promise<boolean> {"
       }
     ],
@@ -2960,7 +2960,7 @@
     "implementation": [
       {
         "module": "src/modules/handoff/handoff.service.ts",
-        "line": 302,
+        "line": 301,
         "symbol": "async queueStats(): Promise<{ size: number; oldestAgeMs: number | null }> {"
       },
       {

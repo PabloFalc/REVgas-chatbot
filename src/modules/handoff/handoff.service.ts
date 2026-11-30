@@ -103,17 +103,16 @@ export class HandoffService {
       this.events?.record({ name: 'desk_forward_failed', reason: 'handoff_uncertain' });
       return outcome('unavailable');
     }
-    await this.repo.saveState(phone, toQueued(attempt, request.reason));
+    const queued = toQueued(attempt, request.reason);
+    const reason = queued.reason === 'emergency' ? 'emergency' : request.reason;
+    await this.repo.saveState(phone, queued);
     try {
-      await this.desk.postNote(
-        conversationId,
-        hideCpfs(handoffNote(request.reason, request.summary)),
-      );
+      await this.desk.postNote(conversationId, hideCpfs(handoffNote(reason, request.summary)));
     } catch (error) {
       if (isGone(error)) throw error;
       this.warn(phone, error, 'Falha ao anotar o ticket; handoff mantido na fila');
     }
-    const { label, priority } = ticketMetaFor(request.reason);
+    const { label, priority } = ticketMetaFor(reason);
     await this.tag(phone, () => this.desk.setLabel(conversationId, label), 'a etiqueta');
     await this.tag(phone, () => this.desk.setPriority(conversationId, priority), 'a prioridade');
     return outcome('queued');

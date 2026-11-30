@@ -1,5 +1,6 @@
 import { ChatwootError } from 'src/core/erros/chatwoot/chatwoot.errors';
 import { describe, expect, it, vi } from 'vitest';
+import { REASON_LABELS } from './contracts/handoff-note';
 import { PHONE, setup } from './testing/handoff-fixtures';
 
 const request = { phone: PHONE, reason: 'customer_request' as const, summary: null };
@@ -206,6 +207,22 @@ describe('abertura do ticket de handoff', () => {
       expect(states.get(PHONE)).toMatchObject({ status: 'queued', reason: 'emergency' });
       expect(await service.canLeaveQueue(PHONE)).toBe(false);
     });
+  });
+
+  it('opening de emergência seguido de solicitação comum mantém nota, etiqueta e prioridade de emergência', async () => {
+    const { service, client } = setup();
+    lostAfterApplying(client).mockRejectedValueOnce(
+      new ChatwootError('unknown_outcome', 'Chamada ao Chatwoot expirou'),
+    );
+    await service.requestHandoff({ ...request, reason: 'emergency' });
+    const outcome = await service.requestHandoff(request);
+    const [conversation] = [...client.conversations.values()];
+    const notes = conversation.messages.map(message => message.content).join('\n');
+    expect(outcome.status).toBe('queued');
+    expect(conversation.priority).toBe('urgent');
+    expect(conversation.labels).toEqual(['emergency']);
+    expect(notes).toContain(`Motivo: ${REASON_LABELS.emergency}`);
+    expect(notes).not.toContain(`Motivo: ${REASON_LABELS.customer_request}`);
   });
 
   it('estado opening não conta na fila nem permite sair dela', async () => {
