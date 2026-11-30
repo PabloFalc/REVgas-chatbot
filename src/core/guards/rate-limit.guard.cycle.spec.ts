@@ -19,7 +19,7 @@ describe('QE-004: ciclo de import do rate-limit.guard', () => {
     );
   });
 
-  it.fails('QE-004 o HealthController sai decorado com o limite do health', async () => {
+  it('QE-004 o HealthController sai decorado com o limite do health', async () => {
     const guard = await import('./rate-limit.guard.js');
     const { HealthController } = await import('src/infra/health/health.controller.js');
 

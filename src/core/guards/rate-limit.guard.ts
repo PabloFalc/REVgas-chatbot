@@ -39,18 +39,5 @@ const throttler = ThrottlerModule.forRootAsync({
   }),
 });
 
-const HEALTH_THROTTLE = {
-  default: {
-    ttl: 60_000,
-    limit: env.NODE_ENV === 'test' ? 9999 : 120,
-  },
-};
-
-const WEBHOOK_THROTTLE = {
-  default: {
-    ttl: 60_000,
-    limit: env.NODE_ENV === 'test' ? 9999 : 1_000,
-  },
-};
-
-export { HEALTH_THROTTLE, RateLimitGuard, rateLimit, throttler, WEBHOOK_THROTTLE };
+export { HEALTH_THROTTLE, WEBHOOK_THROTTLE } from './rate-limit.constants';
+export { RateLimitGuard, rateLimit, throttler };
