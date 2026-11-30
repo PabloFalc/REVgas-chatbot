@@ -7,11 +7,8 @@ import {
   mulberry32,
   randomSequence,
   type Sequence,
-} from '../../../../support/modules/conversation/flow/testing/arbitraries';
-import {
-  simulate,
-  type Trace,
-} from '../../../../support/modules/conversation/flow/testing/simulation';
+} from '../../../../support/modules/conversation/flow/arbitraries';
+import { simulate, type Trace } from '../../../../support/modules/conversation/flow/simulation';
 
 const BASE_SEED = Number(process.env.FLOW_PROPERTY_SEED ?? 20261129);
 const NUM_RUNS = Number(process.env.FLOW_PROPERTY_RUNS ?? 200);

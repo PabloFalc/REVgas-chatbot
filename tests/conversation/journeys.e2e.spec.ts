@@ -34,7 +34,7 @@ import {
   agentMessageWebhook,
   resolvedWebhook,
   signedHeaders,
-} from '../support/integrations/chatwoot/testing/webhook.testing';
+} from '../support/integrations/chatwoot/webhook.testing';
 
 const DESK_SECRET = 'e2e-chatwoot-webhook-secret';
 const DESK_PATH = '/webhooks/chatwoot';

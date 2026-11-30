@@ -33,7 +33,7 @@ import {
   agentMessageWebhook,
   resolvedWebhook,
   signedHeaders,
-} from '../support/integrations/chatwoot/testing/webhook.testing';
+} from '../support/integrations/chatwoot/webhook.testing';
 
 vi.hoisted(() => {
   process.env.SERVICE_HOURS = '';

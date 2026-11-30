@@ -19,7 +19,7 @@ IA (`interpretar()`, FAQ, resumo de handoff) ficam no módulo que consome, não 
 
 ## Estrutura
 
-Os auxiliares de teste ficam em `tests/support/integrations/llm/testing/llm.testing.ts`.
+Os auxiliares de teste ficam em `tests/support/integrations/llm/llm.testing.ts`.
 
 ```
 src/integrations/llm/
@@ -181,7 +181,7 @@ llm.clear();
 - Em `generateText`, um `queueObject` volta serializado como JSON.
 - `calls` registra `operation`, `messages` e `schemaName`, para o teste conferir o que foi enviado.
 
-`tests/support/integrations/llm/testing/llm.testing.ts` tem `completion()` e `providerError()` para montar
+`tests/support/integrations/llm/llm.testing.ts` tem `completion()` e `providerError()` para montar
 respostas HTTP nos testes do cliente real, com um `fetch` injetado.
 
 ## Trocar de provedor

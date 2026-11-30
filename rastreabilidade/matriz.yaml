@@ -327,7 +327,7 @@
       text: "it('corrigir o endereço volta ao resumo', async () => {"
     - type: "property"
       file: "tests/unit/modules/conversation/flow/flow.regression.properties.spec.ts"
-      line: 175
+      line: 172
       text: "it.each(Object.keys(CHANGES))("
       note: "it.each, mudança de endereço entre as mudanças"
     - type: "golden"
@@ -441,16 +441,16 @@
       text: "it('botão de confirmar de ciclo anterior não cria venda', async () => {"
     - type: "property"
       file: "tests/unit/modules/conversation/flow/flow.properties.spec.ts"
-      line: 183
+      line: 180
       text: "it('nenhuma venda sem confirmação da revisão atual', async () => {"
     - type: "property"
       file: "tests/unit/modules/conversation/flow/flow.regression.properties.spec.ts"
-      line: 175
+      line: 172
       text: "it.each(Object.keys(CHANGES))("
       note: "G7: it.each por tipo de mudança"
     - type: "property"
       file: "tests/unit/modules/conversation/flow/flow.regression.properties.spec.ts"
-      line: 195
+      line: 192
       text: "it('em sequências aleatórias de mudanças, só a revisão atual vende', async () => {"
       note: "G7: sequências aleatórias"
     - type: "golden"
@@ -654,12 +654,12 @@
       text: "it('CPF que confere grava o vínculo e emite verified', async () => {"
     - type: "property"
       file: "tests/unit/modules/conversation/flow/flow.regression.properties.spec.ts"
-      line: 108
+      line: 105
       text: "it('nome, endereço e pedido do titular não aparecem em respostas anteriores à verificação', async () => {"
       note: "G5: propriedade"
     - type: "property"
       file: "tests/unit/modules/conversation/flow/flow.regression.properties.spec.ts"
-      line: 127
+      line: 124
       text: "it('sem o CPF, perguntar pelo pedido só pede a confirmação de identidade', async () => {"
       note: "G5"
   evidence:
@@ -817,7 +817,7 @@
       text: "it('nas etapas de CPF os dígitos não chegam à IA', async () => {"
     - type: "property"
       file: "tests/unit/modules/conversation/flow/flow.properties.spec.ts"
-      line: 195
+      line: 192
       text: "it('nenhum CPF em resposta ou na entrada da IA', async () => {"
   evidence:
     status: "pending_verification"
@@ -1121,7 +1121,7 @@
       text: "it('confirmação repetida do ciclo devolve o número sem criar outra venda', async () => {"
     - type: "property"
       file: "tests/unit/modules/conversation/flow/flow.properties.spec.ts"
-      line: 187
+      line: 184
       text: "it('no máximo uma venda por ciclo', async () => {"
     - type: "golden"
       file: "tests/unit/modules/conversation/flow/flow.golden.spec.ts"
@@ -1350,11 +1350,11 @@
       text: "it('rota agent: repassa ao atendente sem fluxo, pedido, lembrete nem resposta', async () => {"
     - type: "unit"
       file: "tests/unit/modules/conversation/reminder.scheduler.spec.ts"
-      line: 197
+      line: 194
       text: "it.each(['queued', 'agent'] as const)("
     - type: "unit"
       file: "tests/unit/modules/conversation/reminder.scheduler.spec.ts"
-      line: 217
+      line: 214
       text: "it('não envia lembrete quando existe handoff aberto', async () => {"
     - type: "property"
       file: "tests/unit/modules/conversation/conversation.properties.spec.ts"
@@ -1935,11 +1935,11 @@
       text: "it('isola exceção síncrona do insert', () => {"
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
-      line: 95
+      line: 92
       text: "it('grava turnos e venda sem dados pessoais nas colunas', async () => {"
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
-      line: 149
+      line: 146
       text: "it('insert rejeitado mantém exatamente as mensagens enviadas', async () => {"
   evidence:
     status: "pending_verification"
@@ -1968,19 +1968,19 @@
       text: "it('grava o modo efetivo da venda em cada evento', () => {"
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
-      line: 166
+      line: 163
       text: "it('classifica eventos antigos como simulados e mantém o default true', async () => {"
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
-      line: 519
+      line: 516
       text: "it('exclui tentativas simuladas do valor vendido por padrão', async () => {"
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
-      line: 770
+      line: 767
       text: "it('inclui simulações somente quando o modo é pedido explicitamente', async () => {"
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
-      line: 954
+      line: 951
       text: "it('consultas dos gráficos excluem simulados com nao e incluem com sim', async () => {"
   evidence:
     status: "pending_verification"
@@ -2005,19 +2005,19 @@
   verification:
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
-      line: 552
+      line: 549
       text: "it('calcula 7 vendas em 9 ciclos maduros', async () => {"
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
-      line: 561
+      line: 558
       text: "it('calcula 7 vendas em 10 intenções totais', async () => {"
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
-      line: 570
+      line: 567
       text: "it('não classifica ciclos cancelados ou incertos como abandonados', async () => {"
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
-      line: 1398
+      line: 1395
       text: "it('classifica 5 ciclos automáticos, 2 humanos, 2 abandonados e 1 pendente', async () => {"
   evidence:
     status: "pending_verification"
@@ -2045,11 +2045,11 @@
   verification:
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
-      line: 636
+      line: 633
       text: "it('mede espera da fila até a assunção do handoff', async () => {"
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
-      line: 1368
+      line: 1365
       text: "it('usa o snapshot mais recente como fila atual', async () => {"
     - type: "unit"
       file: "tests/unit/modules/handoff/handoff.service.spec.ts"
@@ -2079,7 +2079,7 @@
   verification:
     - type: "e2e"
       file: "tests/metrics/bot-events.e2e.spec.ts"
-      line: 738
+      line: 735
       text: "it('não usa bot_events como fonte de vendas financeiras', async () => {"
   evidence:
     status: "pending_verification"
@@ -2185,19 +2185,19 @@
   verification:
     - type: "unit"
       file: "tests/unit/modules/conversation/reminder.scheduler.spec.ts"
-      line: 78
+      line: 75
       text: "it('envia e salva mantendo o TTL', async () => {"
     - type: "unit"
       file: "tests/unit/modules/conversation/reminder.scheduler.spec.ts"
-      line: 154
+      line: 151
       text: "it('pedido expirado não envia', async () => {"
     - type: "unit"
       file: "tests/unit/modules/conversation/reminder.scheduler.spec.ts"
-      line: 217
+      line: 214
       text: "it('não envia lembrete quando existe handoff aberto', async () => {"
     - type: "unit"
       file: "tests/unit/modules/conversation/reminder.scheduler.spec.ts"
-      line: 384
+      line: 381
       text: "it('lembrete enviado aos 10 min não estende o TTL do pedido', async () => {"
     - type: "unit"
       file: "tests/unit/modules/conversation/state/conversation.repository.spec.ts"

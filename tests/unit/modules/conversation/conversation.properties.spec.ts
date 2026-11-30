@@ -14,9 +14,9 @@ import type { DeskMirrorService } from 'src/modules/handoff/desk/desk-mirror.ser
 import type { HandoffService } from 'src/modules/handoff/handoff.service';
 import type { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
 import { describe, expect, it, vi } from 'vitest';
-import { textWebhook } from '../../../support/integrations/whatsapp/testing/webhook.testing';
-import { mulberry32 } from '../../../support/modules/conversation/flow/testing/arbitraries';
-import { mockOf } from '../../../support/testing/mock-of';
+import { textWebhook } from '../../../support/integrations/whatsapp/webhook.testing';
+import { mockOf } from '../../../support/mock-of';
+import { mulberry32 } from '../../../support/modules/conversation/flow/arbitraries';
 
 vi.mock('src/modules/conversation/flow/flow', () => ({ runFlow: vi.fn() }));
 

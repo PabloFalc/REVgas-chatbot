@@ -8,7 +8,7 @@ import type { RevgasSale } from 'src/integrations/revgas/sales/sales.schemas';
 import { type SaleOrder, SaleRejectedError } from 'src/modules/order/contracts/order.types';
 import { OrderRepository } from 'src/modules/order/order.repository';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { pagination, setupHttp } from '../../../support/integrations/revgas/testing/http.testing';
+import { pagination, setupHttp } from '../../../support/integrations/revgas/http.testing';
 
 const order: SaleOrder = {
   customerId: 7,

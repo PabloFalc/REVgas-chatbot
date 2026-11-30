@@ -7,7 +7,7 @@ import {
   PHONE,
   setup,
   turn,
-} from '../../../../support/modules/handoff/testing/handoff-fixtures';
+} from '../../../../support/modules/handoff/handoff-fixtures';
 
 describe('DeskMirrorService', () => {
   it('etapa sensível posta [CPF ocultado]', async () => {

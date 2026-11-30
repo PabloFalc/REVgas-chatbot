@@ -9,7 +9,7 @@ Contexto do produto: `docs/project/specs.md` (seção da integração RevGás) e
 
 ## Estrutura
 
-Os auxiliares HTTP e OpenAPI de teste ficam em `tests/support/integrations/revgas/testing/`.
+Os auxiliares HTTP e OpenAPI de teste ficam em `tests/support/integrations/revgas/`.
 
 Um diretório por módulo da API RevGás, mais `shared/` com o que é comum. Cada módulo tem
 `<m>.schemas.ts` (Zod tolerante: `z.looseObject`, campos opcionais exceto `id`; `payment_type` e

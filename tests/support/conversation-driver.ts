@@ -15,7 +15,7 @@ import {
   LOCK_PREFIX,
 } from 'src/modules/conversation/state/conversation.repository';
 import supertest from 'supertest';
-import { textWebhook, webhookPayload } from './integrations/whatsapp/testing/webhook.testing';
+import { textWebhook, webhookPayload } from './integrations/whatsapp/webhook.testing';
 
 export const WHATSAPP_SECRET = 'e2e-whatsapp-app-secret-0123456789';
 const WEBHOOK_PATH = '/webhooks/whatsapp';

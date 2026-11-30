@@ -10,7 +10,7 @@ import type { LlmObjectRequest, LlmTextRequest } from 'src/integrations/llm/llm.
 import { OpenAiCompatibleLlmClient } from 'src/integrations/llm/openai-compatible-llm.client';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { completion, providerError } from '../../../support/integrations/llm/testing/llm.testing';
+import { completion, providerError } from '../../../support/integrations/llm/llm.testing';
 
 const API_KEY = 'AIza-chave-secreta';
 

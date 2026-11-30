@@ -19,7 +19,7 @@ import type { BotEventsRepository } from 'src/modules/metrics/bot-events.reposit
 import type { MetricEvent } from 'src/modules/metrics/contracts/metrics.types';
 import type { OrderService } from 'src/modules/order/order.service';
 import { describe, expect, it, vi } from 'vitest';
-import { mockOf } from '../../../../support/testing/mock-of';
+import { mockOf } from '../../../../support/mock-of';
 
 const PHONE = '5586999991234';
 const CYCLE = '6f1c2b8e-4a1d-4c8e-9f3a-2b7d5e0c1a90';

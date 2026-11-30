@@ -16,7 +16,7 @@ A integração não conhece o domínio e nunca importa `src/modules/`.
 
 ## Estrutura
 
-Os auxiliares de teste ficam em `tests/support/integrations/whatsapp/testing/webhook.testing.ts`.
+Os auxiliares de teste ficam em `tests/support/integrations/whatsapp/webhook.testing.ts`.
 
 ```
 src/integrations/whatsapp/

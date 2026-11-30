@@ -10,7 +10,7 @@ import { RevgasSaleSchema } from 'src/integrations/revgas/sales/sales.schemas';
 import { pageSchema } from 'src/integrations/revgas/shared/pagination';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { z } from 'zod';
-import { OpenApiSchemas } from '../../../support/integrations/revgas/testing/openapi';
+import { OpenApiSchemas } from '../../../support/integrations/revgas/openapi';
 
 const OPENAPI_PATH = resolve(__dirname, '../../../../docs/project/private/revgas-openapi.yaml');
 

@@ -20,7 +20,7 @@ Design: `docs/superpowers/specs/2026-11-09-handoff-chatwoot-design.md`.
 
 ## Estrutura
 
-Os auxiliares de teste ficam em `tests/support/integrations/chatwoot/testing/webhook.testing.ts`.
+Os auxiliares de teste ficam em `tests/support/integrations/chatwoot/webhook.testing.ts`.
 
 ```
 src/integrations/chatwoot/

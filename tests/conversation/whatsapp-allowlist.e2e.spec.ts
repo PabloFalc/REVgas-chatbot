@@ -14,7 +14,7 @@ import {
 import supertest from 'supertest';
 import { trackHandling } from '../handling';
 import { createApp } from '../setup-e2e';
-import { textWebhook } from '../support/integrations/whatsapp/testing/webhook.testing';
+import { textWebhook } from '../support/integrations/whatsapp/webhook.testing';
 
 const ALLOWED = vi.hoisted(() => {
   const phone = '5586999995555';

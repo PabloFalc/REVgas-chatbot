@@ -1,9 +1,6 @@
 import { CustomersHttp } from 'src/integrations/revgas/customers/customers.http';
 import { describe, expect, it } from 'vitest';
-import {
-  pagination,
-  setupHttp,
-} from '../../../../support/integrations/revgas/testing/http.testing';
+import { pagination, setupHttp } from '../../../../support/integrations/revgas/http.testing';
 
 describe('CustomersHttp', () => {
   it('findByPhone normaliza para dígitos e devolve data', async () => {

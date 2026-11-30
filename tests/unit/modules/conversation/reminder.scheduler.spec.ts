@@ -13,11 +13,8 @@ import type { DeskMirrorService } from 'src/modules/handoff/desk/desk-mirror.ser
 import type { HandoffService } from 'src/modules/handoff/handoff.service';
 import type { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createFakeCache } from '../../../support/infra/cache/testing/fake-cache';
-import {
-  createFakeTools,
-  FAKE_NOW,
-} from '../../../support/modules/conversation/flow/testing/fake-tools';
+import { createFakeCache } from '../../../support/infra/cache/fake-cache';
+import { createFakeTools, FAKE_NOW } from '../../../support/modules/conversation/flow/fake-tools';
 
 const PHONE = '5586999991234';
 const OTHER = '5586999995678';

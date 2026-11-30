@@ -26,10 +26,7 @@ import { HandoffRepository, QUEUE_SNAPSHOT_PREFIX } from 'src/modules/handoff/ha
 import { QueueSnapshotScheduler } from 'src/modules/handoff/queue-snapshot.scheduler';
 import supertest from 'supertest';
 import { createApp } from '../setup-e2e';
-import {
-  textWebhook,
-  webhookPayload,
-} from '../support/integrations/whatsapp/testing/webhook.testing';
+import { textWebhook, webhookPayload } from '../support/integrations/whatsapp/webhook.testing';
 
 const SECRET = 'e2e-whatsapp-app-secret-0123456789';
 

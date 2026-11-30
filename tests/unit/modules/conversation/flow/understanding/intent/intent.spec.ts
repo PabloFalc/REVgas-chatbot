@@ -15,7 +15,7 @@ import 'src/modules/conversation/flow/steps';
 import {
   createFakeTools,
   FAKE_NOW,
-} from '../../../../../../support/modules/conversation/flow/testing/fake-tools';
+} from '../../../../../../support/modules/conversation/flow/fake-tools';
 
 const p13 = { id: 1, name: 'Botijão P13' };
 const p45 = { id: 2, name: 'Botijão P45' };

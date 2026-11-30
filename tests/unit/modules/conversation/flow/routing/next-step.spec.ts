@@ -5,7 +5,7 @@ import { text } from 'src/modules/conversation/flow/messages/replies';
 import { nextStep } from 'src/modules/conversation/flow/routing/next-step';
 import { describe, expect, it } from 'vitest';
 import 'src/modules/conversation/flow/steps';
-import { createFakeTools } from '../../../../../support/modules/conversation/flow/testing/fake-tools';
+import { createFakeTools } from '../../../../../support/modules/conversation/flow/fake-tools';
 
 const address = {
   street: 'Rua A',

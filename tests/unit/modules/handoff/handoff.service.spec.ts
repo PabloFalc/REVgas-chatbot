@@ -17,7 +17,7 @@ import {
   setup,
   turn,
   UUID,
-} from '../../../support/modules/handoff/testing/handoff-fixtures';
+} from '../../../support/modules/handoff/handoff-fixtures';
 
 describe('HandoffService', () => {
   describe('requestHandoff', () => {

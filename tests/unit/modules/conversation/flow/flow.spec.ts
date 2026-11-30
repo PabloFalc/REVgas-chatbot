@@ -28,7 +28,7 @@ import {
   FAKE_NOW,
   FAKE_PHONE,
   type FakeTools,
-} from '../../../../support/modules/conversation/flow/testing/fake-tools';
+} from '../../../../support/modules/conversation/flow/fake-tools';
 
 const hello: FlowInput = { phone: FAKE_PHONE, content: { type: 'text', text: 'oi' } };
 

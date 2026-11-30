@@ -1,9 +1,6 @@
 import { EstablishmentsHttp } from 'src/integrations/revgas/establishments/establishments.http';
 import { describe, expect, it } from 'vitest';
-import {
-  pagination,
-  setupHttp,
-} from '../../../../support/integrations/revgas/testing/http.testing';
+import { pagination, setupHttp } from '../../../../support/integrations/revgas/http.testing';
 
 describe('EstablishmentsHttp', () => {
   it('list: GET /establishments', async () => {

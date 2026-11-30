@@ -12,7 +12,7 @@ import {
   REMINDER_SET,
 } from 'src/modules/conversation/state/conversation.repository';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFakeCache } from '../../../../support/infra/cache/testing/fake-cache';
+import { createFakeCache } from '../../../../support/infra/cache/fake-cache';
 
 function setup(
   setIfAbsent: RedisService['setIfAbsent'],

@@ -11,7 +11,7 @@ import {
 } from 'src/modules/customer/contracts/customer.types';
 import { CustomerRepository } from 'src/modules/customer/customer.repository';
 import { describe, expect, it, vi } from 'vitest';
-import { pagination, setupHttp } from '../../../support/integrations/revgas/testing/http.testing';
+import { pagination, setupHttp } from '../../../support/integrations/revgas/http.testing';
 
 const PHONE = '5586999990000';
 

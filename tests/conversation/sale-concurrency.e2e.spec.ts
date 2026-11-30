@@ -31,7 +31,7 @@ import {
 } from 'src/modules/handoff/handoff.repository';
 import supertest from 'supertest';
 import { createApp } from '../setup-e2e';
-import { textWebhook } from '../support/integrations/whatsapp/testing/webhook.testing';
+import { textWebhook } from '../support/integrations/whatsapp/webhook.testing';
 
 const SECRET = 'e2e-whatsapp-app-secret-0123456789';
 const PATH = '/webhooks/whatsapp';

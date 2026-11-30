@@ -35,9 +35,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   textWebhook,
   webhookPayload,
-} from '../../../support/integrations/whatsapp/testing/webhook.testing';
-import { createFakeTools } from '../../../support/modules/conversation/flow/testing/fake-tools';
-import { mockOf } from '../../../support/testing/mock-of';
+} from '../../../support/integrations/whatsapp/webhook.testing';
+import { mockOf } from '../../../support/mock-of';
+import { createFakeTools } from '../../../support/modules/conversation/flow/fake-tools';
 
 vi.mock('src/modules/conversation/flow/flow', () => ({ runFlow: vi.fn() }));
 

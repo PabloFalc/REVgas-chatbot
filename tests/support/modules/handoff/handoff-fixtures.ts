@@ -13,7 +13,7 @@ import { HandoffService } from 'src/modules/handoff/handoff.service';
 import { HandoffActiveStateService } from 'src/modules/handoff/lifecycle/handoff-active-state.service';
 import type { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
 import type { ServiceWindow } from 'src/utils/time/service-hours';
-import { mockOf } from '../../../testing/mock-of';
+import { mockOf } from '../../mock-of';
 
 export const PHONE = '5585999990000';
 export const NOW = new Date('2026-11-09T10:00:00-03:00');

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   textWebhook,
   webhookPayload,
-} from '../../../../support/integrations/whatsapp/testing/webhook.testing';
+} from '../../../../support/integrations/whatsapp/webhook.testing';
 
 const SECRET = 'app-secret';
 const VERIFY = 'verify-token-de-teste';

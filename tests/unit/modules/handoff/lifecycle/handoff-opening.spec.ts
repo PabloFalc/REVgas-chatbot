@@ -1,7 +1,7 @@
 import { ChatwootError } from 'src/core/errors/chatwoot/chatwoot.errors';
 import { REASON_LABELS } from 'src/modules/handoff/contracts/handoff-note';
 import { describe, expect, it, vi } from 'vitest';
-import { PHONE, setup } from '../../../../support/modules/handoff/testing/handoff-fixtures';
+import { PHONE, setup } from '../../../../support/modules/handoff/handoff-fixtures';
 
 const request = { phone: PHONE, reason: 'customer_request' as const, summary: null };
 

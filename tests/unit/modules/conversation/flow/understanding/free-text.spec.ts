@@ -38,7 +38,7 @@ import {
   createFakeTools,
   FAKE_NOW,
   type FakeTools,
-} from '../../../../../support/modules/conversation/flow/testing/fake-tools';
+} from '../../../../../support/modules/conversation/flow/fake-tools';
 
 const agentBtn = { id: HANDOFF_CHOICE, title: msg.talkToAgent };
 const resumeBtn = { id: ORDER_START_CHOICE, title: msg.resumeOrder };

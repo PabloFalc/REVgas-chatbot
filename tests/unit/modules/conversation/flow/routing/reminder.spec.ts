@@ -7,7 +7,7 @@ import {
   reminderFor,
 } from 'src/modules/conversation/flow/routing/reminder';
 import { describe, expect, it } from 'vitest';
-import { createFakeTools } from '../../../../../support/modules/conversation/flow/testing/fake-tools';
+import { createFakeTools } from '../../../../../support/modules/conversation/flow/fake-tools';
 
 const at = (time: string) => new Date(`2026-10-21T${time}:00-03:00`).toISOString();
 

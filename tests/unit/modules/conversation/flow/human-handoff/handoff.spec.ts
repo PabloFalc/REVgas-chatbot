@@ -18,7 +18,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createFakeTools,
   FAKE_PHONE,
-} from '../../../../../support/modules/conversation/flow/testing/fake-tools';
+} from '../../../../../support/modules/conversation/flow/fake-tools';
 
 const state: OrderState = { step: 'askName', customer: {} };
 

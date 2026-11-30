@@ -28,8 +28,8 @@ import {
   agentMessageWebhook,
   resolvedWebhook,
   signedHeaders,
-} from '../support/integrations/chatwoot/testing/webhook.testing';
-import { textWebhook } from '../support/integrations/whatsapp/testing/webhook.testing';
+} from '../support/integrations/chatwoot/webhook.testing';
+import { textWebhook } from '../support/integrations/whatsapp/webhook.testing';
 
 const WHATSAPP_SECRET = 'e2e-whatsapp-app-secret-0123456789';
 const DESK_SECRET = 'e2e-chatwoot-webhook-secret';

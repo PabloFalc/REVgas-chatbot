@@ -3,7 +3,7 @@ import { configPino } from 'src/config/plugins/pino.config';
 import type { RedisService } from 'src/infra/cache/redis.service';
 import { ConversationRepository } from 'src/modules/conversation/state/conversation.repository';
 import { describe, expect, it, vi } from 'vitest';
-import { mockOf } from '../../../../support/testing/mock-of';
+import { mockOf } from '../../../../support/mock-of';
 
 const PHONE = '5500000000000';
 

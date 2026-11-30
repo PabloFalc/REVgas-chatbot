@@ -18,10 +18,10 @@ import type {
 import type { EmergencyResult, HandoffService } from 'src/modules/handoff/handoff.service';
 import type { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
 import { describe, expect, it, vi } from 'vitest';
-import { createFakeCache } from '../../../support/infra/cache/testing/fake-cache';
-import { webhookPayload } from '../../../support/integrations/whatsapp/testing/webhook.testing';
-import { createFakeTools } from '../../../support/modules/conversation/flow/testing/fake-tools';
-import { mockOf } from '../../../support/testing/mock-of';
+import { createFakeCache } from '../../../support/infra/cache/fake-cache';
+import { webhookPayload } from '../../../support/integrations/whatsapp/webhook.testing';
+import { mockOf } from '../../../support/mock-of';
+import { createFakeTools } from '../../../support/modules/conversation/flow/fake-tools';
 
 const PHONE = '5586999991234';
 const SALE_ID = 4521;
