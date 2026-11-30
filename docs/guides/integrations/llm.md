@@ -19,10 +19,11 @@ IA (`interpretar()`, FAQ, resumo de handoff) ficam no módulo que consome, não 
 
 ## Estrutura
 
+Os auxiliares de teste ficam em `tests/support/integrations/llm/llm.testing.ts`.
+
 ```
 src/integrations/llm/
   shared/        llm.config e embedding.config (modo e variáveis), llm-http (POST JSON com timeout), llm-output (tira cerca de código, JSON.parse, valida no schema), llm-completion (conteúdo da resposta ou erro), llm-call-log (log das chamadas)
-  testing/       llm.testing.ts (respostas HTTP prontas; só para testes, fora do build)
   llm.client.ts                    interface LlmClient e token LLM_CLIENT
   llm.schemas.ts                   pedidos/resultados e o envelope da resposta (Zod)
   openai-compatible-llm.client.ts  cliente real (POST /chat/completions)
@@ -180,7 +181,7 @@ llm.clear();
 - Em `generateText`, um `queueObject` volta serializado como JSON.
 - `calls` registra `operation`, `messages` e `schemaName`, para o teste conferir o que foi enviado.
 
-`src/integrations/llm/testing/llm.testing.ts` tem `completion()` e `providerError()` para montar
+`tests/support/integrations/llm/llm.testing.ts` tem `completion()` e `providerError()` para montar
 respostas HTTP nos testes do cliente real, com um `fetch` injetado.
 
 ## Trocar de provedor

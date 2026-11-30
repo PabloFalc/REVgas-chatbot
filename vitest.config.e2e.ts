@@ -5,8 +5,8 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     globals: true,
-    include: ['tests/**/*.e2e.spec.ts'],
-    globalSetup: ['tests/global-setup-e2e.ts'],
+    include: ['tests/e2e/**/*.e2e.spec.ts'],
+    globalSetup: ['tests/e2e/global-setup-e2e.ts'],
     fileParallelism: false,
     env: {
       REDIS_DB: '1',
@@ -32,7 +32,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      exclude: ['src/**/*.spec.ts', 'src/**/testing/**', 'src/**/*.d.ts'],
+      exclude: ['src/**/testing/**', 'src/**/*.d.ts'],
       reporter: ['text-summary', 'html', 'json-summary'],
     },
   },

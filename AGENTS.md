@@ -40,8 +40,8 @@ Gerenciador: pnpm 10.33.0 (campo `packageManager` do `package.json`). Todos os s
 | Gates de código | `pnpm gates` | Roda `scripts/verificar-gates.sh`. Ver "Gates" abaixo |
 | Unitários | `pnpm test` | Vitest run |
 | Contrato de regressão | `pnpm test:contract` | Subconjunto de specs que protege o comportamento homologado. A versão com Postgres e Redis é `pnpm test:contract:e2e` |
-| Matriz de rastreabilidade | `pnpm matriz:sync` | Reposiciona as linhas de `rastreabilidade/matriz.json` pelo texto do símbolo e regera `matriz.yaml` (não edite o YAML). `src/rastreabilidade/matriz.spec.ts` falha quando a linha está defasada |
-| Teste específico | `pnpm test src/modules/conversation/reminder.scheduler.spec.ts` | Sem `--` antes do caminho: com `--` o filtro é ignorado e todos os testes rodam |
+| Matriz de rastreabilidade | `pnpm matriz:sync` | Reposiciona as linhas de `rastreabilidade/matriz.json` pelo texto do símbolo e regera `matriz.yaml` (não edite o YAML). `tests/unit/rastreabilidade/matriz.spec.ts` falha quando a linha está defasada |
+| Teste específico | `pnpm test tests/unit/modules/conversation/reminder.scheduler.spec.ts` | Sem `--` antes do caminho: com `--` o filtro é ignorado e todos os testes rodam |
 | E2E | `pnpm test:e2e` | Precisa de Postgres e Redis; veja `CLAUDE.md` e `docs/guides/conventions/testing.md` |
 | Build | `pnpm build` | Gera `dist`; não rode em tarefa somente leitura |
 | Gerar migração | `pnpm db:generate` | Só em task que autorize alterar schema |
@@ -87,10 +87,10 @@ Pontos de partida para achar o padrão antes de escrever. Cada linha cita arquiv
 | Evento | `MetricEvent` em `src/modules/metrics/contracts/metrics.types.ts` |
 | Emissão do evento | `events.record({ name: 'reminder_sent', ... })` em `src/modules/conversation/reminder.scheduler.ts` |
 | Persistência | `BotEventsRepository` em `src/modules/metrics/bot-events.repository.ts` |
-| Teste | `it('envia e salva mantendo o TTL')` em `src/modules/conversation/reminder.scheduler.spec.ts` |
+| Teste | `it('envia e salva mantendo o TTL')` em `tests/unit/modules/conversation/reminder.scheduler.spec.ts` |
 | Helper | `isValidCpf` em `src/utils/personal-data/cpf.ts`; procure antes de duplicar validação |
 | Configuração | `src/config/env.ts`; leia o schema, nunca valores secretos |
-| E2E | pasta `tests/` |
+| E2E | pasta `tests/e2e/` |
 
 Mantenha dependências concretas na composição; steps recebem ferramentas.
 Não importe Nest, Redis ou HTTP nos steps para contornar FlowTools.

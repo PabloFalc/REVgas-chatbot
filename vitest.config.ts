@@ -15,14 +15,14 @@ export default defineConfig({
       DATABASE_URL: 'postgresql://docker:docker@localhost:5432/test_db',
       DOTENV_CONFIG_PATH: '/dev/null',
     },
-    include: ['src/**/*.spec.ts', 'docker/**/*.spec.ts', 'scripts/deploy/**/*.spec.ts'],
+    include: ['tests/unit/**/*.spec.ts', 'docker/**/*.spec.ts', 'scripts/deploy/**/*.spec.ts'],
     alias: {
       src: resolve(__dirname, './src'),
     },
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      exclude: ['src/**/*.spec.ts', 'src/**/testing/**', 'src/**/*.d.ts'],
+      exclude: ['src/**/testing/**', 'src/**/*.d.ts'],
       reporter: ['text', 'text-summary', 'json-summary'],
       thresholds: {
         lines: 92,

@@ -100,8 +100,9 @@ Dependency rules:
 
 ## Testing
 
-Vitest for unit (next to the code) and e2e (`tests/`, config `vitest.config.e2e.ts`). E2e uses
-`createApp(extraImports)` from `tests/setup-e2e.ts`. Guide: `docs/guides/conventions/testing.md`.
+Vitest para unitários em `tests/unit/`, espelhando `src/`, e e2e em `tests/e2e/`
+(config `vitest.config.e2e.ts`). O e2e usa
+`createApp(extraImports)` de `tests/e2e/setup-e2e.ts`. Guia: `docs/guides/conventions/testing.md`.
 
 ## Area guides
 

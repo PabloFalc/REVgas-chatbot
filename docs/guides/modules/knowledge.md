@@ -286,6 +286,6 @@ migration 0001) e a tabela `knowledge_chunks` (0002).
 
 ## Testes
 
-Unit ao lado do código (chunker, busca, fusão, checagens, gateway, serviço, placar), todos em
-modo `fake`, sem rede. O e2e do repositório fica em `tests/knowledge/` e precisa do Postgres com
+Unitários em `tests/unit/modules/knowledge/` (chunker, busca, fusão, checagens, gateway, serviço, placar), todos em
+modo `fake`, sem rede. O e2e do repositório fica em `tests/e2e/knowledge/` e precisa do Postgres com
 pgvector (`pnpm docker:init`). Veja [testing.md](../conventions/testing.md).
