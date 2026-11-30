@@ -18,6 +18,8 @@ export interface TurnRecord {
   saleId?: number;
 }
 
+export type ForwardResult = 'delivered' | 'desk_disabled' | 'no_active_conversation' | 'failed';
+
 const UNSUPPORTED_LABELS: Record<string, string> = {
   audio: 'áudio',
   image: 'imagem',
@@ -52,15 +54,17 @@ export class DeskMirrorService {
     this.logger.setContext(DeskMirrorService.name);
   }
 
-  async forwardToAgent(phone: string, inbound: DeskInbound): Promise<void> {
-    if (!this.desk.enabled) return;
+  async forwardToAgent(phone: string, inbound: DeskInbound): Promise<ForwardResult> {
+    if (!this.desk.enabled) return 'desk_disabled';
     try {
       const state = await this.active.load(phone);
-      if (!state) return;
+      if (!state) return 'no_active_conversation';
       await this.desk.postIncoming(state.conversationId, deskText(inbound, false));
+      return 'delivered';
     } catch (error) {
       await this.forgetIfGone(phone, error);
       this.warn(phone, error, 'Falha ao repassar mensagem ao atendente');
+      return 'failed';
     }
   }
 

@@ -70,7 +70,7 @@ function build(route: 'queued' | 'agent', stored: OrderState | null) {
     notePendingSale: vi.fn(async () => true),
   });
   const mirror = mockOf<DeskMirrorService>()({
-    forwardToAgent: vi.fn(async () => undefined),
+    forwardToAgent: vi.fn(async () => 'delivered' as const),
     recordTurn: vi.fn(async () => undefined),
     mirrorOutgoing: vi.fn(async () => undefined),
   });

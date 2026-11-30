@@ -9,7 +9,7 @@ import {
 import { FakeWhatsappClient } from 'src/integrations/whatsapp/fake-whatsapp.client';
 import { textWebhook, webhookPayload } from 'src/integrations/whatsapp/testing/webhook.testing';
 import { parseWebhook } from 'src/integrations/whatsapp/webhook/webhook.parser';
-import type { DeskMirrorService } from 'src/modules/handoff/desk-mirror.service';
+import type { DeskMirrorService, ForwardResult } from 'src/modules/handoff/desk-mirror.service';
 import type { HandoffService } from 'src/modules/handoff/handoff.service';
 import { mockOf } from 'src/testing/mock-of';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -95,7 +95,7 @@ function setup(whatsapp = new FakeWhatsappClient()) {
     notePendingSale: vi.fn(async () => true),
   });
   const mirror = mockOf<DeskMirrorService>()({
-    forwardToAgent: vi.fn(async () => undefined),
+    forwardToAgent: vi.fn(async () => 'delivered' as ForwardResult),
     recordTurn: vi.fn(async () => undefined),
     mirrorOutgoing: vi.fn(async () => undefined),
   });
@@ -1069,6 +1069,57 @@ describe('ConversationService atendente', () => {
     expect(whatsapp.sent).toHaveLength(1);
     expect(logger.warn).toHaveBeenCalled();
     expect(logger.error).not.toHaveBeenCalled();
+  });
+
+  it('repasse entregue loga o sucesso', async () => {
+    const { service, handoff, logger } = setup();
+    handoff.routeFor.mockResolvedValueOnce('agent');
+
+    await service.handle(parseWebhook(textWebhook('oi', 'wamid.A3')));
+
+    expect(logger.info).toHaveBeenCalledWith(expect.anything(), 'Mensagem repassada ao atendente');
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+
+  it('repasse que falhou não loga sucesso e registra a falha', async () => {
+    const { service, handoff, logger, mirror } = setup();
+    handoff.routeFor.mockResolvedValueOnce('agent');
+    mirror.forwardToAgent.mockResolvedValueOnce('failed');
+
+    await service.handle(parseWebhook(textWebhook('oi', 'wamid.A4')));
+
+    expect(logger.info).not.toHaveBeenCalledWith(
+      expect.anything(),
+      'Mensagem repassada ao atendente',
+    );
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.anything(),
+      'Mensagem do cliente não chegou ao atendente',
+    );
+    expect(JSON.stringify(logger.warn.mock.calls)).not.toContain('5586999991234');
+  });
+
+  it('repasse sem conversa ativa ou com atendimento desligado não loga sucesso', async () => {
+    const { service, handoff, logger, mirror } = setup();
+    handoff.routeFor.mockResolvedValue('agent');
+    mirror.forwardToAgent.mockResolvedValueOnce('no_active_conversation');
+    mirror.forwardToAgent.mockResolvedValueOnce('desk_disabled');
+
+    await service.handle(parseWebhook(textWebhook('oi', 'wamid.A5')));
+    await service.handle(parseWebhook(textWebhook('oi', 'wamid.A6')));
+
+    expect(logger.info).not.toHaveBeenCalledWith(
+      expect.anything(),
+      'Mensagem repassada ao atendente',
+    );
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.anything(),
+      'Mensagem do cliente não repassada: sem conversa ativa no atendimento',
+    );
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.anything(),
+      'Mensagem do cliente não repassada: atendimento desligado',
+    );
   });
 
   it('forwardToAgent rejeitando é logado e não lança', async () => {
