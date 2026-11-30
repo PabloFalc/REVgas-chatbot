@@ -1,7 +1,5 @@
 import type { PinoLogger } from 'nestjs-pino';
 import type { RedisService } from 'src/infra/cache/redis.service';
-import { createFakeCache } from 'src/infra/cache/testing/fake-cache';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BLOCKED_PREFIX,
   ConversationRepository,
@@ -13,6 +11,8 @@ import {
   ORDER_PREFIX,
   REMINDER_SET,
 } from 'src/modules/conversation/state/conversation.repository';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createFakeCache } from '../../../../support/infra/cache/testing/fake-cache';
 
 function setup(
   setIfAbsent: RedisService['setIfAbsent'],

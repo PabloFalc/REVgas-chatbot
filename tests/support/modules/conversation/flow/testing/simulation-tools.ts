@@ -1,4 +1,4 @@
-import type { FlowTools } from '../flow.types';
+import type { FlowTools } from 'src/modules/conversation/flow/flow.types';
 import { FAILABLE_TOOLS, type FailableTool } from './arbitraries';
 import { createFakeTools } from './fake-tools';
 import { type Failures, failureError } from './simulated-failures';

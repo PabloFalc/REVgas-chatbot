@@ -1,5 +1,3 @@
-import { describe, expect, it, vi } from 'vitest';
-import { z } from 'zod';
 import {
   LlmInvalidOutputError,
   LlmRateLimitedError,
@@ -10,7 +8,9 @@ import {
 } from 'src/core/errors/llm/llm.errors';
 import type { LlmObjectRequest, LlmTextRequest } from 'src/integrations/llm/llm.schemas';
 import { OpenAiCompatibleLlmClient } from 'src/integrations/llm/openai-compatible-llm.client';
-import { completion, providerError } from 'src/integrations/llm/testing/llm.testing';
+import { describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
+import { completion, providerError } from '../../../support/integrations/llm/testing/llm.testing';
 
 const API_KEY = 'AIza-chave-secreta';
 

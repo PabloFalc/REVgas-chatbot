@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { projectTrace } from 'src/modules/conversation/flow/testing/golden';
-import { JOURNEYS } from 'src/modules/conversation/flow/testing/journeys';
-import { simulate } from 'src/modules/conversation/flow/testing/simulation';
+import { projectTrace } from '../../../../support/modules/conversation/flow/testing/golden';
+import { JOURNEYS } from '../../../../support/modules/conversation/flow/testing/journeys';
+import { simulate } from '../../../../support/modules/conversation/flow/testing/simulation';
 
 describe('golden de jornadas do fluxo (G3)', () => {
   it.each(JOURNEYS)('$name', async journey => {

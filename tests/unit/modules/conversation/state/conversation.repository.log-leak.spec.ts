@@ -1,9 +1,9 @@
 import pino, { type LoggerOptions } from 'pino';
 import { configPino } from 'src/config/plugins/pino.config';
 import type { RedisService } from 'src/infra/cache/redis.service';
-import { mockOf } from 'src/testing/mock-of';
-import { describe, expect, it, vi } from 'vitest';
 import { ConversationRepository } from 'src/modules/conversation/state/conversation.repository';
+import { describe, expect, it, vi } from 'vitest';
+import { mockOf } from '../../../../support/testing/mock-of';
 
 const PHONE = '5500000000000';
 

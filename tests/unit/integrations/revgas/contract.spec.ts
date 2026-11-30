@@ -1,7 +1,5 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
-import type { z } from 'zod';
 import { RevgasCustomerSchema } from 'src/integrations/revgas/customers/customers.schemas';
 import { RevgasDealSchema } from 'src/integrations/revgas/deals/deals.schemas';
 import { RevgasEstablishmentSchema } from 'src/integrations/revgas/establishments/establishments.schemas';
@@ -10,7 +8,9 @@ import { RevgasPaymentTypeSchema } from 'src/integrations/revgas/payment-types/p
 import { RevgasProductSchema } from 'src/integrations/revgas/products/products.schemas';
 import { RevgasSaleSchema } from 'src/integrations/revgas/sales/sales.schemas';
 import { pageSchema } from 'src/integrations/revgas/shared/pagination';
-import { OpenApiSchemas } from 'src/integrations/revgas/testing/openapi';
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { z } from 'zod';
+import { OpenApiSchemas } from '../../../support/integrations/revgas/testing/openapi';
 
 const OPENAPI_PATH = resolve(__dirname, '../../../docs/project/private/revgas-openapi.yaml');
 

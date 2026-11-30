@@ -5,10 +5,10 @@ import {
 import type { RevgasClient } from 'src/integrations/revgas/revgas.client';
 import { SalesHttp } from 'src/integrations/revgas/sales/sales.http';
 import type { RevgasSale } from 'src/integrations/revgas/sales/sales.schemas';
-import { pagination, setupHttp } from 'src/integrations/revgas/testing/http.testing';
-import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type SaleOrder, SaleRejectedError } from 'src/modules/order/contracts/order.types';
 import { OrderRepository } from 'src/modules/order/order.repository';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { pagination, setupHttp } from '../../../support/integrations/revgas/testing/http.testing';
 
 const order: SaleOrder = {
   customerId: 7,

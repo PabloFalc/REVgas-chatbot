@@ -1,10 +1,10 @@
 import type { Interpretation, NameReading } from 'src/modules/assistant/contracts/assistant.types';
 import type { BasePrice } from 'src/modules/catalog/contracts/catalog.types';
+import type { FlowTools } from 'src/modules/conversation/flow/flow.types';
 import type { HandoffOutcome, ServiceHoursInfo } from 'src/modules/handoff/contracts/handoff.types';
 import type { KnowledgeAnswer } from 'src/modules/knowledge/contracts/knowledge.types';
 import type { MetricEvent } from 'src/modules/metrics/contracts/metrics.types';
 import type { SaleAttemptStatus } from 'src/modules/order/contracts/order.types';
-import type { FlowTools } from '../flow.types';
 
 export const FAKE_PHONE = '5586999990000';
 export const FAKE_NOW = new Date('2026-10-21T12:00:00-03:00');

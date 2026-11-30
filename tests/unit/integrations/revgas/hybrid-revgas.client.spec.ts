@@ -1,10 +1,10 @@
-import { describe, expect, it, vi } from 'vitest';
 import { FAKE_CUSTOMERS } from 'src/integrations/revgas/customers/customers.fixtures';
 import { FakeRevgasClient } from 'src/integrations/revgas/fake-revgas.client';
 import { HybridRevgasClient } from 'src/integrations/revgas/hybrid-revgas.client';
 import { FAKE_PRODUCTS } from 'src/integrations/revgas/products/products.fixtures';
 import type { RevgasClient } from 'src/integrations/revgas/revgas.client';
 import { FAKE_ID_START } from 'src/integrations/revgas/shared/fake';
+import { describe, expect, it, vi } from 'vitest';
 
 const stubModule = (names: string[]) =>
   Object.fromEntries(names.map(name => [name, vi.fn().mockResolvedValue('live')]));

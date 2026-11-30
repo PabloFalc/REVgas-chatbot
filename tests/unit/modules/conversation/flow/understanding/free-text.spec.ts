@@ -2,17 +2,17 @@ import type {
   Interpretation,
   InterpretContext,
 } from 'src/modules/assistant/contracts/assistant.types';
-import { describe, expect, it, vi } from 'vitest';
 import { type FlowInput, type FlowTools, MAX_QUANTITY, type OrderState } from 'src/modules/conversation/flow/flow.types';
 import { HANDOFF_CHOICE, ORDER_START_CHOICE, offer } from 'src/modules/conversation/flow/human-handoff/handoff';
 import { msg } from 'src/modules/conversation/flow/messages/messages';
 import { buttons, text } from 'src/modules/conversation/flow/messages/replies';
 import { handlers } from 'src/modules/conversation/flow/steps';
-import { createFakeTools, FAKE_NOW, type FakeTools } from 'src/modules/conversation/flow/testing/fake-tools';
 import { applyInterpretation, type Catalog } from 'src/modules/conversation/flow/understanding/apply-interpretation';
 import { readFirstMessage, seedFromInterpretation } from 'src/modules/conversation/flow/understanding/first-message';
 import { freeText, keepOfferedProduct } from 'src/modules/conversation/flow/understanding/free-text';
 import { isGreetingOnly, looksLikeOrder, shouldInterpret } from 'src/modules/conversation/flow/understanding/question/message-shape';
+import { describe, expect, it, vi } from 'vitest';
+import { createFakeTools, FAKE_NOW, type FakeTools } from '../../../../../support/modules/conversation/flow/testing/fake-tools';
 
 const agentBtn = { id: HANDOFF_CHOICE, title: msg.talkToAgent };
 const resumeBtn = { id: ORDER_START_CHOICE, title: msg.resumeOrder };

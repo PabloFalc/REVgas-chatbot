@@ -1,9 +1,4 @@
-import type { HandoffOutcome } from 'src/modules/handoff/contracts/handoff.types';
-import { describe, expect, it } from 'vitest';
 import type { OrderState } from 'src/modules/conversation/flow/flow.types';
-import { msg } from 'src/modules/conversation/flow/messages/messages';
-import { text } from 'src/modules/conversation/flow/messages/replies';
-import { createFakeTools, FAKE_PHONE } from 'src/modules/conversation/flow/testing/fake-tools';
 import {
   HANDOFF_CHOICE,
   handoff,
@@ -13,6 +8,11 @@ import {
   queueNotice,
 } from 'src/modules/conversation/flow/human-handoff/handoff';
 import { asksForAgent, asksToLeaveQueue } from 'src/modules/conversation/flow/human-handoff/handoff-intent';
+import { msg } from 'src/modules/conversation/flow/messages/messages';
+import { text } from 'src/modules/conversation/flow/messages/replies';
+import type { HandoffOutcome } from 'src/modules/handoff/contracts/handoff.types';
+import { describe, expect, it } from 'vitest';
+import { createFakeTools, FAKE_PHONE } from '../../../../../support/modules/conversation/flow/testing/fake-tools';
 
 const state: OrderState = { step: 'askName', customer: {} };
 

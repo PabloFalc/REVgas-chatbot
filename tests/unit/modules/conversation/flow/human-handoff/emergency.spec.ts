@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { detectEmergency } from 'src/modules/conversation/flow/human-handoff/emergency';
+import { describe, expect, it } from 'vitest';
 
 describe('detectEmergency', () => {
   it.each([

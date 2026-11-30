@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { isOpenAt, nextOpening, parseServiceHours } from 'src/utils/time/service-hours';
+import { describe, expect, it } from 'vitest';
 
 const hours = 'seg-sex 08:00-18:00; sab 08:00-12:00';
 

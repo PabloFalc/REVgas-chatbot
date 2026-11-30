@@ -1,4 +1,3 @@
-import { describe, expect, it, vi } from 'vitest';
 import { FakeEmbeddingClient } from 'src/integrations/llm/embedding/fake-embedding.client';
 import { OpenAiCompatibleEmbeddingClient } from 'src/integrations/llm/embedding/openai-compatible-embedding.client';
 import { FakeLlmClient } from 'src/integrations/llm/fake-llm.client';
@@ -6,6 +5,7 @@ import { createEmbeddingClient, createLlmClient } from 'src/integrations/llm/llm
 import { OpenAiCompatibleLlmClient } from 'src/integrations/llm/openai-compatible-llm.client';
 import type { EmbeddingConfig } from 'src/integrations/llm/shared/embedding.config';
 import type { LlmConfig } from 'src/integrations/llm/shared/llm.config';
+import { describe, expect, it, vi } from 'vitest';
 
 const config = (overrides: Partial<LlmConfig> = {}): LlmConfig => ({
   mode: 'fake',

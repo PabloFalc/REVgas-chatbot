@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { cancelKind, isAcknowledgement, isGiveUp, isThanks } from 'src/modules/conversation/flow/global-commands/closing';
+import { describe, expect, it } from 'vitest';
 
 describe('isThanks', () => {
   it.each([

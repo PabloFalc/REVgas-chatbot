@@ -1,7 +1,7 @@
 import type { Redis } from 'ioredis';
 import type { PinoLogger } from 'nestjs-pino';
-import { describe, expect, it, vi } from 'vitest';
 import { RedisService } from 'src/infra/cache/redis.service';
+import { describe, expect, it, vi } from 'vitest';
 
 function build(del: ReturnType<typeof vi.fn>) {
   const logger = { setContext: vi.fn(), error: vi.fn() };

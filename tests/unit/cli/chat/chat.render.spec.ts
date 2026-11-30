@@ -1,10 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { renderMessage } from 'src/cli/chat/chat.render';
 import {
   buttonsPayload,
   listPayload,
   textPayload,
 } from 'src/integrations/whatsapp/messages/messages.payload';
-import { renderMessage } from 'src/cli/chat/chat.render';
+import { describe, expect, it } from 'vitest';
 
 const TO = '5586999990000';
 

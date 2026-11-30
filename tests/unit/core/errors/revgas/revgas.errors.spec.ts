@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest';
 import {
   isRetryableStatus,
   mapRevgasError,
@@ -13,6 +12,7 @@ import {
   RevgasUnknownOutcomeError,
   RevgasValidationError,
 } from 'src/core/errors/revgas/revgas.errors';
+import { describe, expect, it } from 'vitest';
 
 describe('mapRevgasError', () => {
   it.each([

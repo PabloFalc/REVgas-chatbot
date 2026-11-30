@@ -1,10 +1,10 @@
-import { describe, expect, it } from 'vitest';
 import {
   RevgasResponseError,
   RevgasValidationError,
 } from 'src/core/errors/revgas/revgas.errors';
-import { pagination, setupHttp } from 'src/integrations/revgas/testing/http.testing';
 import { SalesHttp } from 'src/integrations/revgas/sales/sales.http';
+import { describe, expect, it } from 'vitest';
+import { pagination, setupHttp } from '../../../../support/integrations/revgas/testing/http.testing';
 
 const validSale = {
   location: 'Rua A',

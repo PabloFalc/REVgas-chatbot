@@ -1,8 +1,8 @@
 import { Test } from '@nestjs/testing';
-import { describe, expect, it } from 'vitest';
 import { EMBEDDING_CLIENT, type EmbeddingClient } from 'src/integrations/llm/embedding/embedding.client';
 import { LLM_CLIENT, type LlmClient } from 'src/integrations/llm/llm.client';
 import { LlmModule } from 'src/integrations/llm/llm.module';
+import { describe, expect, it } from 'vitest';
 
 describe('LlmModule', () => {
   it('resolve LLM_CLIENT', async () => {

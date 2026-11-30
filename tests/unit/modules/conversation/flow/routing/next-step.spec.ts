@@ -1,11 +1,11 @@
-import { describe, expect, it } from 'vitest';
 import { MAX_QUANTITY, type OrderState } from 'src/modules/conversation/flow/flow.types';
 import { queueNotice } from 'src/modules/conversation/flow/human-handoff/handoff';
 import { msg } from 'src/modules/conversation/flow/messages/messages';
 import { text } from 'src/modules/conversation/flow/messages/replies';
 import { nextStep } from 'src/modules/conversation/flow/routing/next-step';
+import { describe, expect, it } from 'vitest';
 import 'src/modules/conversation/flow/steps';
-import { createFakeTools } from 'src/modules/conversation/flow/testing/fake-tools';
+import { createFakeTools } from '../../../../../support/modules/conversation/flow/testing/fake-tools';
 
 const address = {
   street: 'Rua A',

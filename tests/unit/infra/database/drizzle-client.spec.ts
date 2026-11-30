@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { closeDatabasePool, db } from 'src/infra/database/drizzle-client';
+import { describe, expect, it } from 'vitest';
 
 describe('closeDatabasePool', () => {
   it('encerra o pool do módulo e pode ser chamado de novo', async () => {

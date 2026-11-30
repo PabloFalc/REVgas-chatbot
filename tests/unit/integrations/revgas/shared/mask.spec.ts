@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { maskQuery } from 'src/integrations/revgas/shared/mask';
+import { describe, expect, it } from 'vitest';
 
 describe('maskQuery', () => {
   it('mascara telefone mantendo os últimos 4 dígitos', () => {

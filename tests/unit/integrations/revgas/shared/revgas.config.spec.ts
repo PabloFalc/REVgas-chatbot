@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
 import { type Env, envConfigSchema } from 'src/config/env';
 import { isSimulatedMode, resolveRevgasConfig } from 'src/integrations/revgas/shared/revgas.config';
+import { describe, expect, it } from 'vitest';
 
 const parse = (extra: Record<string, unknown> = {}): Env =>
   envConfigSchema.parse({

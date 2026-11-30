@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { PaymentTypesFake } from 'src/integrations/revgas/payment-types/payment-types.fake';
+import { describe, expect, it } from 'vitest';
 
 describe('PaymentTypesFake', () => {
   it('list devolve as formas fixas do simulador', async () => {

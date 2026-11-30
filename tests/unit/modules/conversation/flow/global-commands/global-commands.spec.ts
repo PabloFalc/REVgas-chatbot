@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FlowInput, OrderState } from 'src/modules/conversation/flow/flow.types';
+import { globalCommand } from 'src/modules/conversation/flow/global-commands/global-commands';
 import {
   cancellationButton,
   handoffButton,
@@ -10,8 +10,8 @@ import {
 import { msg } from 'src/modules/conversation/flow/messages/messages';
 import { buttons, text } from 'src/modules/conversation/flow/messages/replies';
 import { asks } from 'src/modules/conversation/flow/steps';
-import { createFakeTools, FAKE_NOW, FAKE_PHONE } from 'src/modules/conversation/flow/testing/fake-tools';
-import { globalCommand } from 'src/modules/conversation/flow/global-commands/global-commands';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createFakeTools, FAKE_NOW, FAKE_PHONE } from '../../../../../support/modules/conversation/flow/testing/fake-tools';
 
 const state: OrderState = { step: 'askName', customer: {} };
 const question = { type: 'text', text: 'pergunta da etapa' } as const;

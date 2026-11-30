@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { parseJsonOrText } from 'src/integrations/shared/parse-json';
+import { describe, expect, it } from 'vitest';
 
 describe('parseJsonOrText', () => {
   it('devolve o JSON quando é válido e o texto quando não é', () => {

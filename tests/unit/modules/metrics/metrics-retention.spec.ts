@@ -1,8 +1,8 @@
 import type { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
-import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
 import { MetricsRetention } from 'src/modules/metrics/metrics-retention';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 function setup() {
   const events = { prune: vi.fn(async () => undefined) };

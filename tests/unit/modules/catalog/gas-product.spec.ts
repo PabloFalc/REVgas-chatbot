@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { isGasProduct } from 'src/modules/catalog/gas-product';
+import { describe, expect, it } from 'vitest';
 
 describe('isGasProduct', () => {
   it.each([

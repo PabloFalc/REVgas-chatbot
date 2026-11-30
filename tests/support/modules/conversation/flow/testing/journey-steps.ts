@@ -1,4 +1,4 @@
-import type { FlowTools } from '../flow.types';
+import type { FlowTools } from 'src/modules/conversation/flow/flow.types';
 import type { Entry, Sequence } from './arbitraries';
 
 export interface Journey {

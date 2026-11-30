@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { answerStyleOf } from 'src/modules/knowledge/answer/answer-style';
+import { describe, expect, it } from 'vitest';
 
 describe('answerStyleOf', () => {
   it.each([

@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { env as Env } from 'src/config/env';
 import type * as RedisClient from 'src/infra/cache/redis.client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Handlers = Record<string, (...args: unknown[]) => void>;
 

@@ -1,4 +1,3 @@
-import { describe, expect, it, vi } from 'vitest';
 import {
   WhatsappInvalidMessageError,
   WhatsappRateLimitedError,
@@ -9,6 +8,7 @@ import {
   WhatsappUnknownOutcomeError,
 } from 'src/core/errors/whatsapp/whatsapp.errors';
 import { CloudApiWhatsappClient } from 'src/integrations/whatsapp/cloud-api-whatsapp.client';
+import { describe, expect, it, vi } from 'vitest';
 
 const TOKEN = 'EAAG-token-secreto';
 const PHONE = '5586999991234';

@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
 import type { OrderState } from 'src/modules/conversation/flow/flow.types';
 import { customerSegmentOf } from 'src/modules/conversation/flow/identity/customer-segment';
+import { describe, expect, it } from 'vitest';
 
 function stateWith(extra: Partial<OrderState>): OrderState {
   return { step: 'summary', customer: { id: 1 }, ...extra };

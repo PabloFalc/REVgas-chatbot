@@ -1,4 +1,3 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LlmRateLimitedError, LlmUnavailableError } from 'src/core/errors/llm/llm.errors';
 import { FakeEmbeddingClient } from 'src/integrations/llm/embedding/fake-embedding.client';
 import { FakeLlmClient } from 'src/integrations/llm/fake-llm.client';
@@ -9,6 +8,7 @@ import type { KnowledgeConfig } from 'src/modules/knowledge/knowledge.config';
 import { BROAD_TOP_K, FULL_BASE_CHUNKS, KnowledgeService } from 'src/modules/knowledge/knowledge.service';
 import { CANDIDATES_PER_LIST } from 'src/modules/knowledge/search/fuse';
 import type { CandidateQuery, KnowledgeRepository } from 'src/modules/knowledge/search/knowledge.repository';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const logger = vi.hoisted(() => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }));
 

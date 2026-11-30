@@ -1,6 +1,6 @@
 import type { RevgasDeal } from 'src/integrations/revgas/deals/deals.schemas';
-import { describe, expect, it } from 'vitest';
 import { pickDeal } from 'src/modules/catalog/price';
+import { describe, expect, it } from 'vitest';
 
 const deal = (over: Partial<RevgasDeal>): RevgasDeal =>
   ({

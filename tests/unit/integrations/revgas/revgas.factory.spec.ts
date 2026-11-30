@@ -1,4 +1,3 @@
-import { describe, expect, it, vi } from 'vitest';
 import { CustomersFake } from 'src/integrations/revgas/customers/customers.fake';
 import { CustomersHttp } from 'src/integrations/revgas/customers/customers.http';
 import { FakeRevgasClient } from 'src/integrations/revgas/fake-revgas.client';
@@ -7,6 +6,7 @@ import { ProductsHttp } from 'src/integrations/revgas/products/products.http';
 import { createRevgasClient } from 'src/integrations/revgas/revgas.factory';
 import { SalesHttp } from 'src/integrations/revgas/sales/sales.http';
 import type { RevgasConfig } from 'src/integrations/revgas/shared/revgas.config';
+import { describe, expect, it, vi } from 'vitest';
 
 const config = (overrides: Partial<RevgasConfig> = {}): RevgasConfig => ({
   mode: 'fake',

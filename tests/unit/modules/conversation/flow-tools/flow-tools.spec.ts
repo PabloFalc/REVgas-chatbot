@@ -1,12 +1,13 @@
 import type { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
 import { RevgasUnknownOutcomeError } from 'src/core/errors/revgas/revgas.errors';
-import { mockOf } from 'src/testing/mock-of';
-import { describe, expect, it, vi } from 'vitest';
 import type { AddressService } from 'src/modules/address/address.service';
 import type { AiUsageRepository } from 'src/modules/assistant/ai-usage.repository';
 import type { AssistantGateway } from 'src/modules/assistant/assistant.gateway';
 import type { CatalogRepository } from 'src/modules/catalog/catalog.repository';
+import { customerSegmentOf } from 'src/modules/conversation/flow/identity/customer-segment';
+import { FlowToolsService } from 'src/modules/conversation/flow-tools/flow-tools';
+import type { ConversationRepository } from 'src/modules/conversation/state/conversation.repository';
 import { CpfTakenError, CustomerRejectedError } from 'src/modules/customer/contracts/customer.types';
 import type { CustomerRepository } from 'src/modules/customer/customer.repository';
 import type { HandoffService } from 'src/modules/handoff/handoff.service';
@@ -14,9 +15,8 @@ import type { KnowledgeService } from 'src/modules/knowledge/knowledge.service';
 import type { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
 import type { MetricEvent } from 'src/modules/metrics/contracts/metrics.types';
 import type { OrderService } from 'src/modules/order/order.service';
-import { customerSegmentOf } from 'src/modules/conversation/flow/identity/customer-segment';
-import type { ConversationRepository } from 'src/modules/conversation/state/conversation.repository';
-import { FlowToolsService } from 'src/modules/conversation/flow-tools/flow-tools';
+import { describe, expect, it, vi } from 'vitest';
+import { mockOf } from '../../../../support/testing/mock-of';
 
 const PHONE = '5586999991234';
 const CYCLE = '6f1c2b8e-4a1d-4c8e-9f3a-2b7d5e0c1a90';

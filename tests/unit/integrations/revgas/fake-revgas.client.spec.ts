@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
 import { FAKE_CUSTOMERS } from 'src/integrations/revgas/customers/customers.fixtures';
 import { FakeRevgasClient } from 'src/integrations/revgas/fake-revgas.client';
 import { FAKE_PRODUCTS } from 'src/integrations/revgas/products/products.fixtures';
 import { FAKE_ID_START } from 'src/integrations/revgas/shared/fake';
+import { describe, expect, it } from 'vitest';
 
 describe('FakeRevgasClient', () => {
   it('ownsSale/ownsCustomer verdadeiros só para ids >= FAKE_ID_START criados ou semeados', async () => {

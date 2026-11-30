@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { paymentLabel } from 'src/modules/catalog/payment-labels';
+import { describe, expect, it } from 'vitest';
 
 describe('paymentLabel', () => {
   it.each([

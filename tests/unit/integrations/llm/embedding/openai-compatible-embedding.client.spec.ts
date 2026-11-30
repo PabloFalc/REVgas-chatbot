@@ -1,10 +1,10 @@
-import { describe, expect, it, vi } from 'vitest';
 import {
   LlmRateLimitedError,
   LlmResponseError,
   LlmUnavailableError,
 } from 'src/core/errors/llm/llm.errors';
 import { OpenAiCompatibleEmbeddingClient } from 'src/integrations/llm/embedding/openai-compatible-embedding.client';
+import { describe, expect, it, vi } from 'vitest';
 
 const API_KEY = 'AIza-chave-secreta';
 

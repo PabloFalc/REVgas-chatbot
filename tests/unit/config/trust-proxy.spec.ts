@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { parseTrustProxy } from 'src/config/trust-proxy';
+import { describe, expect, it } from 'vitest';
 
 describe('parseTrustProxy', () => {
   it('retorna false quando indefinido', () => {

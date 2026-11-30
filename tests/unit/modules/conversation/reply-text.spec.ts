@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
 import type { Reply } from 'src/modules/conversation/contracts/conversation.types';
 import { replyText } from 'src/modules/conversation/reply-text';
+import { describe, expect, it } from 'vitest';
 
 describe('replyText', () => {
   it('texto sai como está', () => {

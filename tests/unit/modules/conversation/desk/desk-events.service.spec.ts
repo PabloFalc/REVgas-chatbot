@@ -1,6 +1,9 @@
 import type { PinoLogger } from 'nestjs-pino';
 import { WhatsappRejectedError } from 'src/core/errors/whatsapp/whatsapp.errors';
 import { FakeWhatsappClient } from 'src/integrations/whatsapp/fake-whatsapp.client';
+import { DeskEventsService } from 'src/modules/conversation/desk/desk-events.service';
+import { MessagingGateway } from 'src/modules/conversation/messaging.gateway';
+import type { ConversationRepository, LockOutcome } from 'src/modules/conversation/state/conversation.repository';
 import type { DeskEvent, HandoffState } from 'src/modules/handoff/contracts/handoff.types';
 import { DeskGateway } from 'src/modules/handoff/desk/desk.gateway';
 import { DeskMirrorService } from 'src/modules/handoff/desk/desk-mirror.service';
@@ -10,9 +13,6 @@ import { HandoffService } from 'src/modules/handoff/handoff.service';
 import { HandoffActiveStateService } from 'src/modules/handoff/lifecycle/handoff-active-state.service';
 import type { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
 import { describe, expect, it, vi } from 'vitest';
-import { MessagingGateway } from 'src/modules/conversation/messaging.gateway';
-import type { ConversationRepository, LockOutcome } from 'src/modules/conversation/state/conversation.repository';
-import { DeskEventsService } from 'src/modules/conversation/desk/desk-events.service';
 
 const PHONE = '5586999991234';
 

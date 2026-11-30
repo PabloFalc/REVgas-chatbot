@@ -1,6 +1,6 @@
+import { pageSchema, RevgasPaginationSchema } from 'src/integrations/revgas/shared/pagination';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { pageSchema, RevgasPaginationSchema } from 'src/integrations/revgas/shared/pagination';
 
 describe('pagination schema', () => {
   it('pagination sem has_next passa', () => {

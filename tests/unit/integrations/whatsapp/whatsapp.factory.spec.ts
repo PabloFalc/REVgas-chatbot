@@ -1,9 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
 import { WhatsappInvalidMessageError } from 'src/core/errors/whatsapp/whatsapp.errors';
 import { CloudApiWhatsappClient } from 'src/integrations/whatsapp/cloud-api-whatsapp.client';
 import { FakeWhatsappClient } from 'src/integrations/whatsapp/fake-whatsapp.client';
 import type { WhatsappConfig } from 'src/integrations/whatsapp/shared/whatsapp.config';
 import { createWhatsappClient, createWhatsappWebhook } from 'src/integrations/whatsapp/whatsapp.factory';
+import { describe, expect, it, vi } from 'vitest';
 
 const config = (overrides: Partial<WhatsappConfig> = {}): WhatsappConfig => ({
   mode: 'fake',

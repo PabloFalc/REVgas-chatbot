@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
 import { sendWithTimeout } from 'src/integrations/shared/http-outcome';
+import { describe, expect, it, vi } from 'vitest';
 
 describe('sendWithTimeout', () => {
   it('devolve response com corpo lido como JSON', async () => {

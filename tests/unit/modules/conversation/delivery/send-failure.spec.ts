@@ -1,7 +1,7 @@
 import { WhatsappError } from 'src/core/errors/whatsapp/whatsapp.errors';
-import { describe, expect, it } from 'vitest';
-import { WINDOW_CLOSED_CODE } from 'src/modules/conversation/desk/desk-events.service';
 import { canRetryLater, failureReason, isTransient } from 'src/modules/conversation/delivery/send-failure';
+import { WINDOW_CLOSED_CODE } from 'src/modules/conversation/desk/desk-events.service';
+import { describe, expect, it } from 'vitest';
 
 describe('classificação de falha de envio', () => {
   it.each(['unavailable', 'rate_limited', 'unknown_outcome'] as const)(

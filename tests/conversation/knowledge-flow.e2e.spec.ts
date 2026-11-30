@@ -7,7 +7,7 @@ import { LLM_CLIENT } from 'src/integrations/llm/llm.client';
 import type { FakeRevgasClient } from 'src/integrations/revgas/fake-revgas.client';
 import { REVGAS_CLIENT } from 'src/integrations/revgas/revgas.client';
 import type { FakeWhatsappClient } from 'src/integrations/whatsapp/fake-whatsapp.client';
-import { textWebhook } from 'src/integrations/whatsapp/testing/webhook.testing';
+import { textWebhook } from '../support/integrations/whatsapp/testing/webhook.testing';
 import { signPayload } from 'src/integrations/whatsapp/webhook/signature';
 import { WHATSAPP_CLIENT } from 'src/integrations/whatsapp/whatsapp.client';
 import { ConversationService } from 'src/modules/conversation/conversation.service';

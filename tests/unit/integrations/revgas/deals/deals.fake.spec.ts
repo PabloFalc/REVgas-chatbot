@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { DealsFake } from 'src/integrations/revgas/deals/deals.fake';
+import { describe, expect, it } from 'vitest';
 
 describe('DealsFake', () => {
   it('listAll filtra como list', async () => {

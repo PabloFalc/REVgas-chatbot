@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { PII_MARKER, sanitizeForLlm } from 'src/utils/personal-data/pii';
+import { describe, expect, it } from 'vitest';
 
 describe('sanitizeForLlm', () => {
   it('mascara CPF com espaços, pontos e sem separador', () => {

@@ -1,8 +1,8 @@
 import type { ArgumentMetadata } from '@nestjs/common';
 import { createZodDto } from 'nestjs-zod';
-import { z } from 'zod';
 import { BadRequestError } from 'src/core/errors/http.errors';
 import { ZodValidationPipe } from 'src/core/pipes/zod-validation.pipe';
+import { z } from 'zod';
 
 describe('ZodValidationPipe', () => {
   const schema = z.object({

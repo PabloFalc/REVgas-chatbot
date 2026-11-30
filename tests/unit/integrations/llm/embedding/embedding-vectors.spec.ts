@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { inIndexOrder, normalizeEmbedding } from 'src/integrations/llm/embedding/embedding-vectors';
+import { describe, expect, it } from 'vitest';
 
 describe('inIndexOrder', () => {
   it('ordena pelo index devolvido e usa a posição quando o index falta', () => {

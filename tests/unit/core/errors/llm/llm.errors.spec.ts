@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest';
 import {
   LlmError,
   LlmInvalidOutputError,
@@ -8,6 +7,7 @@ import {
   LlmUnavailableError,
   mapLlmError,
 } from 'src/core/errors/llm/llm.errors';
+import { describe, expect, it } from 'vitest';
 
 describe('mapLlmError', () => {
   it('401 e 403 → LlmUnauthorizedError', () => {

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { safeEqual } from 'src/integrations/shared/safe-equal';
+import { describe, expect, it } from 'vitest';
 
 describe('safeEqual', () => {
   it('compara strings, inclusive de tamanhos diferentes', () => {

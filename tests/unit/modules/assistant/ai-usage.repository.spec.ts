@@ -1,7 +1,7 @@
 import type { PinoLogger } from 'nestjs-pino';
 import type { RedisService } from 'src/infra/cache/redis.service';
-import { describe, expect, it, vi } from 'vitest';
 import { AiUsageRepository } from 'src/modules/assistant/ai-usage.repository';
+import { describe, expect, it, vi } from 'vitest';
 
 const envMock = vi.hoisted(() => ({ AI_CALLS_PER_PHONE_HOUR: 30 }));
 vi.mock('src/config/env', () => ({ env: envMock }));

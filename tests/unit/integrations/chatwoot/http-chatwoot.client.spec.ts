@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
 import { ChatwootError } from 'src/core/errors/chatwoot/chatwoot.errors';
 import { HttpChatwootClient } from 'src/integrations/chatwoot/http-chatwoot.client';
+import { describe, expect, it, vi } from 'vitest';
 
 const jsonResponse = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { isRecord, isTimeoutError } from 'src/utils/guards';
+import { describe, expect, it } from 'vitest';
 
 describe('isRecord', () => {
   it('aceita objetos e arrays, recusa null e primitivos', () => {

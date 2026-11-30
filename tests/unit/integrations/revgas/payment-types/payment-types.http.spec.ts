@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { pagination, setupHttp } from 'src/integrations/revgas/testing/http.testing';
 import { PaymentTypesHttp } from 'src/integrations/revgas/payment-types/payment-types.http';
+import { describe, expect, it } from 'vitest';
+import { pagination, setupHttp } from '../../../../support/integrations/revgas/testing/http.testing';
 
 describe('PaymentTypesHttp', () => {
   it('list: filtra ACTIVE e devolve data', async () => {

@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest';
 import {
   assertSimulatorAllowed,
   ChatArgsError,
@@ -7,6 +6,7 @@ import {
   SIMULATOR_PHONE_NUMBER_ID,
   simulatorEnv,
 } from 'src/cli/chat/chat.args';
+import { describe, expect, it } from 'vitest';
 
 describe('parseChatArgs', () => {
   it('usa os padrões sem argumentos', () => {

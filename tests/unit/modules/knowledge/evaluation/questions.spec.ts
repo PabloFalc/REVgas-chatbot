@@ -1,8 +1,4 @@
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { normalizeText } from 'src/utils/text';
-import { chunkDocuments } from 'src/modules/knowledge/ingestion/chunker';
-import { loadKnowledgeDocuments } from 'src/modules/knowledge/ingestion/knowledge-files';
 import {
   EVAL_GROUPS,
   evalFileSchema,
@@ -11,6 +7,10 @@ import {
   type RoutingQuestion,
   routeMatches,
 } from 'src/modules/knowledge/evaluation/questions.schemas';
+import { chunkDocuments } from 'src/modules/knowledge/ingestion/chunker';
+import { loadKnowledgeDocuments } from 'src/modules/knowledge/ingestion/knowledge-files';
+import { normalizeText } from 'src/utils/text';
+import { describe, expect, it } from 'vitest';
 
 const questionsPath = resolve(process.cwd(), 'knowledge/evaluation/questions.json');
 const basePath = resolve(process.cwd(), 'knowledge/base');

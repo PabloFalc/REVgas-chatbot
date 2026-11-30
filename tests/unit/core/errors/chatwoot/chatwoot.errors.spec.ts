@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { ChatwootError, mapChatwootError } from 'src/core/errors/chatwoot/chatwoot.errors';
+import { describe, expect, it } from 'vitest';
 
 describe('mapChatwootError', () => {
   it.each([

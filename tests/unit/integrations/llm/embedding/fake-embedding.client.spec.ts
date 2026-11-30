@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
 import { LlmRateLimitedError } from 'src/core/errors/llm/llm.errors';
 import { FakeEmbeddingClient } from 'src/integrations/llm/embedding/fake-embedding.client';
+import { describe, expect, it } from 'vitest';
 
 const norm = (v: number[]) => Math.sqrt(v.reduce((sum, x) => sum + x * x, 0));
 const cosine = (a: number[], b: number[]) => a.reduce((sum, x, i) => sum + x * b[i], 0);

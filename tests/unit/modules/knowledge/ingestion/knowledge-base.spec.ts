@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
 import { chunkDocuments } from 'src/modules/knowledge/ingestion/chunker';
 import { loadKnowledgeDocuments } from 'src/modules/knowledge/ingestion/knowledge-files';
+import { describe, expect, it } from 'vitest';
 
 describe('base de conhecimento da revenda', () => {
   const load = async () =>

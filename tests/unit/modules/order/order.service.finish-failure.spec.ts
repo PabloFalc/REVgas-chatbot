@@ -1,10 +1,10 @@
 import type { PinoLogger } from 'nestjs-pino';
 import { RevgasUnknownOutcomeError } from 'src/core/errors/revgas/revgas.errors';
-import { describe, expect, it, vi } from 'vitest';
 import type { SaleOrder } from 'src/modules/order/contracts/order.types';
 import type { OrderRepository } from 'src/modules/order/order.repository';
 import { OrderService } from 'src/modules/order/order.service';
 import type { SaleAttemptsRepository } from 'src/modules/order/sale-attempts/sale-attempts.repository';
+import { describe, expect, it, vi } from 'vitest';
 
 const CYCLE = '6f1c2b8e-4a1d-4c8e-9f3a-2b7d5e0c1a90';
 

@@ -1,13 +1,13 @@
 import { resolve } from 'node:path';
 import type { Interpretation } from 'src/modules/assistant/contracts/assistant.types';
+import { routeOfText } from 'src/modules/conversation/flow/routing/route';
+import { intentRoute } from 'src/modules/conversation/flow/understanding/intent/intent';
 import {
   loadEvalQuestions,
   type RoutingQuestion,
   routeMatches,
 } from 'src/modules/knowledge/evaluation/questions.schemas';
 import { describe, expect, it, vi } from 'vitest';
-import { intentRoute } from 'src/modules/conversation/flow/understanding/intent/intent';
-import { routeOfText } from 'src/modules/conversation/flow/routing/route';
 
 const reading = (partial: Partial<Interpretation>): Interpretation => ({
   intent: 'other',

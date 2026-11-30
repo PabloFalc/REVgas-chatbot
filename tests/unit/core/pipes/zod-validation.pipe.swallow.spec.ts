@@ -1,8 +1,8 @@
 import type { ArgumentMetadata } from '@nestjs/common';
 import { createZodDto } from 'nestjs-zod';
+import { ZodValidationPipe } from 'src/core/pipes/zod-validation.pipe';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { ZodValidationPipe } from 'src/core/pipes/zod-validation.pipe';
 
 describe('QE-005: erro que não é ZodError no ZodValidationPipe', () => {
   const failure = new Error('falha inesperada no refine');

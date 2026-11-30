@@ -1,10 +1,10 @@
-import { describe, expect, it, vi } from 'vitest';
 import { type FlowInput, type OrderState, ToolError } from 'src/modules/conversation/flow/flow.types';
 import { HANDOFF_CHOICE, ORDER_START_CHOICE } from 'src/modules/conversation/flow/human-handoff/handoff';
 import { msg } from 'src/modules/conversation/flow/messages/messages';
 import { buttons, text } from 'src/modules/conversation/flow/messages/replies';
-import { createFakeTools, FAKE_NOW, FAKE_PHONE } from 'src/modules/conversation/flow/testing/fake-tools';
 import { asks, handlers, start } from 'src/modules/conversation/flow/steps/customer/customer.step';
+import { describe, expect, it, vi } from 'vitest';
+import { createFakeTools, FAKE_NOW, FAKE_PHONE } from '../../../../../../support/modules/conversation/flow/testing/fake-tools';
 import 'src/modules/conversation/flow/steps/index';
 
 const say = (body: string): FlowInput => ({

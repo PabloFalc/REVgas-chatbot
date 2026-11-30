@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { chunkDocument, chunkDocuments } from 'src/modules/knowledge/ingestion/chunker';
+import { describe, expect, it } from 'vitest';
 
 const doc = (markdown: string, source = 'base.md') => ({ source, markdown });
 

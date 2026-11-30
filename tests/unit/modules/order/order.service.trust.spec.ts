@@ -1,9 +1,9 @@
 import type { PinoLogger } from 'nestjs-pino';
-import { describe, expect, it, vi } from 'vitest';
 import type { SaleOrder } from 'src/modules/order/contracts/order.types';
 import type { OrderRepository } from 'src/modules/order/order.repository';
 import { OrderService } from 'src/modules/order/order.service';
 import type { SaleAttemptsRepository } from 'src/modules/order/sale-attempts/sale-attempts.repository';
+import { describe, expect, it, vi } from 'vitest';
 
 describe('OrderService.createSale (caracterização, CRG-12)', () => {
   it('createSale confia no resumo confirmado: produto e pagamento fora da oferta não são revalidados aqui', async () => {

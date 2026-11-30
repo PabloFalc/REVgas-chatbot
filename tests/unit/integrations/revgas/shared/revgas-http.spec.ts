@@ -1,5 +1,3 @@
-import { describe, expect, it, vi } from 'vitest';
-import { z } from 'zod';
 import {
   RevgasNotFoundError,
   RevgasResponseError,
@@ -8,6 +6,8 @@ import {
   RevgasValidationError,
 } from 'src/core/errors/revgas/revgas.errors';
 import { RevgasHttp } from 'src/integrations/revgas/shared/revgas-http';
+import { describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 
 const API_KEY = 'secret-key-123';
 const schema = z.object({ id: z.number() });

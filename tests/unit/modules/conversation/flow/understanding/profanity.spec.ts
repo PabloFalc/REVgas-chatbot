@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { hasProfanity } from 'src/modules/conversation/flow/understanding/profanity';
+import { describe, expect, it } from 'vitest';
 
 describe('hasProfanity', () => {
   it.each([

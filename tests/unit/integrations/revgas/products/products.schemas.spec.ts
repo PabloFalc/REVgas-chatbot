@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { RevgasProductSchema } from 'src/integrations/revgas/products/products.schemas';
+import { describe, expect, it } from 'vitest';
 
 describe('products schemas', () => {
   it('preserva campos desconhecidos', () => {

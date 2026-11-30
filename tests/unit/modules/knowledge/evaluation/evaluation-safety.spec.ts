@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { assertSafeForEvaluation } from 'src/modules/knowledge/evaluation/evaluation-safety';
+import { describe, expect, it } from 'vitest';
 
 const BASE = ['revenda-chama-azul.md'];
 

@@ -1,10 +1,10 @@
+import type { FlowTools } from 'src/modules/conversation/flow/flow.types';
 import {
   SaleAlreadyRegisteredError,
   type SaleAttemptStatus,
   type SaleOrder,
   SaleUncertainError,
 } from 'src/modules/order/contracts/order.types';
-import type { FlowTools } from '../flow.types';
 import type { FailureMode } from './arbitraries';
 import { type Failures, failureError } from './simulated-failures';
 

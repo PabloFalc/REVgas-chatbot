@@ -1,5 +1,5 @@
+import type { RedisService } from 'src/infra/cache/redis.service';
 import { expect } from 'vitest';
-import type { RedisService } from '../redis.service';
 
 export type CacheUnderTest = Pick<
   RedisService,

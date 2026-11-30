@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
 import { createChatwootClient } from 'src/integrations/chatwoot/chatwoot.factory';
 import { FakeChatwootClient } from 'src/integrations/chatwoot/fake-chatwoot.client';
 import { HttpChatwootClient } from 'src/integrations/chatwoot/http-chatwoot.client';
 import type { ChatwootConfig } from 'src/integrations/chatwoot/shared/chatwoot.config';
+import { describe, expect, it } from 'vitest';
 
 const base: ChatwootConfig = {
   mode: 'live',

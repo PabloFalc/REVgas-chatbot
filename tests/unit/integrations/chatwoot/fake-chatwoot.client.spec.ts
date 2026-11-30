@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
 import { ChatwootError } from 'src/core/errors/chatwoot/chatwoot.errors';
 import type { ChatwootFailureKind } from 'src/integrations/chatwoot/chatwoot-failure';
 import { FakeChatwootClient } from 'src/integrations/chatwoot/fake-chatwoot.client';
 import { HttpChatwootClient } from 'src/integrations/chatwoot/http-chatwoot.client';
+import { describe, expect, it } from 'vitest';
 
 describe('FakeChatwootClient', () => {
   it('cria contato, conversa pending, mensagens e muda o status', async () => {

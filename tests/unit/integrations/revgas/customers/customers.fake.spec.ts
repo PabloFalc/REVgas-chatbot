@@ -1,12 +1,12 @@
-import { describe, expect, it } from 'vitest';
 import {
   RevgasDuplicateError,
   RevgasNotFoundError,
   RevgasValidationError,
 } from 'src/core/errors/revgas/revgas.errors';
-import { FAKE_ID_START } from 'src/integrations/revgas/shared/fake';
 import { CustomersFake } from 'src/integrations/revgas/customers/customers.fake';
 import { FAKE_CUSTOMERS } from 'src/integrations/revgas/customers/customers.fixtures';
+import { FAKE_ID_START } from 'src/integrations/revgas/shared/fake';
+import { describe, expect, it } from 'vitest';
 
 describe('CustomersFake', () => {
   it('acha cliente com telefone em formatos diferentes', async () => {

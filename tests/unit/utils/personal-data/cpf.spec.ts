@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest';
 import {
   hideCpfs,
   isValidCpf,
@@ -7,6 +6,7 @@ import {
   removeCpfs,
   removeLongDigitRuns,
 } from 'src/utils/personal-data/cpf';
+import { describe, expect, it } from 'vitest';
 
 describe('isValidCpf', () => {
   it('aceita CPF válido com ou sem pontuação', () => {

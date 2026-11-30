@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { envConfigSchema } from 'src/config/env';
+import { describe, expect, it } from 'vitest';
 
 const base = { DATABASE_URL: 'postgresql://docker:docker@localhost:5432/revgas' };
 

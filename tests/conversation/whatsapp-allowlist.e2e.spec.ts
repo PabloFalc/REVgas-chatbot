@@ -3,7 +3,7 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import type Redis from 'ioredis';
 import { REDIS } from 'src/infra/cache/redis.client';
 import type { FakeWhatsappClient } from 'src/integrations/whatsapp/fake-whatsapp.client';
-import { textWebhook } from 'src/integrations/whatsapp/testing/webhook.testing';
+import { textWebhook } from '../support/integrations/whatsapp/testing/webhook.testing';
 import { signPayload } from 'src/integrations/whatsapp/webhook/signature';
 import { WHATSAPP_CLIENT } from 'src/integrations/whatsapp/whatsapp.client';
 import { ConversationService } from 'src/modules/conversation/conversation.service';

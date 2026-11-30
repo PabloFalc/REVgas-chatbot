@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { formatMoney, parseMoney, toCents } from 'src/utils/money';
+import { describe, expect, it } from 'vitest';
 
 describe('formatMoney', () => {
   it('formata em reais com espaço comum', () => {

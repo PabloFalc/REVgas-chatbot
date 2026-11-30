@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest';
 import {
   RevgasNotFoundError,
   RevgasValidationError,
@@ -6,9 +5,10 @@ import {
 import { CustomersFake } from 'src/integrations/revgas/customers/customers.fake';
 import { FAKE_CUSTOMERS } from 'src/integrations/revgas/customers/customers.fixtures';
 import { FAKE_PRODUCTS } from 'src/integrations/revgas/products/products.fixtures';
-import { FAKE_ID_START } from 'src/integrations/revgas/shared/fake';
 import { SalesFake } from 'src/integrations/revgas/sales/sales.fake';
 import type { RevgasSaleInput } from 'src/integrations/revgas/sales/sales.schemas';
+import { FAKE_ID_START } from 'src/integrations/revgas/shared/fake';
+import { describe, expect, it } from 'vitest';
 
 const saleInput = (overrides: Partial<RevgasSaleInput> = {}): RevgasSaleInput => ({
   location: 'Rua Exemplo',

@@ -1,8 +1,8 @@
 import { ChatwootError } from 'src/core/errors/chatwoot/chatwoot.errors';
-import { parseServiceHours } from 'src/utils/time/service-hours';
-import { describe, expect, it, vi } from 'vitest';
 import type { HandoffState } from 'src/modules/handoff/contracts/handoff.types';
 import { EMERGENCY_NOTE, EXPIRED_NOTE, LEFT_NOTE } from 'src/modules/handoff/contracts/handoff-note';
+import { parseServiceHours } from 'src/utils/time/service-hours';
+import { describe, expect, it, vi } from 'vitest';
 import {
   allMessages,
   CPF_DIGITS,
@@ -13,7 +13,7 @@ import {
   setup,
   turn,
   UUID,
-} from 'src/modules/handoff/testing/handoff-fixtures';
+} from '../../../support/modules/handoff/testing/handoff-fixtures';
 
 describe('HandoffService', () => {
   describe('requestHandoff', () => {

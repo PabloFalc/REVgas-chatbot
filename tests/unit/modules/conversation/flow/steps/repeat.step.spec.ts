@@ -1,12 +1,12 @@
-import type { LastOrder } from 'src/modules/customer/contracts/customer.types';
-import { describe, expect, it, vi } from 'vitest';
 import { type FlowInput, type OrderState, ToolError } from 'src/modules/conversation/flow/flow.types';
 import { msg } from 'src/modules/conversation/flow/messages/messages';
 import { buttons, text } from 'src/modules/conversation/flow/messages/replies';
 import { nextStep } from 'src/modules/conversation/flow/routing/next-step';
-import { createFakeTools, FAKE_PHONE } from 'src/modules/conversation/flow/testing/fake-tools';
 import { handlers } from 'src/modules/conversation/flow/steps/index';
 import { offerOrNext } from 'src/modules/conversation/flow/steps/repeat.step';
+import type { LastOrder } from 'src/modules/customer/contracts/customer.types';
+import { describe, expect, it, vi } from 'vitest';
+import { createFakeTools, FAKE_PHONE } from '../../../../../support/modules/conversation/flow/testing/fake-tools';
 
 const address = {
   street: 'Rua das Flores',

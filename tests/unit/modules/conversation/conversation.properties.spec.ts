@@ -1,19 +1,19 @@
 import type { PinoLogger } from 'nestjs-pino';
 import { FakeWhatsappClient } from 'src/integrations/whatsapp/fake-whatsapp.client';
-import { textWebhook } from 'src/integrations/whatsapp/testing/webhook.testing';
 import { parseWebhook } from 'src/integrations/whatsapp/webhook/webhook.parser';
-import type { DeskMirrorService } from 'src/modules/handoff/desk/desk-mirror.service';
-import type { HandoffService } from 'src/modules/handoff/handoff.service';
-import { mockOf } from 'src/testing/mock-of';
-import { describe, expect, it, vi } from 'vitest';
-import type { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
 import { ConversationService } from 'src/modules/conversation/conversation.service';
 import { runFlow } from 'src/modules/conversation/flow/flow';
 import type { OrderState } from 'src/modules/conversation/flow/flow.types';
-import { mulberry32 } from 'src/modules/conversation/flow/testing/arbitraries';
 import type { FlowToolsService } from 'src/modules/conversation/flow-tools/flow-tools';
 import { MessagingGateway } from 'src/modules/conversation/messaging.gateway';
 import type { ConversationRepository, LockOutcome } from 'src/modules/conversation/state/conversation.repository';
+import type { DeskMirrorService } from 'src/modules/handoff/desk/desk-mirror.service';
+import type { HandoffService } from 'src/modules/handoff/handoff.service';
+import type { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
+import { describe, expect, it, vi } from 'vitest';
+import { textWebhook } from '../../../support/integrations/whatsapp/testing/webhook.testing';
+import { mulberry32 } from '../../../support/modules/conversation/flow/testing/arbitraries';
+import { mockOf } from '../../../support/testing/mock-of';
 
 vi.mock('src/modules/conversation/flow/flow', () => ({ runFlow: vi.fn() }));
 

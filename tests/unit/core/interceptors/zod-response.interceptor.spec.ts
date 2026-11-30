@@ -1,8 +1,8 @@
 import type { CallHandler, ExecutionContext } from '@nestjs/common';
 import { firstValueFrom, of } from 'rxjs';
-import { z } from 'zod';
 import { BadRequestError } from 'src/core/errors/http.errors';
 import { ZodResponseInterceptor } from 'src/core/interceptors/zod-response.interceptor';
+import { z } from 'zod';
 
 describe('ZodResponseInterceptor', () => {
   function createContext(statusCode: number): ExecutionContext {

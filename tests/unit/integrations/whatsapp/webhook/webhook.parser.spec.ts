@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { webhookPayload } from 'src/integrations/whatsapp/testing/webhook.testing';
 import { parseWebhook } from 'src/integrations/whatsapp/webhook/webhook.parser';
+import { describe, expect, it } from 'vitest';
+import { webhookPayload } from '../../../../support/integrations/whatsapp/testing/webhook.testing';
 
 describe('parseWebhook', () => {
   it('lê mensagem de texto com nome do contato e timestamp', () => {

@@ -1,6 +1,6 @@
 import { LlmRejectedError, LlmResponseError } from 'src/core/errors/llm/llm.errors';
-import { describe, expect, it } from 'vitest';
 import { readCompletionContent } from 'src/integrations/llm/shared/llm-completion';
+import { describe, expect, it } from 'vitest';
 
 describe('readCompletionContent', () => {
   it('devolve o conteúdo quando a resposta terminou normalmente', () => {

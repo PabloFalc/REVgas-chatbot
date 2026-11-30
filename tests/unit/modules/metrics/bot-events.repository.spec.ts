@@ -2,8 +2,8 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
 import type * as schema from 'src/infra/database/schemas';
-import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 function setup(simulated = true) {
   const values = vi.fn(() => Promise.resolve());

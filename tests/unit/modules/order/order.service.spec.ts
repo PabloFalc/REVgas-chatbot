@@ -6,7 +6,6 @@ import {
   RevgasResponseError,
   RevgasUnknownOutcomeError,
 } from 'src/core/errors/revgas/revgas.errors';
-import { describe, expect, it, vi } from 'vitest';
 import type { MetricEvent } from 'src/modules/metrics/contracts/metrics.types';
 import {
   type SaleAttemptOutcome,
@@ -18,6 +17,7 @@ import {
 import type { OrderRepository } from 'src/modules/order/order.repository';
 import { OrderService } from 'src/modules/order/order.service';
 import type { SaleAttemptsRepository } from 'src/modules/order/sale-attempts/sale-attempts.repository';
+import { describe, expect, it, vi } from 'vitest';
 
 const PHONE = '5586999991234';
 const CYCLE = '6f1c2b8e-4a1d-4c8e-9f3a-2b7d5e0c1a90';

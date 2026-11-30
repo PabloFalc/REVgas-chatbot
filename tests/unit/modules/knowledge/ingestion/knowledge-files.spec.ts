@@ -2,8 +2,8 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { KnowledgeIngestError } from 'src/core/errors/knowledge.errors';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadKnowledgeDocuments } from 'src/modules/knowledge/ingestion/knowledge-files';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 describe('loadKnowledgeDocuments', () => {
   let dir: string;

@@ -1,11 +1,4 @@
 import { RevgasUnauthorizedError } from 'src/core/errors/revgas/revgas.errors';
-import {
-  CpfTakenError,
-  CustomerRejectedError,
-} from 'src/modules/customer/contracts/customer.types';
-import type { HandoffOutcome } from 'src/modules/handoff/contracts/handoff.types';
-import type { SaleAttemptStatus } from 'src/modules/order/contracts/order.types';
-import { afterEach, describe, expect, it, vi } from 'vitest';
 import { runFlow } from 'src/modules/conversation/flow/flow';
 import {
   type FlowInput,
@@ -18,7 +11,14 @@ import { HANDOFF_CHOICE, ORDER_START_CHOICE, offer, queueNotice } from 'src/modu
 import { msg } from 'src/modules/conversation/flow/messages/messages';
 import { buttons, text } from 'src/modules/conversation/flow/messages/replies';
 import { asks, handlers } from 'src/modules/conversation/flow/steps';
-import { createFakeTools, FAKE_NOW, FAKE_PHONE, type FakeTools } from 'src/modules/conversation/flow/testing/fake-tools';
+import {
+  CpfTakenError,
+  CustomerRejectedError,
+} from 'src/modules/customer/contracts/customer.types';
+import type { HandoffOutcome } from 'src/modules/handoff/contracts/handoff.types';
+import type { SaleAttemptStatus } from 'src/modules/order/contracts/order.types';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createFakeTools, FAKE_NOW, FAKE_PHONE, type FakeTools } from '../../../../support/modules/conversation/flow/testing/fake-tools';
 
 const hello: FlowInput = { phone: FAKE_PHONE, content: { type: 'text', text: 'oi' } };
 

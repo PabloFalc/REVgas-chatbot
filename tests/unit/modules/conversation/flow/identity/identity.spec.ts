@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
 import type { FlowInput, OrderState } from 'src/modules/conversation/flow/flow.types';
-import { handlers, start } from 'src/modules/conversation/flow/steps/customer/customer.step';
-import { createFakeTools, FAKE_PHONE } from 'src/modules/conversation/flow/testing/fake-tools';
 import { checkCpf, resolveIdentity } from 'src/modules/conversation/flow/identity/identity';
+import { handlers, start } from 'src/modules/conversation/flow/steps/customer/customer.step';
+import { describe, expect, it } from 'vitest';
+import { createFakeTools, FAKE_PHONE } from '../../../../../support/modules/conversation/flow/testing/fake-tools';
 import 'src/modules/conversation/flow/steps/index';
 
 const say = (body: string): FlowInput => ({

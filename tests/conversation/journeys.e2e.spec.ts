@@ -12,7 +12,7 @@ import {
   agentMessageWebhook,
   resolvedWebhook,
   signedHeaders,
-} from 'src/integrations/chatwoot/testing/webhook.testing';
+} from '../support/integrations/chatwoot/testing/webhook.testing';
 import { FakeRevgasClient } from 'src/integrations/revgas/fake-revgas.client';
 import { REVGAS_CLIENT } from 'src/integrations/revgas/revgas.client';
 import type { FakeViacepClient } from 'src/integrations/viacep/fake-viacep.client';

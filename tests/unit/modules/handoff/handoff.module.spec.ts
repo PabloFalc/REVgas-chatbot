@@ -4,12 +4,12 @@ import { REDIS } from 'src/infra/cache/redis.client';
 import { DRIZZLE } from 'src/infra/database/drizzle-client';
 import { CHATWOOT_CLIENT } from 'src/integrations/chatwoot/chatwoot.client';
 import { FakeChatwootClient } from 'src/integrations/chatwoot/fake-chatwoot.client';
-import { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
-import { describe, expect, it, vi } from 'vitest';
 import type { HandoffState } from 'src/modules/handoff/contracts/handoff.types';
 import { HandoffModule } from 'src/modules/handoff/handoff.module';
 import { HandoffRepository } from 'src/modules/handoff/handoff.repository';
 import { HandoffService } from 'src/modules/handoff/handoff.service';
+import { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
+import { describe, expect, it, vi } from 'vitest';
 
 const PHONE = '5585999990000';
 

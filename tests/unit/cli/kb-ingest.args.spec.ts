@@ -1,6 +1,6 @@
 import { DrizzleQueryError } from 'drizzle-orm/errors';
-import { describe, expect, it } from 'vitest';
 import { formatCliError, parseIngestArgs } from 'src/cli/kb-ingest.args';
+import { describe, expect, it } from 'vitest';
 
 describe('parseIngestArgs', () => {
   it('sem argumentos usa a pasta padrão e sem force', () => {

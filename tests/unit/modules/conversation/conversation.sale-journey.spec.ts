@@ -1,24 +1,24 @@
 import type { PinoLogger } from 'nestjs-pino';
 import type { RedisService } from 'src/infra/cache/redis.service';
-import { createFakeCache } from 'src/infra/cache/testing/fake-cache';
 import { FakeWhatsappClient } from 'src/integrations/whatsapp/fake-whatsapp.client';
-import { webhookPayload } from 'src/integrations/whatsapp/testing/webhook.testing';
 import { parseWebhook } from 'src/integrations/whatsapp/webhook/webhook.parser';
+import { ConversationService } from 'src/modules/conversation/conversation.service';
+import type { OrderState } from 'src/modules/conversation/flow/flow.types';
+import { msg } from 'src/modules/conversation/flow/messages/messages';
+import type { FlowToolsService } from 'src/modules/conversation/flow-tools/flow-tools';
+import { MessagingGateway } from 'src/modules/conversation/messaging.gateway';
+import { ConversationRepository, LOCK_PREFIX } from 'src/modules/conversation/state/conversation.repository';
 import type {
   DeskMirrorService,
   ForwardResult,
 } from 'src/modules/handoff/desk/desk-mirror.service';
 import type { EmergencyResult, HandoffService } from 'src/modules/handoff/handoff.service';
-import { mockOf } from 'src/testing/mock-of';
-import { describe, expect, it, vi } from 'vitest';
 import type { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
-import { ConversationService } from 'src/modules/conversation/conversation.service';
-import type { OrderState } from 'src/modules/conversation/flow/flow.types';
-import { msg } from 'src/modules/conversation/flow/messages/messages';
-import { createFakeTools } from 'src/modules/conversation/flow/testing/fake-tools';
-import type { FlowToolsService } from 'src/modules/conversation/flow-tools/flow-tools';
-import { MessagingGateway } from 'src/modules/conversation/messaging.gateway';
-import { ConversationRepository, LOCK_PREFIX } from 'src/modules/conversation/state/conversation.repository';
+import { describe, expect, it, vi } from 'vitest';
+import { createFakeCache } from '../../../support/infra/cache/testing/fake-cache';
+import { webhookPayload } from '../../../support/integrations/whatsapp/testing/webhook.testing';
+import { createFakeTools } from '../../../support/modules/conversation/flow/testing/fake-tools';
+import { mockOf } from '../../../support/testing/mock-of';
 
 const PHONE = '5586999991234';
 const SALE_ID = 4521;

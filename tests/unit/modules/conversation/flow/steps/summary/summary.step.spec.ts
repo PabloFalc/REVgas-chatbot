@@ -3,6 +3,12 @@ import {
   RevgasUnavailableError,
 } from 'src/core/errors/revgas/revgas.errors';
 import type { Interpretation } from 'src/modules/assistant/contracts/assistant.types';
+import { runFlow } from 'src/modules/conversation/flow/flow';
+import { type FlowInput, type FlowTools, type OrderState, ToolError } from 'src/modules/conversation/flow/flow.types';
+import { msg } from 'src/modules/conversation/flow/messages/messages';
+import { text } from 'src/modules/conversation/flow/messages/replies';
+import { asks, handlers } from 'src/modules/conversation/flow/steps/index';
+import { cancelAfterFailedSale } from 'src/modules/conversation/flow/steps/summary/sale-recovery';
 import type { HandoffRequest } from 'src/modules/handoff/contracts/handoff.types';
 import { handoffNote } from 'src/modules/handoff/contracts/handoff-note';
 import {
@@ -14,13 +20,7 @@ import {
   SaleUncertainError,
 } from 'src/modules/order/contracts/order.types';
 import { describe, expect, it, vi } from 'vitest';
-import { runFlow } from 'src/modules/conversation/flow/flow';
-import { type FlowInput, type FlowTools, type OrderState, ToolError } from 'src/modules/conversation/flow/flow.types';
-import { msg } from 'src/modules/conversation/flow/messages/messages';
-import { text } from 'src/modules/conversation/flow/messages/replies';
-import { createFakeTools, FAKE_NOW, FAKE_PHONE } from 'src/modules/conversation/flow/testing/fake-tools';
-import { asks, handlers } from 'src/modules/conversation/flow/steps/index';
-import { cancelAfterFailedSale } from 'src/modules/conversation/flow/steps/summary/sale-recovery';
+import { createFakeTools, FAKE_NOW, FAKE_PHONE } from '../../../../../../support/modules/conversation/flow/testing/fake-tools';
 
 const pick = (id: string): FlowInput => ({
   phone: FAKE_PHONE,

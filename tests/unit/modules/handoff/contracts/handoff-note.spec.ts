@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest';
 import {
   EMERGENCY_NOTE,
   EXPIRED_NOTE,
@@ -6,6 +5,7 @@ import {
   REASON_LABELS,
   WINDOW_CLOSED_NOTE,
 } from 'src/modules/handoff/contracts/handoff-note';
+import { describe, expect, it } from 'vitest';
 
 describe('handoffNote', () => {
   it('monta a nota completa', () => {

@@ -4,8 +4,8 @@ import type { RevgasDeal } from 'src/integrations/revgas/deals/deals.schemas';
 import type { RevgasEstablishment } from 'src/integrations/revgas/establishments/establishments.schemas';
 import type { RevgasProduct } from 'src/integrations/revgas/products/products.schemas';
 import type { RevgasClient } from 'src/integrations/revgas/revgas.client';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CACHE_TTL_SECONDS, CatalogRepository } from 'src/modules/catalog/catalog.repository';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const envMock = vi.hoisted(() => ({ REVGAS_ESTABLISHMENT_ID: undefined as number | undefined }));
 vi.mock('src/config/env', () => ({ env: envMock }));

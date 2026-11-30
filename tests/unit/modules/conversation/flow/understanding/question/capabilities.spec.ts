@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { isCapabilitiesQuestion } from 'src/modules/conversation/flow/understanding/question/capabilities';
+import { describe, expect, it } from 'vitest';
 
 describe('isCapabilitiesQuestion', () => {
   it.each([

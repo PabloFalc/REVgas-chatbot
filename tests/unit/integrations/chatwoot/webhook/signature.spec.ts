@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
 import { ChatwootWebhook } from 'src/integrations/chatwoot/webhook/chatwoot-webhook';
 import { signChatwootPayload } from 'src/integrations/chatwoot/webhook/signature';
+import { describe, expect, it } from 'vitest';
 
 const SECRET = '0123456789abcdef0123';
 const NOW = 1_760_000_000_000;

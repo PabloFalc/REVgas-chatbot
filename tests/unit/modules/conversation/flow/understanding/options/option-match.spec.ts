@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { matchOption, type OptionSpec, wordsOf } from 'src/modules/conversation/flow/understanding/options/option-match';
+import { describe, expect, it } from 'vitest';
 
 const payments: OptionSpec[] = [
   { id: 'PIX', labels: ['Pix'] },

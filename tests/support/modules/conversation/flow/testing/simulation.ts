@@ -1,6 +1,6 @@
-import type { Reply } from '../../contracts/conversation.types';
-import { runFlow } from '../flow';
-import type { FlowInput, FlowTools, OrderState } from '../flow.types';
+import type { Reply } from 'src/modules/conversation/contracts/conversation.types';
+import { runFlow } from 'src/modules/conversation/flow/flow';
+import type { FlowInput, FlowTools, OrderState } from 'src/modules/conversation/flow/flow.types';
 import type { CycleReference, Entry, Sequence } from './arbitraries';
 import { FAKE_PHONE } from './fake-tools';
 import { createFailures, type Failures } from './simulated-failures';

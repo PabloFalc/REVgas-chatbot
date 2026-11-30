@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
 import { isOwnAddressAnswer, mentionsOwnAddress } from 'src/modules/conversation/flow/understanding/options/own-address';
 import { isSkip, parseQuantity, yesNo } from 'src/modules/conversation/flow/understanding/options/typed-answers';
+import { describe, expect, it } from 'vitest';
 
 describe('yesNo', () => {
   it.each([

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { buttons, list, text } from 'src/modules/conversation/flow/messages/replies';
+import { describe, expect, it } from 'vitest';
 
 describe('corpo das respostas', () => {
   it.each([4095, 4096, 4097])('limita texto de %i caracteres', length => {

@@ -1,6 +1,6 @@
 import { ChatwootError } from 'src/core/errors/chatwoot/chatwoot.errors';
 import { describe, expect, it, vi } from 'vitest';
-import { allMessages, CPF_DIGITS, NOW, PHONE, setup, turn } from 'src/modules/handoff/testing/handoff-fixtures';
+import { allMessages, CPF_DIGITS, NOW, PHONE, setup, turn } from '../../../../support/modules/handoff/testing/handoff-fixtures';
 
 describe('DeskMirrorService', () => {
   it('etapa sensível posta [CPF ocultado]', async () => {

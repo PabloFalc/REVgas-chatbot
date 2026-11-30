@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
 import { RevgasError } from 'src/core/errors/revgas/revgas.errors';
 import { SaleRejectedError } from 'src/modules/order/contracts/order.types';
 import { saleOutcomeOf, unknownReason } from 'src/modules/order/sale-outcome';
+import { describe, expect, it } from 'vitest';
 
 describe('saleOutcomeOf', () => {
   it('classifica rejeição do ERP como rejected', () => {

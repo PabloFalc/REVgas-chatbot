@@ -8,9 +8,9 @@ import {
   agentMessageWebhook,
   resolvedWebhook,
   signedHeaders,
-} from 'src/integrations/chatwoot/testing/webhook.testing';
+} from '../support/integrations/chatwoot/testing/webhook.testing';
 import { FakeWhatsappClient } from 'src/integrations/whatsapp/fake-whatsapp.client';
-import { textWebhook } from 'src/integrations/whatsapp/testing/webhook.testing';
+import { textWebhook } from '../support/integrations/whatsapp/testing/webhook.testing';
 import { signPayload } from 'src/integrations/whatsapp/webhook/signature';
 import { WHATSAPP_CLIENT } from 'src/integrations/whatsapp/whatsapp.client';
 import { ConversationService } from 'src/modules/conversation/conversation.service';

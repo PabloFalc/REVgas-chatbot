@@ -1,7 +1,7 @@
 import type Redis from 'ioredis';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { HealthRegistryService } from 'src/infra/health/services/registry.service';
 import { RedisHealthService } from 'src/infra/cache/redis.health';
+import type { HealthRegistryService } from 'src/infra/health/services/registry.service';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 function build(redis: Partial<Record<'set' | 'get', ReturnType<typeof vi.fn>>>) {
   const registry = { register: vi.fn() };

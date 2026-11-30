@@ -1,6 +1,6 @@
 import { FakeChatwootClient } from 'src/integrations/chatwoot/fake-chatwoot.client';
-import { describe, expect, it, vi } from 'vitest';
 import { DeskGateway } from 'src/modules/handoff/desk/desk.gateway';
+import { describe, expect, it, vi } from 'vitest';
 
 function setup() {
   const client = new FakeChatwootClient({ inboxId: 1 });

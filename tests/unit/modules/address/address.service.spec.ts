@@ -2,9 +2,9 @@ import { env } from 'src/config/env';
 import { LlmUnavailableError } from 'src/core/errors/llm/llm.errors';
 import { FakeLlmClient } from 'src/integrations/llm/fake-llm.client';
 import { FakeViacepClient } from 'src/integrations/viacep/fake-viacep.client';
-import { beforeEach, describe, expect, it } from 'vitest';
 import { AddressGateway } from 'src/modules/address/address.gateway';
 import { AddressService } from 'src/modules/address/address.service';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 const nullAi = {
   street: null,

@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
 import { ViacepError } from 'src/core/errors/viacep/viacep.errors';
 import { HttpViacepClient } from 'src/integrations/viacep/http-viacep.client';
+import { describe, expect, it, vi } from 'vitest';
 
 const body = {
   cep: '64000-000',

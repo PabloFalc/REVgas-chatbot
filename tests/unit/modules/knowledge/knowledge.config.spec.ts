@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
 import type { Env } from 'src/config/env';
 import { resolveKnowledgeConfig } from 'src/modules/knowledge/knowledge.config';
+import { describe, expect, it } from 'vitest';
 
 function envWith(overrides: Partial<Env> = {}): Env {
   return {

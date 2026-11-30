@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest';
 import type { HandoffState } from 'src/modules/handoff/contracts/handoff.types';
 import {
   isExpired,
@@ -8,6 +7,7 @@ import {
   touchAgent,
   withQueueReply,
 } from 'src/modules/handoff/lifecycle/handoff-state';
+import { describe, expect, it } from 'vitest';
 
 const HOUR_MS = 3_600_000;
 const NOW = new Date('2026-11-09T10:00:00.000Z');

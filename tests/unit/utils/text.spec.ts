@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { firstName, normalizeText, truncate } from 'src/utils/text';
+import { describe, expect, it } from 'vitest';
 
 describe('normalizeText', () => {
   it('tira acento, caixa e espaços das pontas', () => {

@@ -2,8 +2,8 @@ import type { ArgumentsHost } from '@nestjs/common';
 import { DrizzleQueryError, TransactionRollbackError } from 'drizzle-orm';
 import type { PinoLogger } from 'nestjs-pino';
 import { DatabaseError } from 'pg';
-import { describe, expect, it, vi } from 'vitest';
 import { DrizzleExceptionFilter, toAppError } from 'src/core/filters/drizzle/drizzle-exception.filter';
+import { describe, expect, it, vi } from 'vitest';
 
 const logger = {
   setContext: vi.fn(),

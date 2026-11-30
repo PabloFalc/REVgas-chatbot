@@ -1,5 +1,3 @@
-import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
 import {
   LlmInvalidOutputError,
   LlmRateLimitedError,
@@ -8,6 +6,8 @@ import {
 } from 'src/core/errors/llm/llm.errors';
 import { FakeLlmClient } from 'src/integrations/llm/fake-llm.client';
 import type { LlmMessage } from 'src/integrations/llm/llm.schemas';
+import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
 const messages: LlmMessage[] = [{ role: 'user', content: 'oi' }];
 const schema = z.object({ quantidade: z.number().int() });

@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import type { AnswerSource } from 'src/modules/knowledge/contracts/knowledge.types';
 import { ANSWER_MAX_LENGTH, BROAD_ANSWER_MAX_LENGTH, checkAnswer } from 'src/modules/knowledge/answer/answer-checks';
+import type { AnswerSource } from 'src/modules/knowledge/contracts/knowledge.types';
+import { describe, expect, it } from 'vitest';
 
 const T1: AnswerSource = {
   ref: 'T1',

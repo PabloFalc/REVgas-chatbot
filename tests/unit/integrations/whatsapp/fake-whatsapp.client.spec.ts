@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
 import type { WhatsappError } from 'src/core/errors/whatsapp/whatsapp.errors';
 import { CloudApiWhatsappClient } from 'src/integrations/whatsapp/cloud-api-whatsapp.client';
 import { FakeWhatsappClient, type WhatsappFailureKind } from 'src/integrations/whatsapp/fake-whatsapp.client';
+import { describe, expect, it } from 'vitest';
 
 const PHONE = '5586999991234';
 

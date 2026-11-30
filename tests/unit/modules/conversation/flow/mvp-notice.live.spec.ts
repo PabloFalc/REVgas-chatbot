@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
 import type { Reply } from 'src/modules/conversation/contracts/conversation.types';
 import { runFlow } from 'src/modules/conversation/flow/flow';
 import type { FlowInput } from 'src/modules/conversation/flow/flow.types';
-import { createFakeTools, FAKE_PHONE } from 'src/modules/conversation/flow/testing/fake-tools';
+import { describe, expect, it } from 'vitest';
+import { createFakeTools, FAKE_PHONE } from '../../../../support/modules/conversation/flow/testing/fake-tools';
 
 const say = (body: string): FlowInput => ({
   phone: FAKE_PHONE,

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { RevgasDealSchema } from 'src/integrations/revgas/deals/deals.schemas';
+import { describe, expect, it } from 'vitest';
 
 describe('deals schemas', () => {
   it('aceita payment_type fora da spec', () => {

@@ -1,11 +1,11 @@
-import { describe, expect, it } from 'vitest';
 import type { Reply } from 'src/modules/conversation/contracts/conversation.types';
 import type { FlowInput, FlowTools, OrderState, Step } from 'src/modules/conversation/flow/flow.types';
 import { offer } from 'src/modules/conversation/flow/human-handoff/handoff';
 import { msg } from 'src/modules/conversation/flow/messages/messages';
 import { buttons, text } from 'src/modules/conversation/flow/messages/replies';
-import { createFakeTools, FAKE_PHONE } from 'src/modules/conversation/flow/testing/fake-tools';
 import { handlers } from 'src/modules/conversation/flow/steps/index';
+import { describe, expect, it } from 'vitest';
+import { createFakeTools, FAKE_PHONE } from '../../../../../support/modules/conversation/flow/testing/fake-tools';
 
 const say = (body: string): FlowInput => ({
   phone: FAKE_PHONE,

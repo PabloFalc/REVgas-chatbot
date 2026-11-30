@@ -1,6 +1,5 @@
 import type { PinoLogger } from 'nestjs-pino';
 import type { RedisService } from 'src/infra/cache/redis.service';
-import { describe, expect, it, vi } from 'vitest';
 import {
   CONTACT_PREFIX,
   DESK_EVENT_PREFIX,
@@ -8,6 +7,7 @@ import {
   HandoffRepository,
   THREAD_PREFIX,
 } from 'src/modules/handoff/handoff.repository';
+import { describe, expect, it, vi } from 'vitest';
 
 function setup(setIfAbsent: () => Promise<boolean> = async () => true) {
   const cache = {

@@ -1,7 +1,7 @@
 import type { PinoLogger } from 'nestjs-pino';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CatalogRefresher, REFRESH_INTERVAL_MS } from 'src/modules/catalog/catalog.refresher';
 import { CACHE_TTL_SECONDS, type CatalogRepository } from 'src/modules/catalog/catalog.repository';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const envMock = vi.hoisted(() => ({ SCHEDULERS_ENABLED: true }));
 vi.mock('src/config/env', () => ({ env: envMock }));

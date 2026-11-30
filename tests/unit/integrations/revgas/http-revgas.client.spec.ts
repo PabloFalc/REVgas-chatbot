@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
 import { createHttpRevgasClient } from 'src/integrations/revgas/http-revgas.client';
-import { pagination, setupHttp } from 'src/integrations/revgas/testing/http.testing';
+import { describe, expect, it } from 'vitest';
+import { pagination, setupHttp } from '../../../support/integrations/revgas/testing/http.testing';
 
 describe('createHttpRevgasClient', () => {
   it('liga cada módulo ao establishment_id configurado', async () => {

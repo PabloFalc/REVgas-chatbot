@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { parseWebhook } from 'src/integrations/whatsapp/webhook/webhook.parser';
 import { inboundPayload, parseLine } from 'src/cli/chat/chat.input';
 import type { MenuOption } from 'src/cli/chat/chat.render';
+import { parseWebhook } from 'src/integrations/whatsapp/webhook/webhook.parser';
+import { describe, expect, it } from 'vitest';
 
 const MENU: MenuOption[] = [
   { kind: 'button', id: 'confirm', title: 'Confirmar' },

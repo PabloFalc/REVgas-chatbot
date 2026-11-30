@@ -1,8 +1,8 @@
 import { LlmUnavailableError } from 'src/core/errors/llm/llm.errors';
 import { FakeLlmClient } from 'src/integrations/llm/fake-llm.client';
-import { beforeEach, describe, expect, it } from 'vitest';
 import { AssistantGateway } from 'src/modules/assistant/assistant.gateway';
 import type { InterpretContext } from 'src/modules/assistant/contracts/assistant.types';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 const context: InterpretContext = {
   products: ['Botijão P13', 'Água mineral 20L'],

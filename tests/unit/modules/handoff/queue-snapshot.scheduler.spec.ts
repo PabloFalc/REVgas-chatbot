@@ -1,10 +1,10 @@
 import type { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
-import type { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
-import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HandoffRepository } from 'src/modules/handoff/handoff.repository';
 import type { HandoffService } from 'src/modules/handoff/handoff.service';
 import { QueueSnapshotScheduler } from 'src/modules/handoff/queue-snapshot.scheduler';
+import type { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 function setup() {
   const handoff = {

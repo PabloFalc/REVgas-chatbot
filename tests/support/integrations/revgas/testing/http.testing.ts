@@ -1,5 +1,5 @@
+import { RevgasHttp } from 'src/integrations/revgas/shared/revgas-http';
 import { vi } from 'vitest';
-import { RevgasHttp } from '../shared/revgas-http';
 
 const silentLogger = { info: () => undefined, warn: () => undefined };
 

@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
 import { RevgasError, RevgasValidationError } from 'src/core/errors/revgas/revgas.errors';
 import { registrationFailureReason } from 'src/modules/customer/registration-failure';
+import { describe, expect, it } from 'vitest';
 
 describe('registrationFailureReason', () => {
   it('devolve o kind do erro da RevGás', () => {

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { MASK, maskDocument, maskPhone, maskPiiInText } from 'src/utils/personal-data/mask';
+import { describe, expect, it } from 'vitest';
 
 describe('maskPhone', () => {
   it('mostra só os 4 últimos dígitos', () => {

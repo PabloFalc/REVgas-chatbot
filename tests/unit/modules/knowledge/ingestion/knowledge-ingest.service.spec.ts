@@ -1,10 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { KnowledgeIngestError } from 'src/core/errors/knowledge.errors';
 import { FakeEmbeddingClient } from 'src/integrations/llm/embedding/fake-embedding.client';
 import type { IndexedChunk, KnowledgeDocument, StoredChunk } from 'src/modules/knowledge/contracts/knowledge.types';
-import type { KnowledgeRepository } from 'src/modules/knowledge/search/knowledge.repository';
 import { EmbeddingGateway } from 'src/modules/knowledge/ingestion/embedding.gateway';
 import { KnowledgeIngestService } from 'src/modules/knowledge/ingestion/knowledge-ingest.service';
+import type { KnowledgeRepository } from 'src/modules/knowledge/search/knowledge.repository';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('src/config/plugins/pino.config', () => ({
   createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }),

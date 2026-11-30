@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
 import type { KnowledgeAnswer } from 'src/modules/knowledge/contracts/knowledge.types';
 import type { EvalQuestion } from 'src/modules/knowledge/evaluation/questions.schemas';
 import { type EvalResult, formatScoreboard, scoreRun } from 'src/modules/knowledge/evaluation/scoreboard';
+import { describe, expect, it } from 'vitest';
 
 const answerable: EvalQuestion = {
   id: 'a1',

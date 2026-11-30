@@ -6,7 +6,6 @@ import type {
   FakeSentMessage,
   FakeWhatsappClient,
 } from 'src/integrations/whatsapp/fake-whatsapp.client';
-import { textWebhook, webhookPayload } from 'src/integrations/whatsapp/testing/webhook.testing';
 import { signPayload } from 'src/integrations/whatsapp/webhook/signature';
 import { WHATSAPP_CLIENT } from 'src/integrations/whatsapp/whatsapp.client';
 import type { OrderState } from 'src/modules/conversation/flow/flow.types';
@@ -16,6 +15,7 @@ import {
   LOCK_PREFIX,
 } from 'src/modules/conversation/state/conversation.repository';
 import supertest from 'supertest';
+import { textWebhook, webhookPayload } from './integrations/whatsapp/testing/webhook.testing';
 
 export const WHATSAPP_SECRET = 'e2e-whatsapp-app-secret-0123456789';
 const WEBHOOK_PATH = '/webhooks/whatsapp';

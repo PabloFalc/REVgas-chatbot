@@ -1,4 +1,4 @@
-import type { Reply } from '../../contracts/conversation.types';
+import type { Reply } from 'src/modules/conversation/contracts/conversation.types';
 import type { Entry, Sequence } from './arbitraries';
 import type { Trace, Turn } from './simulation';
 

@@ -1,6 +1,5 @@
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type * as schema from 'src/infra/database/schemas';
-import { describe, expect, it, vi } from 'vitest';
 import {
   SaleAlreadyRegisteredError,
   type SaleAttemptInput,
@@ -8,6 +7,7 @@ import {
   SaleUncertainError,
 } from 'src/modules/order/contracts/order.types';
 import { SaleAttemptsRepository } from 'src/modules/order/sale-attempts/sale-attempts.repository';
+import { describe, expect, it, vi } from 'vitest';
 
 type Step = 'select' | 'insert' | 'update';
 

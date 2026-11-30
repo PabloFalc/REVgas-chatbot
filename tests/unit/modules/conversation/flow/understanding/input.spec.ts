@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
 import type { FlowInput } from 'src/modules/conversation/flow/flow.types';
 import { choiceOf, clip, textOf } from 'src/modules/conversation/flow/understanding/input';
+import { describe, expect, it } from 'vitest';
 
 const choice: FlowInput = { phone: '1', content: { type: 'choice', id: 'product:12' } };
 const text: FlowInput = { phone: '1', content: { type: 'text', text: 'oi' } };

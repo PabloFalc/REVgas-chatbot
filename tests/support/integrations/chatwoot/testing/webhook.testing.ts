@@ -1,4 +1,4 @@
-import { signChatwootPayload } from '../webhook/signature';
+import { signChatwootPayload } from 'src/integrations/chatwoot/webhook/signature';
 
 export function agentMessageWebhook(opts: {
   phone: string;

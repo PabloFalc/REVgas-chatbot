@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { FakeWhatsappClient } from 'src/integrations/whatsapp/fake-whatsapp.client';
-import { parseWebhook } from 'src/integrations/whatsapp/webhook/webhook.parser';
 import { CHAT_COMMANDS_HELP } from 'src/cli/chat/chat.input';
 import { ChatSession } from 'src/cli/chat/chat.session';
+import { FakeWhatsappClient } from 'src/integrations/whatsapp/fake-whatsapp.client';
+import { parseWebhook } from 'src/integrations/whatsapp/webhook/webhook.parser';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 const PHONE = '5586999990000';
 const OTHER = '5586911112222';
