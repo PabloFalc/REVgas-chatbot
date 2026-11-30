@@ -22,7 +22,7 @@ import {
   INBOUND_PREFIX,
   ORDER_PREFIX,
   REMINDER_SET,
-} from 'src/modules/conversation/conversation.repository';
+} from 'src/modules/conversation/state/conversation.repository';
 import { HandoffRepository, QUEUE_SNAPSHOT_PREFIX } from 'src/modules/handoff/handoff.repository';
 import { QueueSnapshotScheduler } from 'src/modules/handoff/queue-snapshot.scheduler';
 import supertest from 'supertest';

@@ -27,7 +27,7 @@
       line: 183
       text: "it('cliente novo compra do primeiro oi até o número do pedido', async () => {"
     - type: "mock_integration"
-      file: "src/modules/conversation/live-path.integration.spec.ts"
+      file: "src/modules/conversation/flow-tools/live-path.integration.spec.ts"
       line: 240
       text: "it('cadastra e vende com o payload esperado e confirma só com o número vindo do ERP', async () => {"
     - type: "golden"
@@ -44,7 +44,7 @@
     verified_at: "2026-11-30"
     verified_by: "execução local do vitest por agente de testes (F3.5)"
     commit: "c308427"
-    source: "pnpm exec vitest run src/modules/conversation/live-path.integration.spec.ts em c308427: 20 testes passando, ERP simulado por fetch mockado em processo. Não é ERP real."
+    source: "pnpm exec vitest run src/modules/conversation/flow-tools/live-path.integration.spec.ts em c308427: 20 testes passando, ERP simulado por fetch mockado em processo. Não é ERP real."
   notes: "Mock em processo, nunca ERP real: sem registro HOM com fonte, não sobe para verified_erp_real."
 - requirement: "REG-VENDA-CLIENTE-CADASTRADO"
   gate: ["CRG-02"]
@@ -57,8 +57,8 @@
     - module: "src/modules/conversation/flow/identity.ts"
       line: 23
       symbol: "export async function resolveIdentity(phone: string, tools: FlowTools): Promise<IdentityResult> {"
-    - module: "src/modules/conversation/conversation.repository.ts"
-      line: 169
+    - module: "src/modules/conversation/state/identity.repository.ts"
+      line: 28
       symbol: "async markVerified(phone: string, customerId: number): Promise<void> {"
     - module: "src/modules/conversation/flow/steps/summary.step.ts"
       line: 385
@@ -69,7 +69,7 @@
       line: 307
       text: "it('cliente cadastrado faz o pedido com Pix', async () => {"
     - type: "mock_integration"
-      file: "src/modules/conversation/live-path.integration.spec.ts"
+      file: "src/modules/conversation/flow-tools/live-path.integration.spec.ts"
       line: 342
       text: "it('reconhece pelo telefone, saúda pelo primeiro nome e usa o endereço do cadastro', async () => {"
     - type: "unit"
@@ -86,7 +86,7 @@
     verified_at: "2026-11-30"
     verified_by: "execução local do vitest por agente de testes (F3.5)"
     commit: "c308427"
-    source: "pnpm exec vitest run src/modules/conversation/live-path.integration.spec.ts em c308427: 20 testes passando, ERP simulado por fetch mockado em processo. Não é ERP real."
+    source: "pnpm exec vitest run src/modules/conversation/flow-tools/live-path.integration.spec.ts em c308427: 20 testes passando, ERP simulado por fetch mockado em processo. Não é ERP real."
   notes: "Mock em processo, nunca ERP real: sem registro HOM com fonte, não sobe para verified_erp_real."
 - requirement: "REG-VENDA-REPETIR-PEDIDO"
   gate: ["CRG-03"]
@@ -590,7 +590,7 @@
       line: 264
       text: "it('drops types without a deal and types outside the allowed list', async () => {"
     - type: "mock_integration"
-      file: "src/modules/conversation/live-path.integration.spec.ts"
+      file: "src/modules/conversation/flow-tools/live-path.integration.spec.ts"
       line: 323
       text: "it('lista só GLP e só as quatro formas, na ordem fixa', async () => {"
     - type: "unit"
@@ -679,11 +679,11 @@
     - module: "src/modules/conversation/flow/identity.ts"
       line: 34
       symbol: "export async function checkCpf(phone: string, typed: string, tools: FlowTools): Promise<CpfCheck> {"
-    - module: "src/modules/conversation/conversation.repository.ts"
-      line: 183
+    - module: "src/modules/conversation/state/identity.repository.ts"
+      line: 42
       symbol: "async registerCpfMismatch(phone: string): Promise<number> {"
-    - module: "src/modules/conversation/conversation.repository.ts"
-      line: 224
+    - module: "src/modules/conversation/state/identity.repository.ts"
+      line: 83
       symbol: "isBlocked(phone: string): Promise<boolean> {"
     - module: "src/modules/conversation/flow/steps/customer.step.ts"
       line: 171
@@ -698,11 +698,11 @@
       line: 430
       text: "it('terceiro erro bloqueia e abre handoff de identidade', async () => {"
     - type: "unit"
-      file: "src/modules/conversation/conversation.repository.spec.ts"
+      file: "src/modules/conversation/state/conversation.repository.spec.ts"
       line: 375
       text: "it('terceiro erro bloqueia por 1 hora', async () => {"
     - type: "unit"
-      file: "src/modules/conversation/conversation.repository.spec.ts"
+      file: "src/modules/conversation/state/conversation.repository.spec.ts"
       line: 652
       text: "it('bloqueio por CPF expira em 1 h', async () => {"
     - type: "golden"
@@ -754,16 +754,16 @@
   use_case: "reverificar identidade"
   description: "Dado vínculo de identidade gravado, quando passam 7 dias, então exige nova verificação"
   implementation:
-    - module: "src/modules/conversation/conversation.repository.ts"
-      line: 169
+    - module: "src/modules/conversation/state/identity.repository.ts"
+      line: 28
       symbol: "async markVerified(phone: string, customerId: number): Promise<void> {"
   verification:
     - type: "unit"
-      file: "src/modules/conversation/conversation.repository.spec.ts"
+      file: "src/modules/conversation/state/conversation.repository.spec.ts"
       line: 350
       text: "it('exige nova verificação depois de sete dias', async () => {"
     - type: "unit"
-      file: "src/modules/conversation/conversation.repository.spec.ts"
+      file: "src/modules/conversation/state/conversation.repository.spec.ts"
       line: 664
       text: "it('vínculo de identidade expira em 7 dias', async () => {"
   evidence:
@@ -861,7 +861,7 @@
       line: 1344
       text: "it.each(['123', '123.456.789-09'])("
     - type: "unit"
-      file: "src/modules/conversation/conversation.repository.spec.ts"
+      file: "src/modules/conversation/state/conversation.repository.spec.ts"
       line: 404
       text: "it('logs de identidade não contêm o telefone cru', async () => {"
     - type: "unit"
@@ -1027,7 +1027,7 @@
       line: 788
       text: "it('CEN-FLOW-02: venda recusada sem telefone da loja nem atendente responde neutro', async () => {"
     - type: "mock_integration"
-      file: "src/modules/conversation/live-path.integration.spec.ts"
+      file: "src/modules/conversation/flow-tools/live-path.integration.spec.ts"
       line: 469
       text: "it('422: venda recusada, handoff de recusa e nenhum número de pedido', async () => {"
     - type: "golden"
@@ -1040,7 +1040,7 @@
     verified_at: "2026-11-30"
     verified_by: "execução local do vitest por agente de testes (F3.5)"
     commit: "c308427"
-    source: "pnpm exec vitest run src/modules/conversation/live-path.integration.spec.ts em c308427: 20 testes passando, ERP simulado por fetch mockado em processo. Não é ERP real."
+    source: "pnpm exec vitest run src/modules/conversation/flow-tools/live-path.integration.spec.ts em c308427: 20 testes passando, ERP simulado por fetch mockado em processo. Não é ERP real."
   notes: "Mock em processo, nunca ERP real: sem registro HOM com fonte, não sobe para verified_erp_real."
 - requirement: "REG-VENDA-RETRY-SO-CONFIRMA-VENDA-EXISTENTE"
   gate: ["CRG-22"]
@@ -1070,11 +1070,11 @@
       line: 1237
       text: "it('sem venda recente, salva novo checkpoint e cria a venda', async () => {"
     - type: "mock_integration"
-      file: "src/modules/conversation/live-path.integration.spec.ts"
+      file: "src/modules/conversation/flow-tools/live-path.integration.spec.ts"
       line: 484
       text: "it('403: falha definitiva, oferece tentar de novo ou atendente, sem número', async () => {"
     - type: "mock_integration"
-      file: "src/modules/conversation/live-path.integration.spec.ts"
+      file: "src/modules/conversation/flow-tools/live-path.integration.spec.ts"
       line: 493
       text: "it('tentar de novo depois de falha definitiva só confirma pedido que existe no ERP, com o id dele', async () => {"
     - type: "golden"
@@ -1087,7 +1087,7 @@
     verified_at: "2026-11-30"
     verified_by: "execução local do vitest por agente de testes (F3.5)"
     commit: "c308427"
-    source: "pnpm exec vitest run src/modules/conversation/live-path.integration.spec.ts em c308427: 20 testes passando, ERP simulado por fetch mockado em processo. Não é ERP real."
+    source: "pnpm exec vitest run src/modules/conversation/flow-tools/live-path.integration.spec.ts em c308427: 20 testes passando, ERP simulado por fetch mockado em processo. Não é ERP real."
   notes: "Mock em processo, nunca ERP real: sem registro HOM com fonte, não sobe para verified_erp_real."
 - requirement: "REG-VENDA-UMA-POR-CICLO"
   gate: ["CRG-23"]
@@ -1103,8 +1103,8 @@
     - module: "src/modules/order/sale-attempts/sale-attempts.repository.ts"
       line: 31
       symbol: "async begin(attempt: SaleAttemptInput): Promise<void> {"
-    - module: "src/modules/conversation/conversation.repository.ts"
-      line: 58
+    - module: "src/modules/conversation/state/conversation.repository.ts"
+      line: 60
       symbol: "async claimMessage(messageId: string): Promise<boolean> {"
   verification:
     - type: "e2e"
@@ -1142,8 +1142,8 @@
   use_case: "receber webhook reenviado"
   description: "Dado mensagem reenviada pela Meta, quando o Redis de deduplicação está disponível, então não há segunda resposta; quando está fora, a deduplicação falha aberta (`claimMessage` devolve `true`) e a resposta pode se repetir, mas não há segunda venda, porque a tentativa por ciclo impede"
   implementation:
-    - module: "src/modules/conversation/conversation.repository.ts"
-      line: 58
+    - module: "src/modules/conversation/state/conversation.repository.ts"
+      line: 60
       symbol: "async claimMessage(messageId: string): Promise<boolean> {"
     - module: "src/modules/order/sale-attempts/sale-attempts.repository.ts"
       line: 106
@@ -1158,11 +1158,11 @@
       line: 147
       text: "it('não responde de novo quando a Meta reenvia o mesmo evento', async () => {"
     - type: "unit"
-      file: "src/modules/conversation/conversation.repository.spec.ts"
+      file: "src/modules/conversation/state/conversation.repository.spec.ts"
       line: 43
       text: "it('devolve false quando o id já existe', async () => {"
     - type: "unit"
-      file: "src/modules/conversation/conversation.repository.spec.ts"
+      file: "src/modules/conversation/state/conversation.repository.spec.ts"
       line: 48
       text: "it('com o Redis fora, loga e processa mesmo assim', async () => {"
     - type: "e2e"
@@ -1246,12 +1246,12 @@
   use_case: "entregar número da venda"
   description: "Dado venda criada, quando falha o envio ao cliente ou a limpeza de estado, então a venda não se perde e o número é entregue depois"
   implementation:
-    - module: "src/modules/conversation/conversation.service.ts"
-      line: 514
-      symbol: "private async settleSaleNotice("
-    - module: "src/modules/conversation/conversation.service.ts"
-      line: 499
-      symbol: "private async keepSaleNotice(phone: string, notice: SaleNotice, log: object): Promise<void> {"
+    - module: "src/modules/conversation/delivery/sale-notice.ts"
+      line: 74
+      symbol: "export async function settleSaleNotice("
+    - module: "src/modules/conversation/delivery/sale-notice.ts"
+      line: 16
+      symbol: "export async function keepSaleNotice("
     - module: "src/modules/order/order.service.ts"
       line: 116
       symbol: "private async finishAttempt(cycleId: string, outcome: SaleAttemptOutcome): Promise<void> {"
@@ -1330,11 +1330,11 @@
       line: 201
       symbol: "async routeFor(phone: string): Promise<'bot' | 'queued' | 'agent'> {"
     - module: "src/modules/conversation/conversation.service.ts"
-      line: 145
+      line: 85
       symbol: "private async onMessage(event: InboundMessageEvent): Promise<void> {"
-    - module: "src/modules/conversation/conversation.service.ts"
-      line: 338
-      symbol: "private async waitInQueue("
+    - module: "src/modules/conversation/processing/queue.ts"
+      line: 61
+      symbol: "export async function waitInQueue(deps: TurnDeps, input: TurnInput, log: object): Promise<void> {"
   verification:
     - type: "unit"
       file: "src/modules/conversation/conversation.service.spec.ts"
@@ -1386,7 +1386,7 @@
     - module: "src/modules/handoff/handoff.service.ts"
       line: 224
       symbol: "async markAgentMessage("
-    - module: "src/modules/conversation/desk-events.service.ts"
+    - module: "src/modules/conversation/desk/desk-events.service.ts"
       line: 84
       symbol: "private async relayAgentMessage(phone: string, event: AgentMessage): Promise<void> {"
     - module: "src/modules/handoff/handoff.service.ts"
@@ -1406,11 +1406,11 @@
       line: 835
       text: "it('id antigo não apaga o estado atual; id certo apaga', async () => {"
     - type: "unit"
-      file: "src/modules/conversation/desk-events.service.spec.ts"
+      file: "src/modules/conversation/desk/desk-events.service.spec.ts"
       line: 79
       text: "it('mensagem humana é repassada ao WhatsApp dentro do lock', async () => {"
     - type: "unit"
-      file: "src/modules/conversation/desk-events.service.spec.ts"
+      file: "src/modules/conversation/desk/desk-events.service.spec.ts"
       line: 202
       text: "it('conversa resolvida encerra o handoff dentro do lock', async () => {"
     - type: "golden"
@@ -2200,7 +2200,7 @@
       line: 378
       text: "it('lembrete enviado aos 10 min não estende o TTL do pedido', async () => {"
     - type: "unit"
-      file: "src/modules/conversation/conversation.repository.spec.ts"
+      file: "src/modules/conversation/state/conversation.repository.spec.ts"
       line: 544
       text: "it('pedido some depois de 900 s e o próximo turno começa ciclo novo', async () => {"
     - type: "e2e"

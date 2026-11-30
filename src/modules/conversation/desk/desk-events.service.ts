@@ -6,8 +6,8 @@ import { HandoffService } from 'src/modules/handoff/handoff.service';
 import { errorName } from 'src/utils/error-name';
 import { maskPhone } from 'src/utils/mask';
 import { truncate } from 'src/utils/text';
-import { ConversationRepository } from './conversation.repository';
-import { MessagingGateway } from './messaging.gateway';
+import { MessagingGateway } from '../messaging.gateway';
+import { ConversationRepository } from '../state/conversation.repository';
 
 const WHATSAPP_TEXT_LIMIT = 4096;
 export const WINDOW_CLOSED_CODE = 131047;
