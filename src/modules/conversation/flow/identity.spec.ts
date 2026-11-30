@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FlowInput, OrderState } from './flow.types';
 import { checkCpf, resolveIdentity } from './identity';
-import { handlers, start } from './steps/customer.step';
+import { handlers, start } from './steps/customer/customer.step';
 import { createFakeTools, FAKE_PHONE } from './testing/fake-tools';
 import './steps/index';
 

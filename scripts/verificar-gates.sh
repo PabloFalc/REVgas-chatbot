@@ -9,18 +9,6 @@ LIMITE_LINHAS=200
 
 # Arquivos que já passavam de 200 linhas quando o gate entrou, cada um com teto próprio (arquivo:linhas). Arquivo novo não entra aqui sem decisão; crescer além do teto reprova.
 EXCECOES_TAMANHO="
-src/modules/conversation/flow/steps/address.step.ts:458
-src/modules/conversation/flow/free-text.ts:321
-src/modules/conversation/flow/steps/summary.step.ts:390
-src/modules/conversation/flow/messages.ts:240
-src/modules/conversation/flow/testing/simulation.ts:271
-src/modules/conversation/flow/typed-answers.ts:243
-src/modules/conversation/flow/testing/arbitraries.ts:243
-src/modules/conversation/flow/steps/product.step.ts:243
-src/modules/conversation/flow/steps/customer.step.ts:227
-src/modules/conversation/flow/option-match.ts:224
-src/modules/conversation/flow/intent.ts:205
-src/modules/conversation/flow/testing/journeys.ts:218
 "
 
 producao() {

@@ -6,8 +6,8 @@ import {
   routeMatches,
 } from 'src/modules/knowledge/evaluation/questions.schemas';
 import { describe, expect, it, vi } from 'vitest';
-import { intentRoute } from './intent';
 import { routeOfText } from './route';
+import { intentRoute } from './understanding/intent';
 
 const reading = (partial: Partial<Interpretation>): Interpretation => ({
   intent: 'other',

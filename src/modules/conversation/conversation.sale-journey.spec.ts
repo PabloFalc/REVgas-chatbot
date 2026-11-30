@@ -14,7 +14,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { BotEventsRepository } from '../metrics/bot-events.repository';
 import { ConversationService } from './conversation.service';
 import type { OrderState } from './flow/flow.types';
-import { msg } from './flow/messages';
+import { msg } from './flow/messages/messages';
 import { createFakeTools } from './flow/testing/fake-tools';
 import type { FlowToolsService } from './flow-tools/flow-tools';
 import { MessagingGateway } from './messaging.gateway';

@@ -1,12 +1,12 @@
 import type { Interpretation } from 'src/modules/assistant/contracts/assistant.types';
 import type { FlowRoute } from '../contracts/flow-route';
-import { isCapabilitiesQuestion } from './capabilities';
 import { detectEmergency } from './emergency';
-import { MIN_CONFIDENCE } from './free-text';
 import { asksForAgent } from './handoff';
-import { intentRoute } from './intent';
-import { hasProfanity } from './profanity';
-import { isQuestionInvite } from './question-invite';
+import { isCapabilitiesQuestion } from './understanding/capabilities';
+import { intentRoute } from './understanding/intent';
+import { MIN_CONFIDENCE } from './understanding/interpretation-context';
+import { hasProfanity } from './understanding/profanity';
+import { isQuestionInvite } from './understanding/question-invite';
 
 export async function routeOfText(
   raw: string,

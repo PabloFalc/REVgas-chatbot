@@ -1,8 +1,8 @@
 import type { PinoLogger } from 'nestjs-pino';
 import type { IncomingMessage } from '../contracts/conversation.types';
 import { errorInfo } from '../error-info';
-import { isAcknowledgement } from '../flow/closing';
-import { isStepChoice } from '../flow/input';
+import { isAcknowledgement } from '../flow/global-commands/closing';
+import { isStepChoice } from '../flow/understanding/input';
 import type { ConversationRepository } from '../state/conversation.repository';
 
 type Deps = { conversations: ConversationRepository; logger: PinoLogger };

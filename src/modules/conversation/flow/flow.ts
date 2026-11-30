@@ -6,14 +6,14 @@ import {
   type StepResult,
   ToolError,
 } from './flow.types';
-import { readFirstMessage } from './free-text';
-import { globalCommand } from './global-commands';
-import { textOf } from './input';
-import { msg } from './messages';
+import { globalCommand } from './global-commands/global-commands';
+import { msg } from './messages/messages';
+import { text } from './messages/replies';
 import { nextStep } from './next-step';
 import { withoutQuestionMode } from './repeat-question';
-import { text } from './replies';
 import { handlers, start } from './steps';
+import { readFirstMessage } from './understanding/first-message';
+import { textOf } from './understanding/input';
 
 export { ToolError };
 
@@ -49,7 +49,14 @@ async function route(
     const current = ADDRESS_TYPING_STEPS.includes(state.step) ? state : withoutQuestionMode(state);
     return handle(current, input, tools);
   }
-  const raw = state ? null : textOf(input);
+  return beginConversation(state ? null : textOf(input), input, tools);
+}
+
+async function beginConversation(
+  raw: string | null,
+  input: FlowInput,
+  tools: FlowTools,
+): Promise<StepResult> {
   const first = raw === null ? null : await readFirstMessage(raw, tools);
   if (first?.kind === 'routed') return first.result;
   const seed = first?.seed ?? { fields: {}, replies: [] };

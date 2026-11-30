@@ -7,8 +7,8 @@ import {
   type StepResult,
 } from './flow.types';
 import { handoffReply, handoffSummary } from './handoff';
-import { msg } from './messages';
-import { text } from './replies';
+import { msg } from './messages/messages';
+import { text } from './messages/replies';
 import { asks } from './steps/registry';
 
 async function goTo(state: OrderState, step: Step, tools: FlowTools): Promise<StepResult> {
@@ -61,12 +61,31 @@ function needsChange(state: OrderState): boolean {
   return state.changeFor !== null && state.changeFor <= state.quote.total;
 }
 
-export async function nextStep(state: OrderState, tools: FlowTools): Promise<StepResult> {
-  if (!state.address) {
-    if (state.draftAddress) return goTo(state, 'askAddressField', tools);
-    if (state.pendingAddressText) return goTo(state, 'askNewAddress', tools);
-    return goTo(state, state.addresses?.length ? 'chooseAddress' : 'askNewAddress', tools);
+async function askAddress(state: OrderState, tools: FlowTools): Promise<StepResult> {
+  if (state.draftAddress) return goTo(state, 'askAddressField', tools);
+  if (state.pendingAddressText) return goTo(state, 'askNewAddress', tools);
+  return goTo(state, state.addresses?.length ? 'chooseAddress' : 'askNewAddress', tools);
+}
+
+async function quoteAndAdvance(state: OrderState, tools: FlowTools): Promise<StepResult> {
+  if (state.quote) return goTo(state, needsChange(state) ? 'askNeedsChange' : 'summary', tools);
+  const quote = await tools.quote(
+    { id: state.customer.id, tagId: state.customer.tagId },
+    state.product?.id ?? 0,
+    state.payment?.type ?? '',
+    state.quantity ?? 0,
+  );
+  if (!quote) {
+    const { payment: _payment, ...rest } = state;
+    const result = await goTo(rest, 'choosePayment', tools);
+    return { state: result.state, replies: [text(msg.noPriceForPayment), ...result.replies] };
   }
+  const quoted = { ...state, quote };
+  return goTo(quoted, needsChange(quoted) ? 'askNeedsChange' : 'summary', tools);
+}
+
+export async function nextStep(state: OrderState, tools: FlowTools): Promise<StepResult> {
+  if (!state.address) return askAddress(state, tools);
   if (!state.product) {
     return goTo(state, state.productCandidates?.length ? 'pickProduct' : 'chooseProduct', tools);
   }
@@ -78,22 +97,5 @@ export async function nextStep(state: OrderState, tools: FlowTools): Promise<Ste
   const quantityResult = await checkQuantity(state, tools);
   if (quantityResult) return quantityResult;
   if (!state.payment) return goTo(state, 'choosePayment', tools);
-
-  let current = state;
-  if (!current.quote) {
-    const quote = await tools.quote(
-      { id: current.customer.id, tagId: current.customer.tagId },
-      current.product?.id ?? 0,
-      current.payment?.type ?? '',
-      current.quantity ?? 0,
-    );
-    if (!quote) {
-      const { payment: _payment, ...rest } = current;
-      const result = await goTo(rest, 'choosePayment', tools);
-      return { state: result.state, replies: [text(msg.noPriceForPayment), ...result.replies] };
-    }
-    current = { ...current, quote };
-  }
-
-  return goTo(current, needsChange(current) ? 'askNeedsChange' : 'summary', tools);
+  return quoteAndAdvance(state, tools);
 }

@@ -11,8 +11,8 @@ import {
   QUEUE_LEAVE_CHOICE,
   queueNotice,
 } from './handoff';
-import { msg } from './messages';
-import { text } from './replies';
+import { msg } from './messages/messages';
+import { text } from './messages/replies';
 import { createFakeTools, FAKE_PHONE } from './testing/fake-tools';
 
 const state: OrderState = { step: 'askName', customer: {} };
