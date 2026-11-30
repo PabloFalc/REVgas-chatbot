@@ -13,6 +13,7 @@ import {
   idResponseSchema,
   searchContactsResponseSchema,
 } from './chatwoot.schemas';
+import { buildRequestInit, type ChatwootMethod, transportError } from './shared/chatwoot-transport';
 
 export type ChatwootLogger = {
   info(obj: object, msg: string): void;
@@ -31,7 +32,6 @@ export type HttpChatwootOptions = {
   now?: () => number;
 };
 
-type Method = 'GET' | 'POST';
 type Credential = 'api' | 'bot';
 
 const noopLogger: ChatwootLogger = { info: () => undefined, warn: () => undefined };
@@ -162,7 +162,7 @@ export class HttpChatwootClient implements ChatwootClient {
 
   private async request(
     op: string,
-    method: Method,
+    method: ChatwootMethod,
     credential: Credential,
     options: { path: string; body?: Record<string, unknown> },
   ): Promise<unknown> {
@@ -172,14 +172,7 @@ export class HttpChatwootClient implements ChatwootClient {
     const outcome = await sendWithTimeout(
       this.fetchFn,
       `${this.root}${options.path}`,
-      {
-        method,
-        headers: {
-          api_access_token: this.tokens[credential],
-          'Content-Type': 'application/json',
-        },
-        body: options.body ? JSON.stringify(options.body) : undefined,
-      },
+      buildRequestInit(method, this.tokens[credential], options.body),
       this.timeoutMs,
     );
     const durationMs = this.now() - startedAt;
@@ -190,15 +183,7 @@ export class HttpChatwootClient implements ChatwootClient {
         { ...base, durationMs, error: timedOut ? 'timeout' : 'network' },
         'chatwoot request failed',
       );
-      if (method === 'GET') {
-        throw new ChatwootError('unavailable', 'Chatwoot indisponível');
-      }
-      throw new ChatwootError(
-        'unknown_outcome',
-        timedOut
-          ? 'Chamada ao Chatwoot expirou; não se sabe se foi aplicada'
-          : 'Falha de rede na chamada ao Chatwoot; não se sabe se foi aplicada',
-      );
+      throw transportError(method, timedOut);
     }
 
     if (!outcome.ok) {
