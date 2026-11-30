@@ -32,4 +32,16 @@ describe('maskLogLine', () => {
       d: 9007199254740991,
     });
   });
+
+  it('mantém intacta uma string igual ao marcador interno, sem inteiro grande', () => {
+    const line = '{"a":"__big_int_0__"}\n';
+
+    expect(maskLogLine(line, redactPii)).toBe(line);
+  });
+
+  it('mantém a string igual ao marcador e preserva o inteiro grande real', () => {
+    const line = '{"a":"__big_int_0__","b":"__big_int_7__","id":9007199254740993}\n';
+
+    expect(maskLogLine(line, redactPii)).toBe(line);
+  });
 });
