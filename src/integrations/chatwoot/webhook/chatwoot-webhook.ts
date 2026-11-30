@@ -1,4 +1,4 @@
-import { safeEqual } from '../../../utils/safe-equal';
+import { safeEqual } from 'src/integrations/shared/safe-equal';
 import type { ChatwootConfig } from '../shared/chatwoot.config';
 import { signChatwootPayload } from './signature';
 import {

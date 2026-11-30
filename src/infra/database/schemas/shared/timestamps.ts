@@ -6,5 +6,4 @@ export const timestamps = {
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date().toISOString()),
-  deletedAt: timestamp('deleted_at', { mode: 'string', withTimezone: true }),
 };

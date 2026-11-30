@@ -3,18 +3,20 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
 import { hideCpfs } from 'src/utils/cpf';
+import { maskPhone } from 'src/utils/mask';
 import { isOpenAt, nextOpening, type ServiceWindow } from 'src/utils/service-hours';
 import type {
   HandoffOutcome,
   HandoffRequest,
+  HandoffState,
   HandoffStatus,
   ServiceHoursInfo,
 } from './contracts/handoff.types';
 import { handoffNote, LEFT_NOTE } from './contracts/handoff-note';
 import { DeskGateway } from './desk.gateway';
-import { isGone, warnDesk } from './desk-errors';
+import { errorKind, isGone, isUnknownOutcome, warnDesk } from './desk-errors';
 import { DeskMirrorService } from './desk-mirror.service';
-import { DeskNoticesService } from './desk-notices.service';
+import { DeskNoticesService, type EmergencyResult } from './desk-notices.service';
 import { HandoffRepository } from './handoff.repository';
 import { HANDOFF_CLOCK, type HandoffClock, SERVICE_HOURS } from './handoff.tokens';
 import { HandoffActiveStateService } from './handoff-active-state.service';
@@ -23,11 +25,14 @@ import {
   canLeave,
   isExpired,
   toActive,
+  toOpening,
   toQueued,
   touchAgent,
   withQueueReply,
 } from './handoff-state';
 import { ticketMetaFor } from './needs-human';
+
+export type { EmergencyResult };
 
 @Injectable()
 export class HandoffService {
@@ -85,31 +90,103 @@ export class HandoffService {
     if (state && request.reason === 'emergency') await this.notices.announceEmergency(phone, state);
     if (state?.status === 'queued') return outcome('alreadyQueued');
     if (state?.status === 'active') return outcome('active');
-    const conversationId = await this.mirror.ensureThread(phone);
-    await this.repo.saveState(
-      phone,
-      toQueued({
-        conversationId,
-        reason: request.reason,
-        now: this.clock.now(),
-        handoffId: randomUUID(),
-        cycleId: request.cycleId,
-      }),
-    );
+    const reused = state?.status === 'opening';
+    const attempt = reused
+      ? await this.protectEmergency(phone, state, request)
+      : await this.startAttempt(phone, request);
+    const { conversationId } = attempt;
+    const opened = await this.openTicket(phone, conversationId, reused);
+    if (opened === 'refused') {
+      this.events?.record({ name: 'desk_forward_failed', reason: 'handoff' });
+      if (!reused) await this.dropState(phone);
+      return outcome('unavailable');
+    }
+    if (opened === 'uncertain') {
+      this.events?.record({ name: 'desk_forward_failed', reason: 'handoff_uncertain' });
+      return outcome('unavailable');
+    }
+    const queued = toQueued(attempt, request.reason);
+    const reason = queued.reason === 'emergency' ? 'emergency' : request.reason;
+    await this.repo.saveState(phone, queued);
     try {
-      await this.desk.postNote(
-        conversationId,
-        hideCpfs(handoffNote(request.reason, request.summary)),
-      );
-      await this.desk.setStatus(conversationId, 'open');
+      await this.desk.postNote(conversationId, hideCpfs(handoffNote(reason, request.summary)));
     } catch (error) {
       if (isGone(error)) throw error;
       this.warn(phone, error, 'Falha ao anotar o ticket; handoff mantido na fila');
     }
-    const { label, priority } = ticketMetaFor(request.reason);
+    const { label, priority } = ticketMetaFor(reason);
     await this.tag(phone, () => this.desk.setLabel(conversationId, label), 'a etiqueta');
     await this.tag(phone, () => this.desk.setPriority(conversationId, priority), 'a prioridade');
     return outcome('queued');
+  }
+
+  private async protectEmergency(
+    phone: string,
+    state: HandoffState,
+    request: HandoffRequest,
+  ): Promise<HandoffState> {
+    if (request.reason !== 'emergency' || state.reason === 'emergency') return state;
+    const protectedState = { ...state, reason: request.reason };
+    await this.repo.saveState(phone, protectedState);
+    return protectedState;
+  }
+
+  private async startAttempt(phone: string, request: HandoffRequest): Promise<HandoffState> {
+    const attempt = toOpening({
+      conversationId: await this.mirror.ensureThread(phone),
+      reason: request.reason,
+      now: this.clock.now(),
+      handoffId: randomUUID(),
+      cycleId: request.cycleId,
+    });
+    await this.repo.saveState(phone, attempt);
+    return attempt;
+  }
+
+  private async openTicket(
+    phone: string,
+    conversationId: number,
+    reused: boolean,
+  ): Promise<'opened' | 'refused' | 'uncertain'> {
+    try {
+      await this.desk.setStatus(conversationId, 'open');
+      return 'opened';
+    } catch (error) {
+      if (isGone(error)) throw error;
+      if (!isUnknownOutcome(error)) {
+        this.warn(
+          phone,
+          error,
+          reused
+            ? 'Falha ao abrir o ticket; a tentativa anterior segue pendente e o estado foi mantido'
+            : 'Falha ao abrir o ticket; o ticket não foi aberto para o atendente',
+        );
+        return 'refused';
+      }
+    }
+    try {
+      await this.desk.setStatus(conversationId, 'open');
+      return 'opened';
+    } catch (error) {
+      if (isGone(error)) throw error;
+      this.logger.error(
+        { component: 'handoff', from: maskPhone(phone), error: errorKind(error) },
+        'Resultado incerto ao abrir o ticket; fila não afirmada ao cliente',
+      );
+      return 'uncertain';
+    }
+  }
+
+  private async dropState(phone: string): Promise<void> {
+    try {
+      await this.repo.clearState(phone);
+    } catch (error) {
+      this.logger.error(
+        { component: 'handoff', from: maskPhone(phone), error: errorKind(error) },
+        'Falha ao limpar o estado da fila; estado pode ter ficado opening sem ticket aberto',
+      );
+      this.events?.record({ name: 'desk_forward_failed', reason: 'handoff_cleanup' });
+    }
   }
 
   private async tag(phone: string, apply: () => Promise<void>, what: string): Promise<void> {
@@ -124,10 +201,11 @@ export class HandoffService {
   async routeFor(phone: string): Promise<'bot' | 'queued' | 'agent'> {
     const state = await this.active.load(phone);
     if (!state) return 'bot';
+    if (state.status === 'opening') return 'bot';
     return state.status === 'active' ? 'agent' : 'queued';
   }
 
-  flagEmergency(phone: string): Promise<void> {
+  flagEmergency(phone: string): Promise<EmergencyResult> {
     return this.notices.flagEmergency(phone);
   }
 

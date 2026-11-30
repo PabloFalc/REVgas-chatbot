@@ -10,7 +10,7 @@ import { ThrottlerError } from '../erros/throttler.error';
 
 @Injectable()
 class RateLimitGuard extends ThrottlerGuard {
-  protected throwThrottlingException(
+  protected override throwThrottlingException(
     _context: ExecutionContext,
     details: ThrottlerLimitDetail,
   ): Promise<void> {
@@ -39,18 +39,5 @@ const throttler = ThrottlerModule.forRootAsync({
   }),
 });
 
-const HEALTH_THROTTLE = {
-  default: {
-    ttl: 60_000,
-    limit: env.RATE_LIMIT_ENABLED ? 120 : 9999,
-  },
-};
-
-const WEBHOOK_THROTTLE = {
-  default: {
-    ttl: 60_000,
-    limit: env.RATE_LIMIT_ENABLED ? 1_000 : 9999,
-  },
-};
-
-export { HEALTH_THROTTLE, RateLimitGuard, rateLimit, throttler, WEBHOOK_THROTTLE };
+export { HEALTH_THROTTLE, WEBHOOK_THROTTLE } from './rate-limit.constants';
+export { RateLimitGuard, rateLimit, throttler };

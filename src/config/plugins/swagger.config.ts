@@ -54,6 +54,7 @@ export const swagger: AppSetup = async app => {
       }
 
       res.send(cleaned);
+      return undefined;
     });
 
   await app.register(scalarApiReference, {

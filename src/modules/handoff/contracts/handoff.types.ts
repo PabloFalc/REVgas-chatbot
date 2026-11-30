@@ -80,7 +80,7 @@ export type DeskEvent =
     };
 
 export interface HandoffState {
-  status: 'queued' | 'active';
+  status: 'opening' | 'queued' | 'active';
   conversationId: number;
   reason: HandoffReason | 'agent';
   since: string;

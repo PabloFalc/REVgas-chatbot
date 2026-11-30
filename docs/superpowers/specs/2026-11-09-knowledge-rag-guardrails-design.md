@@ -325,7 +325,7 @@ junto com a fase 2.
   `rag:check` mede a mesma rota no grupo `routing`.
 - **Implementação dos ajustes de 2026-11-15** (as decisões do usuário estão em
   [Decisões do usuário](#decisões-do-usuário)):
-  - Palavrões: `src/utils/profanity.ts`, lista própria comparada por palavra inteira, com letras
+  - Palavrões: `src/modules/conversation/flow/profanity.ts`, lista própria comparada por palavra inteira, com letras
     repetidas juntadas, troca de números e símbolos por letras e plural simples. Vem logo depois da
     emergência nos comandos globais (e no `routeOfText`), antes de cancelar e de atendente. Ficaram
     fora palavras que também são nome, lugar ou animal ("veado", "piranha", "rola", "pica") e "fds"

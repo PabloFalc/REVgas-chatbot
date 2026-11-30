@@ -342,6 +342,179 @@ describe('opções do pino-http', () => {
   });
 });
 
+describe('linha de log completa', () => {
+  type CapturedOptions = LoggerOptions & {
+    customErrorMessage: (req: object, res: object, err: Error) => string;
+  };
+
+  const opcoes = (): CapturedOptions => {
+    const provider = (configPino.providers as { provide?: unknown; useValue?: unknown }[]).find(
+      item => item.provide === 'pino-params',
+    );
+    return (provider as { useValue: { pinoHttp: CapturedOptions } }).useValue.pinoHttp;
+  };
+
+  function capturar(
+    escrever: (logger: pino.Logger, opts: CapturedOptions) => void,
+    extra: LoggerOptions = {},
+  ): string {
+    const linhas: string[] = [];
+    const opts = opcoes();
+    const logger = pino(
+      { ...opts, level: 'trace', ...extra },
+      { write: (linha: string) => linhas.push(linha) },
+    );
+    escrever(logger, opts);
+    return linhas.join('');
+  }
+
+  it('não solta telefone no msg do log HTTP de erro', () => {
+    const erro = new Error('chave inválida 5500000000000');
+    const linha = capturar((logger, opts) => {
+      const mensagem = opts.customErrorMessage(
+        { id: 'abc', method: 'POST', url: '/webhooks/whatsapp' },
+        { statusCode: 500 },
+        erro,
+      );
+      logger.error({ err: erro }, mensagem);
+    });
+
+    expect(linha).not.toContain('5500000000000');
+    expect(JSON.parse(linha).msg).toContain('chave inválida *******0000');
+    expect(JSON.parse(linha).err.message).toContain('chave inválida *******0000');
+  });
+
+  it('não solta telefone em texto montado à mão nem em argumentos de interpolação', () => {
+    const linha = capturar(logger => {
+      logger.error('falha para 5500000000000');
+      logger.warn('falha %s', '5500000000001');
+      logger.info({ ctx: 1 }, 'falha 5500000000002');
+    });
+
+    expect(linha).not.toMatch(/55000000000\d\d/);
+    expect(linha).toContain('falha para *******0000');
+    expect(linha).toContain('falha *******0001');
+    expect(linha).toContain('falha *******0002');
+  });
+
+  it('censura por nome de campo as propriedades aninhadas do erro e mantém a stack legível', () => {
+    const erro = Object.assign(new Error('falha'), {
+      nested: { cpf: '00000000000', address: 'Rua Sintética, 0', fundo: { street: 'Rua B' } },
+      contatos: [{ email: 'ana@exemplo.test', wa_id: '5500000000009' }],
+    });
+
+    const linha = capturar(logger => logger.error({ err: erro }, 'falha'));
+    const registro = JSON.parse(linha);
+
+    expect(linha).not.toContain('00000000000');
+    expect(linha).not.toContain('Rua Sintética');
+    expect(linha).not.toContain('Rua B');
+    expect(linha).not.toContain('ana@exemplo.test');
+    expect(registro.err.nested.cpf).toBe('[REDACTED]');
+    expect(registro.err.nested.address).toBe('[REDACTED]');
+    expect(registro.err.contatos[0].wa_id).toBe('*******0009');
+    expect(registro.err.stack).toMatch(/pino\.config\.spec\.ts:\d+:\d+/);
+  });
+
+  it('não solta telefone nem CPF formatados em message, stack e msg', () => {
+    const erro = new Error('falha +55 (00) 00000-0000 cpf 000.000.000-00');
+
+    const linha = capturar(logger => {
+      logger.error({ err: erro }, 'ligar para (00) 00000-0000 / 000.000.000-00');
+    });
+    const registro = JSON.parse(linha);
+
+    expect(linha).not.toMatch(/00000-0000|000\.000\.000-00/);
+    expect(registro.msg).toBe('ligar para *******0000 / ***00');
+    expect(registro.err.message).toBe('falha *******0000 cpf ***00');
+    expect(registro.err.stack).toContain('falha *******0000 cpf ***00');
+    expect(registro.err.stack).toMatch(/pino\.config\.spec\.ts:\d+:\d+/);
+  });
+
+  it('não solta telefone quando o primeiro argumento é um Error', () => {
+    const linha = capturar(logger => logger.error(new Error('falha 5500000000000')));
+
+    expect(linha).not.toContain('5500000000000');
+  });
+
+  it('mascara msg vindo no objeto', () => {
+    const linha = capturar(logger => logger.info({ msg: '00000000000' }));
+
+    expect(linha).not.toContain('00000000000');
+    expect(JSON.parse(linha).msg).toBe('*******0000');
+  });
+
+  it('mascara telefone numérico interpolado com %s e %d', () => {
+    const linha = capturar(logger => {
+      logger.info('a %s', 5500000000001);
+      logger.info('b %d', 5500000000002);
+    });
+
+    expect(linha).not.toMatch(/55000000000\d\d/);
+    expect(linha).toContain('a *******0001');
+    expect(linha).toContain('b *******0002');
+  });
+
+  it('mascara msg dentro de objeto interpolado com %o', () => {
+    const linha = capturar(logger => logger.info('obj %o', { msg: '00000000000' }));
+
+    expect(linha).not.toContain('00000000000');
+  });
+
+  it('censura bindings aninhados de logger filho', () => {
+    const linha = capturar(logger =>
+      logger
+        .child({
+          a: { b: { cpf: '00000000000', address: 'Rua Sintética, 0', phone: '00000000000' } },
+        })
+        .info('oi'),
+    );
+
+    expect(linha).not.toContain('00000000000');
+    expect(linha).not.toContain('Rua Sintética');
+    expect(JSON.parse(linha).a.b).toEqual({
+      cpf: '[REDACTED]',
+      address: '[REDACTED]',
+      phone: '*******0000',
+    });
+  });
+
+  it('mantém intactos time, pid, responseTime, UUID e data ISO e a linha continua JSON', () => {
+    const uuid = '123e4567-e89b-12d3-a456-426614174000';
+    const iso = '2026-11-30T12:34:56.789Z';
+    const linha = capturar(
+      logger =>
+        logger.info(
+          { responseTime: 1234567890123, uuid, iso, porta: 5432 },
+          `id ${uuid} em ${iso}`,
+        ),
+      { base: { pid: process.pid, hostname: 'h' } },
+    );
+    const registro = JSON.parse(linha);
+
+    expect(linha.endsWith('}\n')).toBe(true);
+    expect(registro.time).toBeGreaterThan(1_000_000_000_000);
+    expect(linha).toMatch(new RegExp(`"time":${registro.time}[,}]`));
+    expect(registro.pid).toBe(process.pid);
+    expect(registro.responseTime).toBe(1234567890123);
+    expect(registro.porta).toBe(5432);
+    expect(registro.uuid).toBe(uuid);
+    expect(registro.iso).toBe(iso);
+    expect(registro.msg).toBe(`id ${uuid} em ${iso}`);
+  });
+
+  it('processa linha de cerca de 1 MB com folga', () => {
+    const grande = `${'x'.repeat(1024 * 1024)} 5500000000000`;
+    const inicio = performance.now();
+    const linha = capturar(logger => logger.info(grande));
+    const ms = performance.now() - inicio;
+
+    expect(linha).toContain('*******0000');
+    expect(linha).not.toContain('5500000000000');
+    expect(ms).toBeLessThan(1000);
+  });
+});
+
 describe('setup do logger', () => {
   it('pino usa o Logger do pino no app', () => {
     const logger = {};

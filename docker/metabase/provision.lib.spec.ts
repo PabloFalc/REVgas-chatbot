@@ -10,11 +10,14 @@ import {
   buildParameters,
   buildTemplateTags,
   CARDS,
+  type CardPayload,
   COLLECTIONS,
   DASHBOARDS,
+  type DashcardPayload,
   extractTemplateTagNames,
   findByName,
   loadConfig,
+  type ParameterPayload,
   planCard,
   planDashboard,
   planDatabase,
@@ -31,7 +34,7 @@ const SQL = `-- {{comentario}} fica de fora? não, o regex pega
 SELECT {{dias}}, {{ incluir_simulados }}, {{dias}}`;
 const SQL_LIMPO = 'SELECT {{dias}}, {{ incluir_simulados }}, {{dias}}';
 
-function lerComoApi(original: ReturnType<typeof buildCardPayload>) {
+function lerComoApi<S extends object>(original: CardPayload<S>) {
   const payload = structuredClone(original);
   const native = payload.dataset_query.native;
   return {
@@ -102,7 +105,7 @@ describe('buildTemplateTags', () => {
 
 describe('buildParameters', () => {
   const params = buildParameters(SQL_LIMPO);
-  const porSlug = Object.fromEntries(params.map((p: { slug: string }) => [p.slug, p]));
+  const porSlug = Object.fromEntries(params.map((p: ParameterPayload) => [p.slug, p]));
 
   it('liga cada parâmetro ao template-tag pelo mesmo id e alvo', () => {
     const tags = buildTemplateTags(SQL_LIMPO);
@@ -350,8 +353,8 @@ describe('dashboard', () => {
       id: 4,
       name: payload.name,
       collection_id: payload.collection_id,
-      parameters: payload.parameters.map((p: object) => ({ ...p, sectionId: 'x' })),
-      dashcards: payload.dashcards.map((d: { id: number }, i: number) => ({
+      parameters: payload.parameters.map((p: ParameterPayload) => ({ ...p, sectionId: 'x' })),
+      dashcards: payload.dashcards.map((d: DashcardPayload, i: number) => ({
         ...d,
         id: 100 + i,
         entity_id: 'abc',

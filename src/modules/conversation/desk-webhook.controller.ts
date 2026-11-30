@@ -3,7 +3,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { FastifyRequest } from 'fastify';
 import { ApiDoc } from 'src/core/decorators/api-doc/api-doc.decorator';
 import { BadRequestError, UnauthorizedError } from 'src/core/erros/http.errors';
-import { WEBHOOK_THROTTLE } from 'src/core/guards/rate-limit.guard';
+import { WEBHOOK_THROTTLE } from 'src/core/guards/rate-limit.constants';
 import {
   CHATWOOT_WEBHOOK,
   type ChatwootWebhook,

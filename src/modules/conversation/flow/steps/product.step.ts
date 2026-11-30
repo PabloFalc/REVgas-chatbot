@@ -4,7 +4,6 @@ import type {
   Product,
 } from 'src/modules/catalog/contracts/catalog.types';
 import { formatMoney } from 'src/utils/money';
-import { matchOption } from 'src/utils/option-match';
 import { normalizeText } from 'src/utils/text';
 import type { AskFn, FlowTools, HandleFn, OrderState, Step, StepResult } from '../flow.types';
 import { freeText, freeTextOr, reaskAmbiguous } from '../free-text';
@@ -12,6 +11,7 @@ import { offer } from '../handoff';
 import { choiceOf, textOf } from '../input';
 import { msg } from '../messages';
 import { nextStep } from '../next-step';
+import { matchOption } from '../option-match';
 import { buttons, list, text } from '../replies';
 import { parseQuantity } from '../typed-answers';
 
@@ -50,15 +50,9 @@ async function showProducts(
     const priceLabel = price
       ? `${price.varies ? 'a partir de ' : ''}${formatMoney(price.minPrice)}`
       : undefined;
-    return {
-      id: `product:${product.id}`,
-      title: product.name,
-      description: priceLabel
-        ? product.name.length > 24
-          ? `${product.name} · ${priceLabel}`
-          : priceLabel
-        : undefined,
-    };
+    const description =
+      priceLabel && product.name.length > 24 ? `${product.name} · ${priceLabel}` : priceLabel;
+    return { id: `product:${product.id}`, title: product.name, description };
   });
   const shown =
     withSearch && rows.length > LIST_LIMIT
@@ -163,7 +157,7 @@ const pickProduct: AskFn = async state => {
 
 const handlePickProduct: HandleFn = async (state, input, tools) => {
   const choice = choiceOf(input, 'product');
-  const product =
+  let product =
     choice !== null && /^\d+$/.test(choice)
       ? state.productCandidates?.find(item => item.id === Number(choice))
       : undefined;
@@ -179,8 +173,7 @@ const handlePickProduct: HandleFn = async (state, input, tools) => {
     const typed =
       found.kind === 'match' ? candidates.find(item => String(item.id) === found.id) : null;
     if (!typed) return freeText(state, raw, tools);
-    const { productCandidates: _typed, quote: _quoted, ...kept } = state;
-    return nextStep({ ...kept, product: typed }, tools);
+    product = typed;
   }
   const { productCandidates: _candidates, quote: _quote, ...rest } = state;
   return nextStep({ ...rest, product }, tools);

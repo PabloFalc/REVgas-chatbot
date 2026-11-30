@@ -1,4 +1,4 @@
-import { wordsOf } from 'src/utils/option-match';
+import { wordsOf } from './option-match';
 
 const GREETING = '(?:(?:oi|ola|bom dia|boa tarde|boa noite) )?';
 const INTERJECTION = '(?:(?:mano|cara|meu deus|moco|moca|por favor) )?';

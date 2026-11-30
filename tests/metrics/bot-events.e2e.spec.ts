@@ -653,6 +653,7 @@ describe('Eventos do bot (e2e)', () => {
       } catch (error) {
         return error as Failure;
       }
+      return undefined;
     }
 
     const P0_FILES = [

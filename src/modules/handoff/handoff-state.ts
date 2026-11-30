@@ -1,7 +1,7 @@
+import { HOUR_MS } from 'src/utils/duration';
 import type { HandoffReason, HandoffState } from './contracts/handoff.types';
 import { isLeavableReason } from './contracts/queue-exit';
 
-const HOUR_MS = 3_600_000;
 export const ACTIVE_EXPIRY_MS = 24 * HOUR_MS;
 export const QUEUED_EXPIRY_MS = 72 * HOUR_MS;
 
@@ -13,7 +13,7 @@ export function isExpired(state: HandoffState, now: Date): boolean {
   return now.getTime() - Date.parse(state.since) > QUEUED_EXPIRY_MS;
 }
 
-export function toQueued(input: {
+export function toOpening(input: {
   conversationId: number;
   reason: HandoffReason;
   now: Date;
@@ -22,7 +22,7 @@ export function toQueued(input: {
 }): HandoffState {
   const requestedAt = input.now.toISOString();
   return {
-    status: 'queued',
+    status: 'opening',
     conversationId: input.conversationId,
     reason: input.reason,
     since: requestedAt,
@@ -30,6 +30,11 @@ export function toQueued(input: {
     handoffId: input.handoffId,
     ...(input.cycleId ? { cycleId: input.cycleId } : {}),
   };
+}
+
+export function toQueued(state: HandoffState, reason?: HandoffReason): HandoffState {
+  const keep = !reason || state.reason === 'emergency';
+  return { ...state, status: 'queued', ...(keep ? {} : { reason }) };
 }
 
 export function touchAgent(state: HandoffState, now: Date): HandoffState {

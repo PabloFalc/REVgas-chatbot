@@ -35,7 +35,7 @@ export interface SayOptions {
   silent?: boolean;
 }
 
-function viewOf(sent: FakeSentMessage): ReplyView {
+export function viewOf(sent: FakeSentMessage): ReplyView {
   const body = sent.body as {
     text?: { body?: string };
     interactive?: {

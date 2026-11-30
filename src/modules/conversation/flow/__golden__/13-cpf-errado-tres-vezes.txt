@@ -1,0 +1,81 @@
+{
+  "jornada": "13-cpf-errado-tres-vezes",
+  "cliente": "cadastrado",
+  "entradas": [
+    "texto: oi",
+    "texto: 11144477735",
+    "texto: 11144477735",
+    "texto: 11144477735"
+  ],
+  "turnos": [
+    {
+      "entrada": "texto: oi",
+      "passo": "- -> confirmCpf",
+      "revisao": null,
+      "respostas": [
+        {
+          "text": "Para sua segurança, me passa seu CPF completo."
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "texto: 11144477735",
+      "passo": "confirmCpf -> confirmCpf",
+      "revisao": null,
+      "respostas": [
+        {
+          "body": "Não consegui confirmar. Pode conferir o CPF e digitar de novo?",
+          "buttons": [
+            "identity:owner-changed | Número mudou de dono",
+            "identity:agent | Falar com atendente"
+          ]
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "texto: 11144477735",
+      "passo": "confirmCpf -> confirmCpf",
+      "revisao": null,
+      "respostas": [
+        {
+          "body": "Não consegui confirmar. Pode conferir o CPF e digitar de novo?",
+          "buttons": [
+            "identity:owner-changed | Número mudou de dono",
+            "identity:agent | Falar com atendente"
+          ]
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "texto: 11144477735",
+      "passo": "confirmCpf -> -",
+      "revisao": null,
+      "respostas": [
+        {
+          "text": "Não consegui confirmar seus dados por aqui. Vou passar para um atendente."
+        },
+        {
+          "text": "Você está na fila de atendimento. Assim que um atendente estiver disponível, ele falará com você."
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [
+        "identity_failure"
+      ],
+      "erro": null
+    }
+  ]
+}

@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
-import { RevgasError } from 'src/core/erros/revgas/revgas.errors';
 import { WhatsappError, type WhatsappErrorKind } from 'src/core/erros/whatsapp/whatsapp.errors';
 import type {
   InboundMessageEvent,
@@ -9,10 +8,11 @@ import type {
   WebhookEvent,
 } from 'src/integrations/whatsapp/webhook/webhook.schemas';
 import type { DeskInbound } from 'src/modules/handoff/contracts/handoff.types';
-import { DeskMirrorService } from 'src/modules/handoff/desk-mirror.service';
-import { HandoffService } from 'src/modules/handoff/handoff.service';
+import { DeskMirrorService, type ForwardResult } from 'src/modules/handoff/desk-mirror.service';
+import { type EmergencyResult, HandoffService } from 'src/modules/handoff/handoff.service';
 import { errorName } from 'src/utils/error-name';
 import { maskPhone } from 'src/utils/mask';
+import { sleep } from 'src/utils/sleep';
 import { BotEventsRepository } from '../metrics/bot-events.repository';
 import type { MetricEvent } from '../metrics/contracts/metrics.types';
 import type {
@@ -23,6 +23,7 @@ import type {
 } from './contracts/conversation.types';
 import { ConversationRepository, type LockOutcome } from './conversation.repository';
 import { WINDOW_CLOSED_CODE } from './desk-events.service';
+import { errorInfo } from './error-info';
 import { isAcknowledgement } from './flow/closing';
 import { detectEmergency } from './flow/emergency';
 import { runFlow } from './flow/flow';
@@ -78,8 +79,6 @@ const TRANSIENT_KINDS = new Set<WhatsappErrorKind>([
   'unknown_outcome',
 ]);
 
-const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
-
 function isTransient(error: unknown): boolean {
   return error instanceof WhatsappError && TRANSIENT_KINDS.has(error.kind);
 }
@@ -95,19 +94,25 @@ function failureReason(error: unknown): WhatsappErrorKind | 'unexpected' {
   return error instanceof WhatsappError ? error.kind : 'unexpected';
 }
 
+const FORWARD_NOT_DELIVERED: Record<Exclude<ForwardResult, 'delivered'>, string> = {
+  failed: 'Mensagem do cliente não chegou ao atendente',
+  no_active_conversation: 'Mensagem do cliente não repassada: sem conversa ativa no atendimento',
+  desk_disabled: 'Mensagem do cliente não repassada: atendimento desligado',
+};
+
+const EMERGENCY_NOT_NOTIFIED: Record<Exclude<EmergencyResult, 'delivered'>, string> = {
+  failed: 'Emergência não chegou ao atendente',
+  no_active_conversation: 'Emergência não avisada: sem conversa ativa no atendimento',
+  desk_disabled: 'Emergência não avisada: atendimento desligado',
+};
+
 type Delivery = { cycleId?: string; saleId?: number };
 type SendFailure = { error: unknown; attempts: number };
 
-function errorInfo(error: unknown) {
-  if (error instanceof WhatsappError) {
-    return { kind: error.kind, status: error.status, code: error.code };
-  }
-  if (error instanceof RevgasError) return { kind: error.kind, status: error.status };
-  return { kind: 'unexpected', name: errorName(error) };
-}
-
 @Injectable()
 export class ConversationService {
+  private readonly answered = new WeakSet<object>();
+
   constructor(
     private readonly conversations: ConversationRepository,
     private readonly messaging: MessagingGateway,
@@ -250,7 +255,12 @@ export class ConversationService {
         );
       });
     } catch (error) {
-      if (started) throw error;
+      if (started) {
+        if (!this.answered.has(log)) {
+          await this.sendAll(event.from, [text(msg.unavailable)], log).catch(() => undefined);
+        }
+        throw error;
+      }
       this.logger.error({ ...log, error: errorInfo(error) }, 'Falha ao obter o lock do telefone');
       await this.conversations.releaseMessage(event.id);
       await this.sendAll(event.from, [text(msg.unavailable)], log);
@@ -381,8 +391,10 @@ export class ConversationService {
 
   private async forward(phone: string, inbound: DeskInbound, log: object): Promise<void> {
     try {
-      await this.deskMirror.forwardToAgent(phone, inbound);
-      this.logger.info(log, 'Mensagem repassada ao atendente');
+      const result = await this.deskMirror.forwardToAgent(phone, inbound);
+      if (result === 'delivered') this.logger.info(log, 'Mensagem repassada ao atendente');
+      else this.logger.warn(log, FORWARD_NOT_DELIVERED[result]);
+      if (result === 'failed') this.track({ name: 'desk_forward_failed', reason: 'message' });
     } catch (error) {
       this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao repassar ao atendente');
     }
@@ -398,8 +410,10 @@ export class ConversationService {
 
   private async flagEmergency(phone: string, log: object): Promise<void> {
     try {
-      await this.handoff.flagEmergency(phone);
-      this.logger.info(log, 'Emergência avisada ao atendente');
+      const result = await this.handoff.flagEmergency(phone);
+      if (result === 'delivered') this.logger.info(log, 'Emergência avisada ao atendente');
+      else this.logger.warn(log, EMERGENCY_NOT_NOTIFIED[result]);
+      if (result === 'failed') this.track({ name: 'desk_forward_failed', reason: 'emergency' });
     } catch (error) {
       this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao avisar a emergência');
     }
@@ -463,6 +477,7 @@ export class ConversationService {
   private async sendWithRetry(to: string, reply: Reply, log: object): Promise<SendFailure | null> {
     try {
       await this.messaging.send(to, reply);
+      this.answered.add(log);
       return null;
     } catch (error) {
       if (!isTransient(error)) return { error, attempts: 1 };
@@ -474,6 +489,7 @@ export class ConversationService {
     await sleep(RETRY_DELAY_MS);
     try {
       await this.messaging.send(to, reply);
+      this.answered.add(log);
       return null;
     } catch (error) {
       return { error, attempts: 2 };
