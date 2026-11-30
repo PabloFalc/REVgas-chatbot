@@ -13,17 +13,22 @@ Projeto de Extensão 2026.2 (ICEV) para a **Flow**. Escopo, requisitos e fluxo e
 (ioredis — estado da conversa, rate limit), **nestjs-zod**/Zod (validação), **Pino** (logs),
 **Biome** (lint/format), **Vitest** (unit + e2e).
 
-> **Status (2026-11-23):** o fluxo de pedido está completo e testado: conversa, cliente,
-> catálogo, pedido, endereço, assistente (IA), handoff e base de conhecimento, mais os clientes de
-> RevGás, WhatsApp, ViaCEP, Chatwoot e LLM. Cada cliente externo tem modo `fake`, então tudo roda
-> sem chaves. Pendente: F05 (status do pedido), painel da revenda e salvar vendas e conversas no Postgres (melhorias futuras, ver
-> [funcionalidades.md](./docs/project/funcionalidades.md)).
->
-> Limite conhecido: a chave RevGás disponível é só de leitura, então criar venda e cadastrar
-> cliente só foram exercitados contra o mock (`REVGAS_MODE=fake`).
+**Estado:** o fluxo de pedido, o handoff, a base de conhecimento e os clientes de RevGás,
+WhatsApp, ViaCEP, Chatwoot e LLM estão implementados. Cada cliente externo tem modo `fake`, então
+tudo roda sem chaves. A lista de funcionalidades entregues e das que ficaram como melhoria futura
+está em [funcionalidades.md](./docs/project/funcionalidades.md).
 
-Verificação atual: 1772 testes unitários (128 arquivos) e 43 e2e (9 arquivos). Teste de carga
-leve: 200 webhooks assinados, 10 concorrentes, p50 7 ms, p95 10 ms, 0 erros.
+Persistência: a conversa fica no Redis, com TTL. O Postgres guarda `bot_events` (métricas),
+`sale_attempts` (tentativas de venda) e `knowledge_chunks` (base de conhecimento).
+
+Modos do RevGás (`REVGAS_MODE`): `fake` (tudo simulado), `hybrid` (catálogo real, clientes e vendas
+simulados) e `live` (grava no ERP). O boot só aceita `live` com `REVGAS_ALLOW_LIVE_SALES=true`.
+Contra o ERP real foram exercitados apenas a leitura do catálogo e o pedido repetido de cliente
+já cadastrado; criar venda para cliente novo e cadastrar cliente passaram só em teste com mock.
+Permissões da chave: [revgas.md](./docs/guides/integrations/revgas.md).
+
+Para ver a contagem de testes de hoje, rode `pnpm test` (unitários) e `pnpm test:contract`
+(contrato de regressão).
 
 ---
 
@@ -91,7 +96,7 @@ Ao terminar, rode `pnpm metabase:stop`. Os volumes preservam a configuração.
 
 - **Node 24** e **pnpm 10.33.0** (o pnpm está fixado em `packageManager`).
 - **Docker** + Docker Compose (Postgres e Redis locais).
-- **Git** com os branches `develop`, `staging`, `main` (gitflow do projeto).
+- **Git**. O fluxo de branches (`develop`, `refactor`, `staging`, `main`) está em [ci-cd.md](./docs/guides/conventions/ci-cd.md).
 
 ---
 
@@ -147,7 +152,12 @@ Em produção a validação de ambiente exige as variáveis da seção "Checklis
 | Produção | `pnpm start:prod` |
 | Lint · fix | `pnpm lint` · `pnpm lint:fix` |
 | Format | `pnpm format` |
+| Tipos | `pnpm exec tsc --noEmit --incremental false` |
+| Gates de código | `pnpm gates` (tamanho de arquivo, `any` e fronteiras de pasta; ver [AGENTS.md](./AGENTS.md#gates)) |
+| Verificação completa | `pnpm verify` (lint, tipos, gates e testes unitários; sem e2e) |
 | Testes unitários | `pnpm test` (não precisa de `.env`) |
+| Contrato de regressão | `pnpm test:contract` (subconjunto dos unitários); com Postgres e Redis, `pnpm test:contract:e2e` |
+| Matriz de rastreabilidade | `pnpm matriz:sync` (reposiciona as linhas de `rastreabilidade/matriz.json`) |
 | Testes e2e | `pnpm test:e2e` (precisa de Postgres/Redis; ver [testing.md](./docs/guides/conventions/testing.md)) |
 | Simulador de chat | `pnpm chat` (ver [chat-simulator.md](./docs/guides/conventions/chat-simulator.md)) |
 | Indexar a base de conhecimento | `pnpm kb:ingest` (com `LLM_API_KEY` gera embeddings reais; sem ela usa vetores fake; ver [knowledge.md](./docs/guides/modules/knowledge.md)) |
@@ -156,7 +166,8 @@ Em produção a validação de ambiente exige as variáveis da seção "Checklis
 | Migrations no build (sem drizzle-kit) | `pnpm db:migrate:prod` (roda `node dist/cli/migrate.js`) |
 | Drizzle Studio | `pnpm db:studio` |
 | Infra local | `pnpm docker:init` / `pnpm docker:stop` |
-| Chatwoot local (handoff) | `pnpm chatwoot:prepare` (1ª vez) · `pnpm chatwoot:up` · `pnpm chatwoot:stop` (ver [chatwoot.md](./docs/guides/integrations/chatwoot.md)) |
+| Metabase local (métricas) | `pnpm metabase:up` · `pnpm metabase:provision` · `pnpm metabase:stop` (ver [metrics.md](./docs/guides/modules/metrics.md)) |
+| Chatwoot local (handoff) | `pnpm chatwoot:prepare` (1ª vez) · `pnpm chatwoot:up` · `pnpm chatwoot:setup` · `pnpm chatwoot:stop` (ver [chatwoot.md](./docs/guides/integrations/chatwoot.md)) |
 
 > **Commits:** `git commit` direto, seguindo conventional commits (`feat:`, `fix:`, `chore:`…).
 
@@ -172,10 +183,13 @@ src/
   integrations/   clientes externos, cada um com modo fake: revgas, whatsapp, chatwoot, llm, viacep
   modules/        domínio: conversation (fluxo e webhooks), customer, catalog, order, address,
                   assistant (IA), handoff, knowledge (RAG)
-  cli/            chat (simulador) e kb-ingest
+  cli/            chat (simulador), kb-ingest, migrate e metrics-seed-demo
   utils/          helpers (CPF, dinheiro, palavrões...)
 knowledge/        base de conhecimento (Markdown) e perguntas de avaliação
-scripts/          checagens com serviço real (revgas, llm, rag)
+scripts/          checagens com serviço real (revgas, llm, rag), gates de código e deploy/
+rastreabilidade/  matriz de requisitos (matriz.json) e o script que a sincroniza
+docker/           compose de produção, Chatwoot e Metabase
+drizzle/          migrations
 tests/            e2e (Vitest + supertest) e helpers
 ```
 
@@ -208,6 +222,10 @@ antes de mexer no código correspondente.
   `deleteBy`/`signIn`/`signUpVerified`/`bearer` e armadilhas.
 - **[ci-cd.md](./docs/guides/conventions/ci-cd.md)** — workflows do `.github` e o gitflow
   develop/staging/main.
+- **[deploy.md](./docs/guides/conventions/deploy.md)** — deploy em produção (Dokploy) com os
+  scripts de `scripts/deploy/`.
+- **[AGENTS.md](./AGENTS.md)** — regras para quem altera o código (devs e IAs): comandos, gates e
+  o que não fazer.
 
 ### Segurança e arquitetura
 
