@@ -273,7 +273,7 @@
     "implementation": [
       {
         "module": "src/modules/conversation/flow/steps/product.step.ts",
-        "line": 199,
+        "line": 198,
         "symbol": "function setQuantity(state: OrderState, quantity: number, tools: FlowTools): Promise<StepResult> {"
       },
       {

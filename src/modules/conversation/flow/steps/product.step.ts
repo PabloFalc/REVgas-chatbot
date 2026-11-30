@@ -157,7 +157,7 @@ const pickProduct: AskFn = async state => {
 
 const handlePickProduct: HandleFn = async (state, input, tools) => {
   const choice = choiceOf(input, 'product');
-  const product =
+  let product =
     choice !== null && /^\d+$/.test(choice)
       ? state.productCandidates?.find(item => item.id === Number(choice))
       : undefined;
@@ -173,8 +173,7 @@ const handlePickProduct: HandleFn = async (state, input, tools) => {
     const typed =
       found.kind === 'match' ? candidates.find(item => String(item.id) === found.id) : null;
     if (!typed) return freeText(state, raw, tools);
-    const { productCandidates: _typed, quote: _quoted, ...kept } = state;
-    return nextStep({ ...kept, product: typed }, tools);
+    product = typed;
   }
   const { productCandidates: _candidates, quote: _quote, ...rest } = state;
   return nextStep({ ...rest, product }, tools);
