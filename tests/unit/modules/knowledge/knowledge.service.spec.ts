@@ -5,9 +5,16 @@ import { AnswerGateway } from 'src/modules/knowledge/answer/answer.gateway';
 import type { Candidate } from 'src/modules/knowledge/contracts/knowledge.types';
 import { EmbeddingGateway } from 'src/modules/knowledge/ingestion/embedding.gateway';
 import type { KnowledgeConfig } from 'src/modules/knowledge/knowledge.config';
-import { BROAD_TOP_K, FULL_BASE_CHUNKS, KnowledgeService } from 'src/modules/knowledge/knowledge.service';
+import {
+  BROAD_TOP_K,
+  FULL_BASE_CHUNKS,
+  KnowledgeService,
+} from 'src/modules/knowledge/knowledge.service';
 import { CANDIDATES_PER_LIST } from 'src/modules/knowledge/search/fuse';
-import type { CandidateQuery, KnowledgeRepository } from 'src/modules/knowledge/search/knowledge.repository';
+import type {
+  CandidateQuery,
+  KnowledgeRepository,
+} from 'src/modules/knowledge/search/knowledge.repository';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const logger = vi.hoisted(() => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }));

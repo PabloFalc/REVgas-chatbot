@@ -1,4 +1,7 @@
-import { isPausePhrase, questionSignal } from 'src/modules/conversation/flow/understanding/question/question-signal';
+import {
+  isPausePhrase,
+  questionSignal,
+} from 'src/modules/conversation/flow/understanding/question/question-signal';
 import { describe, expect, it } from 'vitest';
 
 describe('questionSignal', () => {

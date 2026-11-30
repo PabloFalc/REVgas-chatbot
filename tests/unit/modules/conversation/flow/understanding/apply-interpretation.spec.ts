@@ -1,6 +1,9 @@
 import type { Interpretation } from 'src/modules/assistant/contracts/assistant.types';
 import type { OrderState } from 'src/modules/conversation/flow/flow.types';
-import { applyInterpretation, type Catalog } from 'src/modules/conversation/flow/understanding/apply-interpretation';
+import {
+  applyInterpretation,
+  type Catalog,
+} from 'src/modules/conversation/flow/understanding/apply-interpretation';
 import { describe, expect, it } from 'vitest';
 
 const p13 = { id: 1, name: 'Botijão P13' };

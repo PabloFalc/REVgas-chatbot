@@ -9,6 +9,8 @@ Contexto do produto: `docs/project/specs.md` (seção da integração RevGás) e
 
 ## Estrutura
 
+Os auxiliares HTTP e OpenAPI de teste ficam em `tests/support/integrations/revgas/testing/`.
+
 Um diretório por módulo da API RevGás, mais `shared/` com o que é comum. Cada módulo tem
 `<m>.schemas.ts` (Zod tolerante: `z.looseObject`, campos opcionais exceto `id`; `payment_type` e
 `status` aceitam string desconhecida), `<m>.api.ts` (interface e tipos de query),
@@ -19,7 +21,7 @@ src/integrations/revgas/
   shared/            revgas-http (transporte), mask (maskQuery, usa src/utils/personal-data/mask), revgas.config,
                      pagination, open-enum, validation, fake (FAKE_ID_START + clone, apoio ao simulador)
   establishments/    products/    deals/    payment-types/    customers/    sales/
-  testing/           helpers só de teste (http.testing.ts: transporte com fetch falso); fora do build
+  testing/           failure-queue.ts (apoio aos simuladores do app)
   revgas.client.ts          interface RevgasClient (composição dos módulos) e token REVGAS_CLIENT
   http-revgas.client.ts     createHttpRevgasClient(http, establishmentId)
   fake-revgas.client.ts     FakeRevgasClient (compõe os fakes; ownsSale/ownsCustomer)

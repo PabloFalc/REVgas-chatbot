@@ -1,6 +1,10 @@
 import { ChatwootWebhook } from 'src/integrations/chatwoot/webhook/chatwoot-webhook';
 import { describe, expect, it } from 'vitest';
-import { agentMessageWebhook, resolvedWebhook, signedHeaders } from '../../../../support/integrations/chatwoot/testing/webhook.testing';
+import {
+  agentMessageWebhook,
+  resolvedWebhook,
+  signedHeaders,
+} from '../../../../support/integrations/chatwoot/testing/webhook.testing';
 
 const PHONE = '5586999991234';
 const SECRET = 's'.repeat(20);

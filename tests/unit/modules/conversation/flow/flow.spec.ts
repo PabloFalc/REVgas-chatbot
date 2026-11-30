@@ -7,7 +7,12 @@ import {
   type StepResult,
   ToolError,
 } from 'src/modules/conversation/flow/flow.types';
-import { HANDOFF_CHOICE, ORDER_START_CHOICE, offer, queueNotice } from 'src/modules/conversation/flow/human-handoff/handoff';
+import {
+  HANDOFF_CHOICE,
+  ORDER_START_CHOICE,
+  offer,
+  queueNotice,
+} from 'src/modules/conversation/flow/human-handoff/handoff';
 import { msg } from 'src/modules/conversation/flow/messages/messages';
 import { buttons, text } from 'src/modules/conversation/flow/messages/replies';
 import { asks, handlers } from 'src/modules/conversation/flow/steps';
@@ -18,7 +23,12 @@ import {
 import type { HandoffOutcome } from 'src/modules/handoff/contracts/handoff.types';
 import type { SaleAttemptStatus } from 'src/modules/order/contracts/order.types';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createFakeTools, FAKE_NOW, FAKE_PHONE, type FakeTools } from '../../../../support/modules/conversation/flow/testing/fake-tools';
+import {
+  createFakeTools,
+  FAKE_NOW,
+  FAKE_PHONE,
+  type FakeTools,
+} from '../../../../support/modules/conversation/flow/testing/fake-tools';
 
 const hello: FlowInput = { phone: FAKE_PHONE, content: { type: 'text', text: 'oi' } };
 

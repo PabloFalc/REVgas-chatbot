@@ -1,5 +1,10 @@
 import { WhatsappInvalidMessageError } from 'src/core/errors/whatsapp/whatsapp.errors';
-import { buttonsPayload, listPayload, readPayload, textPayload } from 'src/integrations/whatsapp/messages/messages.payload';
+import {
+  buttonsPayload,
+  listPayload,
+  readPayload,
+  textPayload,
+} from 'src/integrations/whatsapp/messages/messages.payload';
 import { describe, expect, it } from 'vitest';
 
 const to = '5586999990000';

@@ -4,7 +4,7 @@ O projeto usa **Vitest** para testes unitários e e2e. As duas suítes têm conf
 
 | Suíte | Config | Onde ficam | O que sobe |
 | --- | --- | --- | --- |
-| Unit | `vitest.config.ts` | `src/**/*.spec.ts` | nada externo (mocks/DI em memória) |
+| Unit | `vitest.config.ts` | `tests/unit/**/*.spec.ts` | nada externo (mocks/DI em memória) |
 | E2e | `vitest.config.e2e.ts` | `tests/**/*.e2e.spec.ts` | app real + Postgres + Redis |
 
 Comandos:
@@ -58,13 +58,13 @@ describe('HealthService', () => {
 });
 ```
 
-O arquivo fica ao lado da unidade testada (`*.spec.ts` dentro de `src/`).
+O unitário fica em `tests/unit/`, espelhando a árvore de `src/`. O e2e fica em `tests/`.
 
 ### Asserção pelo resultado, mocks tipados e nome do spec
 
 - Afirme o que saiu: mensagens no `FakeWhatsappClient`, estado salvo (um `Map` em memória no lugar de `vi.fn()` que só registra chamada) e eventos. Use `toHaveBeenCalled*` só quando a chamada é o efeito (por exemplo, "não chamou `createSale`") ou quando a unidade só delega a outra.
 - Não afirme a lista inteira de chamadas de um fake quando só uma ordem importa: afirme o efeito (com `checkpoint` falhando, nenhum `createSale`).
-- Monte dependências com `mockOf<T>()({ ... })` (`src/testing/mock-of.ts`) em vez de `as unknown as T`: cada método informado precisa ter a assinatura real.
+- Monte dependências com `mockOf<T>()({ ... })` (`tests/support/testing/mock-of.ts`) em vez de `as unknown as T`: cada método informado precisa ter a assinatura real.
 - O spec leva o nome do arquivo que testa (`messages.spec.ts` testa `messages.ts`; um spec por arquivo em `utils/`). Teste de integração com `fetch` simulado ou vários módulos leva o sufixo `.integration.spec.ts`; teste de um comportamento que cruza vários arquivos do mesmo diretório leva o sufixo do comportamento (`free-text.fallback.spec.ts`).
 
 ### Testes de fluxo partem do cenário da spec
@@ -97,13 +97,13 @@ Pontos que mudam o erro:
 - `no_data` numa listagem devolve página vazia (ou lista vazia); num recurso único lança `RevgasResponseError`.
 - `failNext()` sem argumentos continua valendo no ViaCEP e no Chatwoot (`server_error`).
 - Cada `describe` de falha em `failure-queue.spec.ts`, `fake-viacep.client.spec.ts`, `fake-whatsapp.client.spec.ts` e `fake-chatwoot.client.spec.ts` compara o erro do fake com o do cliente real. Ao mudar o mapeamento de erros de um cliente, esses testes mostram o que o fake precisa acompanhar.
-- Exemplo de fluxo completo, do `flow-tools` ao step: `src/modules/conversation/fake-failure.spec.ts`.
+- Exemplo de fluxo completo, do `flow-tools` ao step: `tests/unit/modules/conversation/flow-tools/fake-failure.spec.ts`.
 
 `new FakeRevgasClient({ withoutTimestamps: true })` faz as vendas virem só com `competence`, como no OpenAPI (sem `date` nem `created_at`). A API real hoje devolve `created_at`, `date` e `competence`; o OpenAPI está desatualizado nisso, e o fake cobre os dois formatos.
 
 ### Contrato com o OpenAPI
 
-`src/integrations/revgas/contract.spec.ts` faz duas coisas:
+`tests/unit/integrations/revgas/contract.spec.ts` faz duas coisas:
 
 1. passa cada resposta dos fakes pelos schemas Zod dos clientes reais (inclusive vendas sem timestamp e página sem `data`);
 2. confere que os campos obrigatórios de cada schema Zod existem no schema correspondente do `revgas-openapi.yaml`.
@@ -115,7 +115,7 @@ O OpenAPI fica em `docs/project/private/revgas-openapi.yaml`, que não vai para 
 Os TTLs do Redis sustentam o fluxo (pedido 900 s, lock 120 s, dedup 24 h, janela e bloqueio de CPF 3600 s, identidade 7 dias). Para testar o que acontece quando cada um vence, use o fake de cache com relógio, sem `setTimeout` real:
 
 ```ts
-import { createFakeCache } from 'src/infra/cache/testing/fake-cache';
+import { createFakeCache } from '../support/infra/cache/testing/fake-cache';
 
 vi.useFakeTimers();
 const cache = createFakeCache();
@@ -129,12 +129,12 @@ await expect(repository.loadOrder(phone)).resolves.toBeNull();
 - `createFakeCache()` implementa o que os repositórios usam do `RedisService` (`get`, `set` com TTL, `setIfAbsent`, `deleteIfEquals`, `setKeepTtl`, `increment`, `schedule*`, `clear`, `scanKeys`, `withPrefix`). `cache.ttl({ prefix, key })` devolve os segundos restantes (`-1` sem prazo, `-2` ausente), como o comando `TTL`.
 - Sem argumentos, o relógio é o `Date.now()`, então `cache.advance(ms)` avança junto os timers falsos do Vitest (`vi.useFakeTimers()` antes). Use isso quando o código testado também espera (`withPhoneLock`, `sleep`).
 - Com `createFakeCache({ clock: createManualClock() })` o tempo só anda por `cache.advance(ms)`, sem tocar nos timers.
-- O fake e o `RedisService` passam pela mesma lista de comportamentos (`src/infra/cache/testing/cache-behaviors.ts`): `fake-cache.spec.ts` roda no unitário e `tests/cache/redis-parity.e2e.spec.ts` roda contra o Redis real. Ao mudar uma primitiva do `RedisService`, acrescente o caso nessa lista.
+- O fake e o `RedisService` passam pela mesma lista de comportamentos (`tests/support/infra/cache/testing/cache-behaviors.ts`): `fake-cache.spec.ts` roda no unitário e `tests/cache/redis-parity.e2e.spec.ts` roda contra o Redis real. Ao mudar uma primitiva do `RedisService`, acrescente o caso nessa lista.
 - Para provar que algo **não** aconteceu (nenhuma resposta, nenhum envio) num e2e, não espere um tempo fixo: use `trackHandling` (`tests/handling.ts`) e aguarde `settle()`, que resolve quando o `handle` do webhook terminou.
 
 ## Cobertura
 
-`pnpm test:cov` roda a suíte unitária com o provider v8 e mede todo `src/**` (exceto `*.spec.ts`, pastas `testing/` e `*.d.ts`), inclusive arquivos que nenhum unitário importa. O relatório sai no terminal e em `coverage/`. O job `unit-tests` do CI roda esse comando e **falha** se algum limite de `vitest.config.ts` não for atingido:
+`pnpm test:cov` roda a suíte unitária com o provider v8 e mede todo `src/**` (exceto pastas `testing/` e `*.d.ts`), inclusive arquivos que nenhum unitário importa. O relatório sai no terminal e em `coverage/`. O job `unit-tests` do CI roda esse comando e **falha** se algum limite de `vitest.config.ts` não for atingido:
 
 | Escopo | Linhas | Branches |
 | --- | --- | --- |

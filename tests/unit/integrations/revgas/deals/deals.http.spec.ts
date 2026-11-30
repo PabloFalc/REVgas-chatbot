@@ -1,6 +1,9 @@
 import { DealsHttp } from 'src/integrations/revgas/deals/deals.http';
 import { describe, expect, it } from 'vitest';
-import { pagination, setupHttp } from '../../../../support/integrations/revgas/testing/http.testing';
+import {
+  pagination,
+  setupHttp,
+} from '../../../../support/integrations/revgas/testing/http.testing';
 
 const deal = (id: number) => ({
   id,

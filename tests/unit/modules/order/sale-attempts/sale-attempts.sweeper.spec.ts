@@ -1,7 +1,11 @@
 import type { PinoLogger } from 'nestjs-pino';
 import type { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
 import type { SaleAttemptsRepository } from 'src/modules/order/sale-attempts/sale-attempts.repository';
-import { SaleAttemptsSweeper, SWEEP_DELAY_MS, SWEEP_INTERVAL_MS } from 'src/modules/order/sale-attempts/sale-attempts.sweeper';
+import {
+  SaleAttemptsSweeper,
+  SWEEP_DELAY_MS,
+  SWEEP_INTERVAL_MS,
+} from 'src/modules/order/sale-attempts/sale-attempts.sweeper';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const envMock = vi.hoisted(() => ({ SCHEDULERS_ENABLED: true }));

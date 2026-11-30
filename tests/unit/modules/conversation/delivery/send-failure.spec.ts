@@ -1,5 +1,9 @@
 import { WhatsappError } from 'src/core/errors/whatsapp/whatsapp.errors';
-import { canRetryLater, failureReason, isTransient } from 'src/modules/conversation/delivery/send-failure';
+import {
+  canRetryLater,
+  failureReason,
+  isTransient,
+} from 'src/modules/conversation/delivery/send-failure';
 import { WINDOW_CLOSED_CODE } from 'src/modules/conversation/desk/desk-events.service';
 import { describe, expect, it } from 'vitest';
 

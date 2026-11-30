@@ -1,4 +1,9 @@
-import { type HandoffCondition, handoffReasonFor, needsHuman, ticketMetaFor } from 'src/modules/handoff/lifecycle/needs-human';
+import {
+  type HandoffCondition,
+  handoffReasonFor,
+  needsHuman,
+  ticketMetaFor,
+} from 'src/modules/handoff/lifecycle/needs-human';
 import { describe, expect, it } from 'vitest';
 
 describe('needsHuman', () => {

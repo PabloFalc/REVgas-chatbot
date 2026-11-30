@@ -20,12 +20,13 @@ Design: `docs/superpowers/specs/2026-11-09-handoff-chatwoot-design.md`.
 
 ## Estrutura
 
+Os auxiliares de teste ficam em `tests/support/integrations/chatwoot/testing/webhook.testing.ts`.
+
 ```
 src/integrations/chatwoot/
   shared/          chatwoot.config (modo, variáveis e checagem do modo live)
   webhook/         webhook.schemas (Zod do payload), signature (HMAC + idade do timestamp),
                    chatwoot-webhook (assinatura, filtro de caixa/telefone, eco → DeskEvent)
-  testing/         webhook.testing.ts (payloads de exemplo; só para testes, fora do build)
   chatwoot.client.ts       interface ChatwootClient e token CHATWOOT_CLIENT
   http-chatwoot.client.ts  cliente real (API REST do Chatwoot, respostas validadas por Zod)
   fake-chatwoot.client.ts  simulador em memória

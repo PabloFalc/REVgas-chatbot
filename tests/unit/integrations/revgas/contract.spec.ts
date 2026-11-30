@@ -12,7 +12,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import { OpenApiSchemas } from '../../../support/integrations/revgas/testing/openapi';
 
-const OPENAPI_PATH = resolve(__dirname, '../../../docs/project/private/revgas-openapi.yaml');
+const OPENAPI_PATH = resolve(__dirname, '../../../../docs/project/private/revgas-openapi.yaml');
 
 const saleInput = {
   location: 'Rua Exemplo',

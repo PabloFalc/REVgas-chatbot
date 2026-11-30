@@ -6,7 +6,10 @@ import { runFlow } from 'src/modules/conversation/flow/flow';
 import type { OrderState } from 'src/modules/conversation/flow/flow.types';
 import type { FlowToolsService } from 'src/modules/conversation/flow-tools/flow-tools';
 import { MessagingGateway } from 'src/modules/conversation/messaging.gateway';
-import type { ConversationRepository, LockOutcome } from 'src/modules/conversation/state/conversation.repository';
+import type {
+  ConversationRepository,
+  LockOutcome,
+} from 'src/modules/conversation/state/conversation.repository';
 import type { DeskMirrorService } from 'src/modules/handoff/desk/desk-mirror.service';
 import type { HandoffService } from 'src/modules/handoff/handoff.service';
 import type { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';

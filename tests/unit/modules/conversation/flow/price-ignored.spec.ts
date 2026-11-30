@@ -3,7 +3,10 @@ import type { Reply } from 'src/modules/conversation/contracts/conversation.type
 import { runFlow } from 'src/modules/conversation/flow/flow';
 import type { FlowInput, OrderState } from 'src/modules/conversation/flow/flow.types';
 import { describe, expect, it } from 'vitest';
-import { createFakeTools, FAKE_PHONE } from '../../../../support/modules/conversation/flow/testing/fake-tools';
+import {
+  createFakeTools,
+  FAKE_PHONE,
+} from '../../../../support/modules/conversation/flow/testing/fake-tools';
 
 const say = (body: string): FlowInput => ({
   phone: FAKE_PHONE,

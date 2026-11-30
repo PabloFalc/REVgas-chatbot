@@ -1,5 +1,10 @@
 import type { DemoBotEvent } from 'src/cli/metrics-seed-demo/demo-types';
-import { DEMO_DAYS, DEMO_ID_MAX, DEMO_ID_MIN, generateDemoData } from 'src/cli/metrics-seed-demo/metrics-seed-demo.data';
+import {
+  DEMO_DAYS,
+  DEMO_ID_MAX,
+  DEMO_ID_MIN,
+  generateDemoData,
+} from 'src/cli/metrics-seed-demo/metrics-seed-demo.data';
 
 const NOW = new Date('2026-11-28T15:00:00Z');
 const DAY = 86_400_000;

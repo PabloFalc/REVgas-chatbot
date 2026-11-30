@@ -1,4 +1,8 @@
-import { type FlowInput, type OrderState, ToolError } from 'src/modules/conversation/flow/flow.types';
+import {
+  type FlowInput,
+  type OrderState,
+  ToolError,
+} from 'src/modules/conversation/flow/flow.types';
 import { handoffButton } from 'src/modules/conversation/flow/human-handoff/handoff';
 import { msg } from 'src/modules/conversation/flow/messages/messages';
 import { buttons, text } from 'src/modules/conversation/flow/messages/replies';
@@ -12,7 +16,11 @@ import {
 import { handoffNote } from 'src/modules/handoff/contracts/handoff-note';
 import type { KnowledgeAnswer } from 'src/modules/knowledge/contracts/knowledge.types';
 import { describe, expect, it, vi } from 'vitest';
-import { createFakeTools, FAKE_NOW, FAKE_PHONE } from '../../../../../../support/modules/conversation/flow/testing/fake-tools';
+import {
+  createFakeTools,
+  FAKE_NOW,
+  FAKE_PHONE,
+} from '../../../../../../support/modules/conversation/flow/testing/fake-tools';
 
 const say = (body: string): FlowInput => ({
   phone: FAKE_PHONE,

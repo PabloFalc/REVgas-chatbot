@@ -7,7 +7,10 @@ import type { OrderState } from 'src/modules/conversation/flow/flow.types';
 import { msg } from 'src/modules/conversation/flow/messages/messages';
 import type { FlowToolsService } from 'src/modules/conversation/flow-tools/flow-tools';
 import { MessagingGateway } from 'src/modules/conversation/messaging.gateway';
-import { ConversationRepository, LOCK_PREFIX } from 'src/modules/conversation/state/conversation.repository';
+import {
+  ConversationRepository,
+  LOCK_PREFIX,
+} from 'src/modules/conversation/state/conversation.repository';
 import type {
   DeskMirrorService,
   ForwardResult,

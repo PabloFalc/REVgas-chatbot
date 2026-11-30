@@ -1,4 +1,7 @@
-import type { IndexedChunk, KnowledgeChunkDraft } from 'src/modules/knowledge/contracts/knowledge.types';
+import type {
+  IndexedChunk,
+  KnowledgeChunkDraft,
+} from 'src/modules/knowledge/contracts/knowledge.types';
 import { planIngest } from 'src/modules/knowledge/ingestion/ingest-plan';
 import { describe, expect, it } from 'vitest';
 

@@ -1,14 +1,21 @@
 import type { Interpretation } from 'src/modules/assistant/contracts/assistant.types';
 import type { BasePrice } from 'src/modules/catalog/contracts/catalog.types';
 import type { FlowTools, OrderState } from 'src/modules/conversation/flow/flow.types';
-import { HANDOFF_CHOICE, ORDER_START_CHOICE, offer } from 'src/modules/conversation/flow/human-handoff/handoff';
+import {
+  HANDOFF_CHOICE,
+  ORDER_START_CHOICE,
+  offer,
+} from 'src/modules/conversation/flow/human-handoff/handoff';
 import { msg } from 'src/modules/conversation/flow/messages/messages';
 import { buttons, text } from 'src/modules/conversation/flow/messages/replies';
 import { routeIntent } from 'src/modules/conversation/flow/understanding/intent/intent';
 import type { ServiceWindow } from 'src/utils/time/service-hours';
 import { describe, expect, it, vi } from 'vitest';
 import 'src/modules/conversation/flow/steps';
-import { createFakeTools, FAKE_NOW } from '../../../../../../support/modules/conversation/flow/testing/fake-tools';
+import {
+  createFakeTools,
+  FAKE_NOW,
+} from '../../../../../../support/modules/conversation/flow/testing/fake-tools';
 
 const p13 = { id: 1, name: 'Botijão P13' };
 const p45 = { id: 2, name: 'Botijão P45' };

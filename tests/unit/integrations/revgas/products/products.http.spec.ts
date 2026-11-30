@@ -1,6 +1,9 @@
 import { ProductsHttp } from 'src/integrations/revgas/products/products.http';
 import { describe, expect, it } from 'vitest';
-import { pagination, setupHttp } from '../../../../support/integrations/revgas/testing/http.testing';
+import {
+  pagination,
+  setupHttp,
+} from '../../../../support/integrations/revgas/testing/http.testing';
 
 describe('ProductsHttp', () => {
   it('list: injeta establishment_id e inactive=false', async () => {

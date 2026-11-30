@@ -11,7 +11,11 @@ import { msg } from 'src/modules/conversation/flow/messages/messages';
 import { buttons, text } from 'src/modules/conversation/flow/messages/replies';
 import { asks } from 'src/modules/conversation/flow/steps';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createFakeTools, FAKE_NOW, FAKE_PHONE } from '../../../../../support/modules/conversation/flow/testing/fake-tools';
+import {
+  createFakeTools,
+  FAKE_NOW,
+  FAKE_PHONE,
+} from '../../../../../support/modules/conversation/flow/testing/fake-tools';
 
 const state: OrderState = { step: 'askName', customer: {} };
 const question = { type: 'text', text: 'pergunta da etapa' } as const;

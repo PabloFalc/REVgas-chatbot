@@ -1,7 +1,10 @@
 import { isValidSignature, signPayload } from 'src/integrations/whatsapp/webhook/signature';
 import { WhatsappWebhook } from 'src/integrations/whatsapp/webhook/whatsapp-webhook';
 import { describe, expect, it, vi } from 'vitest';
-import { textWebhook, webhookPayload } from '../../../../support/integrations/whatsapp/testing/webhook.testing';
+import {
+  textWebhook,
+  webhookPayload,
+} from '../../../../support/integrations/whatsapp/testing/webhook.testing';
 
 const SECRET = 'app-secret';
 const VERIFY = 'verify-token-de-teste';

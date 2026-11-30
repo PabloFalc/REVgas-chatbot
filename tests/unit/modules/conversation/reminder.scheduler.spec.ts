@@ -5,13 +5,19 @@ import type { OrderState } from 'src/modules/conversation/flow/flow.types';
 import type { FlowToolsService } from 'src/modules/conversation/flow-tools/flow-tools';
 import type { MessagingGateway } from 'src/modules/conversation/messaging.gateway';
 import { ReminderScheduler } from 'src/modules/conversation/reminder.scheduler';
-import { ConversationRepository, ORDER_PREFIX } from 'src/modules/conversation/state/conversation.repository';
+import {
+  ConversationRepository,
+  ORDER_PREFIX,
+} from 'src/modules/conversation/state/conversation.repository';
 import type { DeskMirrorService } from 'src/modules/handoff/desk/desk-mirror.service';
 import type { HandoffService } from 'src/modules/handoff/handoff.service';
 import type { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeCache } from '../../../support/infra/cache/testing/fake-cache';
-import { createFakeTools, FAKE_NOW } from '../../../support/modules/conversation/flow/testing/fake-tools';
+import {
+  createFakeTools,
+  FAKE_NOW,
+} from '../../../support/modules/conversation/flow/testing/fake-tools';
 
 const PHONE = '5586999991234';
 const OTHER = '5586999995678';

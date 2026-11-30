@@ -1,4 +1,9 @@
-import { cancelKind, isAcknowledgement, isGiveUp, isThanks } from 'src/modules/conversation/flow/global-commands/closing';
+import {
+  cancelKind,
+  isAcknowledgement,
+  isGiveUp,
+  isThanks,
+} from 'src/modules/conversation/flow/global-commands/closing';
 import { describe, expect, it } from 'vitest';
 
 describe('isThanks', () => {

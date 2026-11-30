@@ -1,5 +1,8 @@
 import { ViacepError } from 'src/core/errors/viacep/viacep.errors';
-import { FakeViacepClient, type ViacepFailureKind } from 'src/integrations/viacep/fake-viacep.client';
+import {
+  FakeViacepClient,
+  type ViacepFailureKind,
+} from 'src/integrations/viacep/fake-viacep.client';
 import { HttpViacepClient } from 'src/integrations/viacep/http-viacep.client';
 import { describe, expect, it } from 'vitest';
 

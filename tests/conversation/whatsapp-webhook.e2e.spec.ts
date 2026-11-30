@@ -3,7 +3,6 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import type Redis from 'ioredis';
 import { REDIS } from 'src/infra/cache/redis.client';
 import { FakeWhatsappClient } from 'src/integrations/whatsapp/fake-whatsapp.client';
-import { textWebhook } from '../support/integrations/whatsapp/testing/webhook.testing';
 import { signPayload } from 'src/integrations/whatsapp/webhook/signature';
 import { WHATSAPP_CLIENT } from 'src/integrations/whatsapp/whatsapp.client';
 import { ConversationService } from 'src/modules/conversation/conversation.service';
@@ -16,6 +15,7 @@ import {
 import supertest from 'supertest';
 import { trackHandling } from '../handling';
 import { createApp } from '../setup-e2e';
+import { textWebhook } from '../support/integrations/whatsapp/testing/webhook.testing';
 
 const SECRET = 'e2e-whatsapp-app-secret-0123456789';
 const VERIFY = 'e2e-whatsapp-verify-token';

@@ -1,14 +1,14 @@
-import {
-  RevgasDuplicateError,
-  RevgasValidationError,
-} from 'src/core/errors/revgas/revgas.errors';
+import { RevgasDuplicateError, RevgasValidationError } from 'src/core/errors/revgas/revgas.errors';
 import { CustomersHttp } from 'src/integrations/revgas/customers/customers.http';
 import type { RevgasCustomer } from 'src/integrations/revgas/customers/customers.schemas';
 import { FakeRevgasClient } from 'src/integrations/revgas/fake-revgas.client';
 import type { RevgasClient } from 'src/integrations/revgas/revgas.client';
 import { SalesHttp } from 'src/integrations/revgas/sales/sales.http';
 import type { Address } from 'src/modules/address/contracts/address.types';
-import { CpfTakenError, CustomerRejectedError } from 'src/modules/customer/contracts/customer.types';
+import {
+  CpfTakenError,
+  CustomerRejectedError,
+} from 'src/modules/customer/contracts/customer.types';
 import { CustomerRepository } from 'src/modules/customer/customer.repository';
 import { describe, expect, it, vi } from 'vitest';
 import { pagination, setupHttp } from '../../../support/integrations/revgas/testing/http.testing';

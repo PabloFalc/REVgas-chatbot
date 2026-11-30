@@ -22,8 +22,8 @@ vi.mock('ioredis', () => ({
   },
 }));
 
-const CLIENT_PATH = './redis.client';
-const ENV_PATH = '../../config/env';
+const CLIENT_PATH = 'src/infra/cache/redis.client';
+const ENV_PATH = 'src/config/env';
 
 async function load(): Promise<typeof RedisClient> {
   vi.resetModules();

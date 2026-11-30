@@ -3,8 +3,15 @@ import { CPF_STEPS, MAX_QUANTITY, type OrderState } from 'src/modules/conversati
 import { yesNo } from 'src/modules/conversation/flow/understanding/options/typed-answers';
 import { normalizeText } from 'src/utils/text';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { mulberry32, randomSequence, type Sequence } from '../../../../support/modules/conversation/flow/testing/arbitraries';
-import { simulate, type Trace } from '../../../../support/modules/conversation/flow/testing/simulation';
+import {
+  mulberry32,
+  randomSequence,
+  type Sequence,
+} from '../../../../support/modules/conversation/flow/testing/arbitraries';
+import {
+  simulate,
+  type Trace,
+} from '../../../../support/modules/conversation/flow/testing/simulation';
 
 const BASE_SEED = Number(process.env.FLOW_PROPERTY_SEED ?? 20261129);
 const NUM_RUNS = Number(process.env.FLOW_PROPERTY_RUNS ?? 200);

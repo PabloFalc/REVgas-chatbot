@@ -5,7 +5,10 @@ import type { FlowInput, OrderState } from 'src/modules/conversation/flow/flow.t
 import { ConversationRepository } from 'src/modules/conversation/state/conversation.repository';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeCache } from '../../../../support/infra/cache/testing/fake-cache';
-import { createFakeTools, FAKE_PHONE } from '../../../../support/modules/conversation/flow/testing/fake-tools';
+import {
+  createFakeTools,
+  FAKE_PHONE,
+} from '../../../../support/modules/conversation/flow/testing/fake-tools';
 
 const address = {
   street: 'Rua das Flores',

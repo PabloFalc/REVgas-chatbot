@@ -13,7 +13,10 @@ import { ProductsFake } from 'src/integrations/revgas/products/products.fake';
 import { SalesFake } from 'src/integrations/revgas/sales/sales.fake';
 import { RevgasSaleSchema } from 'src/integrations/revgas/sales/sales.schemas';
 import { RevgasHttp } from 'src/integrations/revgas/shared/revgas-http';
-import { type RevgasFailureKind, RevgasFailures } from 'src/integrations/revgas/testing/failure-queue';
+import {
+  type RevgasFailureKind,
+  RevgasFailures,
+} from 'src/integrations/revgas/testing/failure-queue';
 import { describe, expect, it } from 'vitest';
 
 const KINDS: RevgasFailureKind[] = [

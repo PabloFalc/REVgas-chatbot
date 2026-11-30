@@ -4,7 +4,10 @@ import { isOrderStatusQuestion } from 'src/modules/conversation/flow/global-comm
 import { msg } from 'src/modules/conversation/flow/messages/messages';
 import { text } from 'src/modules/conversation/flow/messages/replies';
 import { describe, expect, it, vi } from 'vitest';
-import { createFakeTools, FAKE_PHONE } from '../../../../../support/modules/conversation/flow/testing/fake-tools';
+import {
+  createFakeTools,
+  FAKE_PHONE,
+} from '../../../../../support/modules/conversation/flow/testing/fake-tools';
 
 const input = (body: string, phone = FAKE_PHONE) => ({
   phone,

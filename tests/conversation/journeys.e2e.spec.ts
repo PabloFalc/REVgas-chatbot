@@ -8,11 +8,6 @@ import type * as schema from 'src/infra/database/schemas';
 import { saleAttempts } from 'src/infra/database/schemas';
 import { CHATWOOT_CLIENT } from 'src/integrations/chatwoot/chatwoot.client';
 import type { FakeChatwootClient } from 'src/integrations/chatwoot/fake-chatwoot.client';
-import {
-  agentMessageWebhook,
-  resolvedWebhook,
-  signedHeaders,
-} from '../support/integrations/chatwoot/testing/webhook.testing';
 import { FakeRevgasClient } from 'src/integrations/revgas/fake-revgas.client';
 import { REVGAS_CLIENT } from 'src/integrations/revgas/revgas.client';
 import type { FakeViacepClient } from 'src/integrations/viacep/fake-viacep.client';
@@ -35,6 +30,11 @@ import {
 import supertest from 'supertest';
 import { createApp } from '../setup-e2e';
 import { ConversationDriver } from '../support/conversation-driver';
+import {
+  agentMessageWebhook,
+  resolvedWebhook,
+  signedHeaders,
+} from '../support/integrations/chatwoot/testing/webhook.testing';
 
 const DESK_SECRET = 'e2e-chatwoot-webhook-secret';
 const DESK_PATH = '/webhooks/chatwoot';

@@ -1,7 +1,12 @@
 import type { OrderState } from 'src/modules/conversation/flow/flow.types';
 import { msg } from 'src/modules/conversation/flow/messages/messages';
 import { text } from 'src/modules/conversation/flow/messages/replies';
-import { applyField, CEP_PATTERN, splitNumber, unitOnly } from 'src/modules/conversation/flow/steps/address/address-fields';
+import {
+  applyField,
+  CEP_PATTERN,
+  splitNumber,
+  unitOnly,
+} from 'src/modules/conversation/flow/steps/address/address-fields';
 import { describe, expect, it } from 'vitest';
 
 const state: OrderState = { step: 'askAddressField', customer: {}, missingField: 'number' };

@@ -12,13 +12,19 @@ import type { SaleNotice } from 'src/modules/conversation/contracts/conversation
 import { ConversationService } from 'src/modules/conversation/conversation.service';
 import { runFlow } from 'src/modules/conversation/flow/flow';
 import { CPF_STEPS, type OrderState, ToolError } from 'src/modules/conversation/flow/flow.types';
-import { QUEUE_LEAVE_CHOICE, queueNotice } from 'src/modules/conversation/flow/human-handoff/handoff';
+import {
+  QUEUE_LEAVE_CHOICE,
+  queueNotice,
+} from 'src/modules/conversation/flow/human-handoff/handoff';
 import { msg } from 'src/modules/conversation/flow/messages/messages';
 import { text } from 'src/modules/conversation/flow/messages/replies';
 import type { FlowToolsService } from 'src/modules/conversation/flow-tools/flow-tools';
 import { MessagingGateway } from 'src/modules/conversation/messaging.gateway';
 import { replyText } from 'src/modules/conversation/reply-text';
-import type { ConversationRepository, LockOutcome } from 'src/modules/conversation/state/conversation.repository';
+import type {
+  ConversationRepository,
+  LockOutcome,
+} from 'src/modules/conversation/state/conversation.repository';
 import type {
   DeskMirrorService,
   ForwardResult,
@@ -26,7 +32,10 @@ import type {
 import type { EmergencyResult, HandoffService } from 'src/modules/handoff/handoff.service';
 import type { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { textWebhook, webhookPayload } from '../../../support/integrations/whatsapp/testing/webhook.testing';
+import {
+  textWebhook,
+  webhookPayload,
+} from '../../../support/integrations/whatsapp/testing/webhook.testing';
 import { createFakeTools } from '../../../support/modules/conversation/flow/testing/fake-tools';
 import { mockOf } from '../../../support/testing/mock-of';
 

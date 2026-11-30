@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderYaml } from '../../../rastreabilidade/render-yaml.mjs';
 
-const ROOT = resolve(__dirname, '..', '..');
+const ROOT = resolve(__dirname, '..', '..', '..');
 const STATUSES = [
   'pending_verification',
   'verified_automated',
@@ -103,7 +103,11 @@ describe('matriz de rastreabilidade dos cenários de regressão', () => {
         .filter(
           item =>
             !existsSync(
-              resolve(ROOT, 'src/modules/conversation/flow/__golden__', `${item.journey}.txt`),
+              resolve(
+                ROOT,
+                'tests/unit/modules/conversation/flow/__golden__',
+                `${item.journey}.txt`,
+              ),
             ),
         )
         .map(item => `${idOf(record)} ${item.journey}`),

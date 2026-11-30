@@ -8,7 +8,10 @@ import type { CatalogRepository } from 'src/modules/catalog/catalog.repository';
 import { customerSegmentOf } from 'src/modules/conversation/flow/identity/customer-segment';
 import { FlowToolsService } from 'src/modules/conversation/flow-tools/flow-tools';
 import type { ConversationRepository } from 'src/modules/conversation/state/conversation.repository';
-import { CpfTakenError, CustomerRejectedError } from 'src/modules/customer/contracts/customer.types';
+import {
+  CpfTakenError,
+  CustomerRejectedError,
+} from 'src/modules/customer/contracts/customer.types';
 import type { CustomerRepository } from 'src/modules/customer/customer.repository';
 import type { HandoffService } from 'src/modules/handoff/handoff.service';
 import type { KnowledgeService } from 'src/modules/knowledge/knowledge.service';

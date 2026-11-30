@@ -1,4 +1,7 @@
-import { RevgasSaleInputSchema, RevgasSaleSchema } from 'src/integrations/revgas/sales/sales.schemas';
+import {
+  RevgasSaleInputSchema,
+  RevgasSaleSchema,
+} from 'src/integrations/revgas/sales/sales.schemas';
 import { describe, expect, it } from 'vitest';
 
 const address = {

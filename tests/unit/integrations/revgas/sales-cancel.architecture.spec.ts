@@ -2,8 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const SRC = resolve(__dirname, '..', '..');
-const REVGAS = resolve(__dirname);
+const SRC = resolve(__dirname, '../../../../src');
+const REVGAS = resolve(SRC, 'integrations/revgas');
 const CANCEL_CALL = /\.\s*cancel\s*\(|\[\s*['"]cancel['"]\s*\]/;
 
 function productionFiles(dir: string): string[] {

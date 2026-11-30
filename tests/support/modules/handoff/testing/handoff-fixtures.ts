@@ -1,6 +1,10 @@
 import type { PinoLogger } from 'nestjs-pino';
 import { FakeChatwootClient } from 'src/integrations/chatwoot/fake-chatwoot.client';
-import type { DeskContact, DeskThread, HandoffState } from 'src/modules/handoff/contracts/handoff.types';
+import type {
+  DeskContact,
+  DeskThread,
+  HandoffState,
+} from 'src/modules/handoff/contracts/handoff.types';
 import { DeskGateway } from 'src/modules/handoff/desk/desk.gateway';
 import { DeskMirrorService, type TurnRecord } from 'src/modules/handoff/desk/desk-mirror.service';
 import { DeskNoticesService } from 'src/modules/handoff/desk/desk-notices.service';

@@ -4,13 +4,7 @@ import type Redis from 'ioredis';
 import { REDIS } from 'src/infra/cache/redis.client';
 import { CHATWOOT_CLIENT } from 'src/integrations/chatwoot/chatwoot.client';
 import { FakeChatwootClient } from 'src/integrations/chatwoot/fake-chatwoot.client';
-import {
-  agentMessageWebhook,
-  resolvedWebhook,
-  signedHeaders,
-} from '../support/integrations/chatwoot/testing/webhook.testing';
 import { FakeWhatsappClient } from 'src/integrations/whatsapp/fake-whatsapp.client';
-import { textWebhook } from '../support/integrations/whatsapp/testing/webhook.testing';
 import { signPayload } from 'src/integrations/whatsapp/webhook/signature';
 import { WHATSAPP_CLIENT } from 'src/integrations/whatsapp/whatsapp.client';
 import { ConversationService } from 'src/modules/conversation/conversation.service';
@@ -30,6 +24,12 @@ import {
 import supertest from 'supertest';
 import { trackHandling } from '../handling';
 import { createApp } from '../setup-e2e';
+import {
+  agentMessageWebhook,
+  resolvedWebhook,
+  signedHeaders,
+} from '../support/integrations/chatwoot/testing/webhook.testing';
+import { textWebhook } from '../support/integrations/whatsapp/testing/webhook.testing';
 
 const WHATSAPP_SECRET = 'e2e-whatsapp-app-secret-0123456789';
 const DESK_SECRET = 'e2e-chatwoot-webhook-secret';

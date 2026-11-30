@@ -1,4 +1,8 @@
-import type { CacheGetParams, CacheSetParams, ICacheClient } from 'src/infra/cache/cache-client.interface';
+import type {
+  CacheGetParams,
+  CacheSetParams,
+  ICacheClient,
+} from 'src/infra/cache/cache-client.interface';
 import { type FakeClock, timerClock } from './fake-clock';
 
 type Entry = { value: string; expiresAt: number | null };

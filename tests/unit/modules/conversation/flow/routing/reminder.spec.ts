@@ -1,7 +1,11 @@
 import type { OrderState } from 'src/modules/conversation/flow/flow.types';
 import { msg } from 'src/modules/conversation/flow/messages/messages';
 import { text } from 'src/modules/conversation/flow/messages/replies';
-import { QUESTION_NUDGE_AFTER_MS, REMINDER_AFTER_MS, reminderFor } from 'src/modules/conversation/flow/routing/reminder';
+import {
+  QUESTION_NUDGE_AFTER_MS,
+  REMINDER_AFTER_MS,
+  reminderFor,
+} from 'src/modules/conversation/flow/routing/reminder';
 import { describe, expect, it } from 'vitest';
 import { createFakeTools } from '../../../../../support/modules/conversation/flow/testing/fake-tools';
 

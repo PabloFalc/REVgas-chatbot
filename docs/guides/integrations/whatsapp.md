@@ -16,13 +16,14 @@ A integração não conhece o domínio e nunca importa `src/modules/`.
 
 ## Estrutura
 
+Os auxiliares de teste ficam em `tests/support/integrations/whatsapp/testing/webhook.testing.ts`.
+
 ```
 src/integrations/whatsapp/
   shared/        whatsapp.config (modo e variáveis)
   messages/      messages.schemas (limites do WhatsApp em Zod), messages.payload (corpo da Graph API)
   webhook/       webhook.schemas, webhook.parser (payload → eventos), signature (HMAC),
                  whatsapp-webhook (challenge, assinatura, filtro por número)
-  testing/       webhook.testing.ts (payloads de exemplo; só para testes, fora do build)
   whatsapp.client.ts            interface WhatsappClient e token WHATSAPP_CLIENT
   cloud-api-whatsapp.client.ts  cliente real (POST /{versão}/{phone_number_id}/messages)
   fake-whatsapp.client.ts       simulador em memória (guarda o que foi enviado)

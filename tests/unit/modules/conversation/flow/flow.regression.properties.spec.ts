@@ -1,9 +1,17 @@
 import type { Reply } from 'src/modules/conversation/contracts/conversation.types';
 import type { FlowTools } from 'src/modules/conversation/flow/flow.types';
 import { describe, expect, it } from 'vitest';
-import { type Entry, mulberry32, randomSequence, type Sequence } from '../../../../support/modules/conversation/flow/testing/arbitraries';
+import {
+  type Entry,
+  mulberry32,
+  randomSequence,
+  type Sequence,
+} from '../../../../support/modules/conversation/flow/testing/arbitraries';
 import { FAKE_PHONE } from '../../../../support/modules/conversation/flow/testing/fake-tools';
-import { simulate, type Trace } from '../../../../support/modules/conversation/flow/testing/simulation';
+import {
+  simulate,
+  type Trace,
+} from '../../../../support/modules/conversation/flow/testing/simulation';
 
 const BASE_SEED = Number(process.env.FLOW_PROPERTY_SEED ?? 20261129);
 const NUM_RUNS = Number(process.env.FLOW_PROPERTY_RUNS ?? 200);

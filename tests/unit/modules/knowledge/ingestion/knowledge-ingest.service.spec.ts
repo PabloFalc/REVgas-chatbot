@@ -1,6 +1,10 @@
 import { KnowledgeIngestError } from 'src/core/errors/knowledge.errors';
 import { FakeEmbeddingClient } from 'src/integrations/llm/embedding/fake-embedding.client';
-import type { IndexedChunk, KnowledgeDocument, StoredChunk } from 'src/modules/knowledge/contracts/knowledge.types';
+import type {
+  IndexedChunk,
+  KnowledgeDocument,
+  StoredChunk,
+} from 'src/modules/knowledge/contracts/knowledge.types';
 import { EmbeddingGateway } from 'src/modules/knowledge/ingestion/embedding.gateway';
 import { KnowledgeIngestService } from 'src/modules/knowledge/ingestion/knowledge-ingest.service';
 import type { KnowledgeRepository } from 'src/modules/knowledge/search/knowledge.repository';
