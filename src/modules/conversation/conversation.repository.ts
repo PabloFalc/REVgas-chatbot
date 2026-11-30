@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable } from '@nestjs/common';
+import { Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { RedisService } from 'src/infra/cache/redis.service';
 import { DAY_SECONDS, HOUR_SECONDS, MINUTE_SECONDS } from 'src/utils/duration';
@@ -42,12 +42,18 @@ export type LockOutcome<T> = { ran: true; value: T } | { ran: false };
 const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
 @Injectable()
-export class ConversationRepository {
+export class ConversationRepository implements OnModuleDestroy {
+  private readonly renewers = new Set<() => void>();
+
   constructor(
     private readonly cache: RedisService,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(ConversationRepository.name);
+  }
+
+  onModuleDestroy(): void {
+    for (const stop of [...this.renewers]) stop();
   }
 
   async claimMessage(messageId: string): Promise<boolean> {
@@ -261,6 +267,12 @@ export class ConversationRepository {
 
   private keepLockAlive(phone: string, token: string): () => void {
     let renewing = false;
+    let stopped = false;
+    const stop = () => {
+      stopped = true;
+      clearInterval(timer);
+      this.renewers.delete(stop);
+    };
     const timer = setInterval(async () => {
       if (renewing) return;
       renewing = true;
@@ -271,14 +283,16 @@ export class ConversationRepository {
           value: token,
           ttl: LOCK_TTL_SECONDS,
         });
+        if (stopped) return;
         if (!renewed) {
-          clearInterval(timer);
+          stop();
           this.logger.error(
             { component: 'conversation', from: maskPhone(phone) },
             'Lock do telefone perdido durante o turno; o turno segue sem exclusão mútua',
           );
         }
       } catch (error) {
+        if (stopped) return;
         this.logger.warn(
           { component: 'conversation', from: maskPhone(phone), errorName: errorName(error) },
           'Falha ao renovar o lock do telefone; nova tentativa no próximo ciclo',
@@ -288,7 +302,8 @@ export class ConversationRepository {
       }
     }, LOCK_RENEW_MS);
     timer.unref();
-    return () => clearInterval(timer);
+    this.renewers.add(stop);
+    return stop;
   }
 
   async withPhoneLock<T>(phone: string, work: () => Promise<T>): Promise<LockOutcome<T>> {

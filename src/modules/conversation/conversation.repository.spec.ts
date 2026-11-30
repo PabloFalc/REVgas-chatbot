@@ -800,10 +800,10 @@ describe('ConversationRepository (renovação do lock do turno)', () => {
       return 'seguiu';
     });
     await vi.advanceTimersByTimeAsync(0);
-    await cache.set({ prefix: LOCK_PREFIX, key: phone, value: 'outro-dono', ttl: 50 });
+    await cache.set({ prefix: LOCK_PREFIX, key: phone, value: 'outro-dono', ttl: 200 });
 
     await vi.advanceTimersByTimeAsync(40_000);
-    expect(await cache.ttl({ prefix: LOCK_PREFIX, key: phone })).toBe(10);
+    expect(await cache.ttl({ prefix: LOCK_PREFIX, key: phone })).toBe(160);
     await expect(cache.get({ prefix: LOCK_PREFIX, key: phone })).resolves.toBe('outro-dono');
     expect(logger.error).toHaveBeenCalledOnce();
     expect(JSON.stringify(logger.error.mock.calls)).not.toContain(phone);
@@ -814,7 +814,80 @@ describe('ConversationRepository (renovação do lock do turno)', () => {
 
     slow.release();
     await expect(run).resolves.toEqual({ ran: true, value: 'seguiu' });
-    await expect(cache.get({ prefix: LOCK_PREFIX, key: phone })).resolves.toBeNull();
+    await expect(cache.get({ prefix: LOCK_PREFIX, key: phone })).resolves.toBe('outro-dono');
+    expect(await cache.ttl({ prefix: LOCK_PREFIX, key: phone })).toBe(120);
+  });
+
+  it('renovação em voo que termina depois do fim do turno não registra perda de lock', async () => {
+    const { repository, cache, logger } = build();
+    const slow = deferred();
+    let finishRenewal: (renewed: boolean) => void = () => undefined;
+    vi.spyOn(cache, 'expireIfEquals').mockImplementation(
+      () =>
+        new Promise<boolean>(resolve => {
+          finishRenewal = resolve;
+        }),
+    );
+
+    const run = repository.tryPhoneLock(phone, async () => {
+      await slow.promise;
+      return 'ok';
+    });
+    await vi.advanceTimersByTimeAsync(40_000);
+    slow.release();
+    await expect(run).resolves.toEqual({ ran: true, value: 'ok' });
+
+    finishRenewal(false);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(logger.error).not.toHaveBeenCalled();
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+
+  it('renovação em voo que falha depois do fim do turno não registra aviso', async () => {
+    const { repository, cache, logger } = build();
+    const slow = deferred();
+    let failRenewal: (error: Error) => void = () => undefined;
+    vi.spyOn(cache, 'expireIfEquals').mockImplementation(
+      () =>
+        new Promise<boolean>((_, reject) => {
+          failRenewal = reject;
+        }),
+    );
+
+    const run = repository.tryPhoneLock(phone, async () => {
+      await slow.promise;
+      return 'ok';
+    });
+    await vi.advanceTimersByTimeAsync(40_000);
+    slow.release();
+    await run;
+
+    failRenewal(new Error('redis fechado'));
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+
+  it('onModuleDestroy para as renovações de turnos pendentes', async () => {
+    const { repository, cache } = build();
+    const slow = deferred();
+    const run = repository.tryPhoneLock(phone, async () => {
+      await slow.promise;
+      return 'ok';
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(vi.getTimerCount()).toBe(1);
+
+    repository.onModuleDestroy();
+    expect(vi.getTimerCount()).toBe(0);
+    const renew = vi.spyOn(cache, 'expireIfEquals');
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(renew).not.toHaveBeenCalled();
+
+    slow.release();
+    await expect(run).resolves.toEqual({ ran: true, value: 'ok' });
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('falha ao renovar é logada sem o telefone e não derruba o turno', async () => {
