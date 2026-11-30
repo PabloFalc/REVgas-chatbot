@@ -23,7 +23,6 @@ src/modules/conversation/flow/option-match.ts:224
 src/integrations/chatwoot/http-chatwoot.client.ts:211
 src/modules/conversation/flow/intent.ts:205
 src/modules/conversation/flow/testing/journeys.ts:218
-src/infra/cache/redis.service.ts:205
 "
 
 producao() {

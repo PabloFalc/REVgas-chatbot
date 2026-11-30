@@ -3,18 +3,13 @@ import type { Redis } from 'ioredis';
 import { PinoLogger } from 'nestjs-pino';
 import type { CacheGetParams, CacheSetParams, ICacheClient } from './cache-client.interface';
 import { REDIS } from './redis.client';
-
-const DELETE_IF_EQUALS =
-  "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end";
-
-const EXPIRE_IF_EQUALS =
-  "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('expire', KEYS[1], ARGV[2]) else return 0 end";
-
-const CLAIM_IF_SCORE_EQUALS =
-  "if redis.call('zscore', KEYS[1], ARGV[1]) == ARGV[2] then return redis.call('zrem', KEYS[1], ARGV[1]) else return 0 end";
-
-const INCREMENT_WITH_TTL =
-  "local count = redis.call('incr', KEYS[1]); if count == 1 or redis.call('ttl', KEYS[1]) == -1 then redis.call('expire', KEYS[1], ARGV[1]) end; return count";
+import { scanKeyPages } from './redis-scan';
+import {
+  CLAIM_IF_SCORE_EQUALS,
+  DELETE_IF_EQUALS,
+  EXPIRE_IF_EQUALS,
+  INCREMENT_WITH_TTL,
+} from './redis-scripts';
 
 export function errorInfo(error: unknown) {
   if (error instanceof Error) return { name: error.name, message: error.message };
@@ -156,16 +151,9 @@ export class RedisService implements ICacheClient, OnApplicationShutdown {
 
   async clear(prefix: string): Promise<void> {
     try {
-      let cursor = '0';
-      do {
-        const [next, keys] = await this.redis.scan(cursor, 'MATCH', `${prefix}:*`, 'COUNT', 100);
-
-        if (keys.length > 0) {
-          await this.redis.unlink(...keys);
-        }
-
-        cursor = next;
-      } while (cursor !== '0');
+      for await (const keys of scanKeyPages(this.redis, prefix)) {
+        if (keys.length > 0) await this.redis.unlink(...keys);
+      }
     } catch (error) {
       this.logger.error({ component: 'cache', error: errorInfo(error) }, 'Cache clear error');
     }
@@ -173,12 +161,7 @@ export class RedisService implements ICacheClient, OnApplicationShutdown {
 
   async scanKeys(prefix: string): Promise<string[]> {
     const found: string[] = [];
-    let cursor = '0';
-    do {
-      const [next, keys] = await this.redis.scan(cursor, 'MATCH', `${prefix}:*`, 'COUNT', 100);
-      found.push(...keys);
-      cursor = next;
-    } while (cursor !== '0');
+    for await (const keys of scanKeyPages(this.redis, prefix)) found.push(...keys);
     return [...new Set(found)];
   }
 
