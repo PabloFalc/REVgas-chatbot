@@ -1,5 +1,5 @@
 import { normalizeText } from 'src/utils/text';
-import type { AnswerStyle } from './contracts/knowledge.types';
+import type { AnswerStyle } from '../contracts/knowledge.types';
 
 const BROAD_PATTERNS = [
   /\b(?:liste|listar|listando|listem)\b/,

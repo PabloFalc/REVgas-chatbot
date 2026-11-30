@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { createLogger } from '../../config/plugins/pino.config';
-import { KnowledgeIngestError } from '../../core/erros/knowledge.errors';
-import { KNOWLEDGE_VECTOR_DIMENSIONS } from '../../infra/database/schemas/knowledge/knowledge-chunks.table';
+import { createLogger } from '../../../config/plugins/pino.config';
+import { KnowledgeIngestError } from '../../../core/erros/knowledge.errors';
+import { KNOWLEDGE_VECTOR_DIMENSIONS } from '../../../infra/database/schemas/knowledge/knowledge-chunks.table';
+import type { KnowledgeDocument, StoredChunk } from '../contracts/knowledge.types';
+import { KnowledgeRepository } from '../search/knowledge.repository';
 import { chunkDocuments } from './chunker';
-import type { KnowledgeDocument, StoredChunk } from './contracts/knowledge.types';
 import { EmbeddingGateway } from './embedding.gateway';
-import { KnowledgeRepository } from './knowledge.repository';
 
 export interface IngestReport {
   model: string;

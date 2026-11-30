@@ -2,9 +2,9 @@ import './metrics-seed-demo.guard';
 import { env } from '../config/env';
 import { closeDatabasePool, db } from '../infra/database/drizzle-client';
 import { formatCliError } from './kb-ingest.args';
-import { parseSeedDemoArgs } from './metrics-seed-demo.args';
-import { DEMO_DAYS, generateDemoData } from './metrics-seed-demo.data';
-import { clearDemo, replaceDemo } from './metrics-seed-demo.store';
+import { parseSeedDemoArgs } from './metrics-seed-demo/metrics-seed-demo.args';
+import { DEMO_DAYS, generateDemoData } from './metrics-seed-demo/metrics-seed-demo.data';
+import { clearDemo, replaceDemo } from './metrics-seed-demo/metrics-seed-demo.store';
 
 async function main(): Promise<void> {
   const args = parseSeedDemoArgs(process.argv.slice(2));

@@ -4,7 +4,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { DRIZZLE } from 'src/infra/database/drizzle-client';
 import type * as schema from 'src/infra/database/schemas/index';
 import { knowledgeChunks } from 'src/infra/database/schemas/knowledge/knowledge-chunks.table';
-import type { BaseChunk, Candidate, IndexedChunk, StoredChunk } from './contracts/knowledge.types';
+import type { BaseChunk, Candidate, IndexedChunk, StoredChunk } from '../contracts/knowledge.types';
 import { toTextQuery } from './search-query';
 
 export interface CandidateQuery {

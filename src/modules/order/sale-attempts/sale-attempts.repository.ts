@@ -12,7 +12,7 @@ import {
   SaleAttemptStoreError,
   SaleUncertainError,
   STALE_ATTEMPT_SECONDS,
-} from './contracts/order.types';
+} from '../contracts/order.types';
 
 const UNCERTAIN_GUARD_HOURS = 24;
 

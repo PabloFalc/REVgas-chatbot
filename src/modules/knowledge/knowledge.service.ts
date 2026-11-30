@@ -3,9 +3,9 @@ import { errorName } from 'src/utils/error-name';
 import { createLogger } from '../../config/plugins/pino.config';
 import { removeLongDigitRuns } from '../../utils/cpf';
 import { PII_MARKER, sanitizeForLlm } from '../../utils/pii';
-import { AnswerGateway } from './answer.gateway';
-import { ANSWER_MAX_LENGTH, BROAD_ANSWER_MAX_LENGTH, checkAnswer } from './answer-checks';
-import { answerStyleOf } from './answer-style';
+import { AnswerGateway } from './answer/answer.gateway';
+import { ANSWER_MAX_LENGTH, BROAD_ANSWER_MAX_LENGTH, checkAnswer } from './answer/answer-checks';
+import { answerStyleOf } from './answer/answer-style';
 import type {
   AnswerRejection,
   AnswerSource,
@@ -14,11 +14,11 @@ import type {
   KnowledgeAnswer,
   SearchOutcome,
 } from './contracts/knowledge.types';
-import { EmbeddingGateway } from './embedding.gateway';
-import { CANDIDATES_PER_LIST, fuseCandidates } from './fuse';
+import { EmbeddingGateway } from './ingestion/embedding.gateway';
 import { KNOWLEDGE_CONFIG, type KnowledgeConfig } from './knowledge.config';
-import { KnowledgeRepository } from './knowledge.repository';
-import { MAX_QUESTION_CHARS } from './search-query';
+import { CANDIDATES_PER_LIST, fuseCandidates } from './search/fuse';
+import { KnowledgeRepository } from './search/knowledge.repository';
+import { MAX_QUESTION_CHARS } from './search/search-query';
 
 export const FULL_BASE_CHUNKS = 20;
 export const BROAD_TOP_K = 8;

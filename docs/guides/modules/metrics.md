@@ -93,7 +93,7 @@ O usuário `metrics_reader` tem CONNECT, USAGE no schema, SELECT em `bot_events`
 
 Cada ciclo da demonstração usa um UUID no intervalo `0de00de0-0000-4000-8000-000000000000` a `...ffffffffffff`, que é o marcador. O comando apaga apenas linhas simuladas dentro desse intervalo, nas duas tabelas, e reinsere tudo na mesma transação, então pode ser repetido. `pnpm metrics:seed-demo --clear` só remove a demonstração. Os dados não têm telefone, CPF, nome nem endereço, e as vendas usam `customer_id = 0`. O comando recusa rodar com `NODE_ENV=production` e recusa host de `DATABASE_URL` que não seja local (`localhost`, `127.0.0.1`, `::1`, `postgres`), a menos que `SEED_ALLOW_REMOTE=true` esteja definida.
 
-O código fica em `src/cli/metrics-seed-demo*.ts`. Os testes são `src/cli/metrics-seed-demo.data.spec.ts` (geração), `src/cli/metrics-seed-demo.target.spec.ts` (decisão de host e produção) e `tests/metrics/demo-seed.e2e.spec.ts` (seed e `--clear` não tocam linhas alheias).
+O código fica em `src/cli/metrics-seed-demo.ts` e `src/cli/metrics-seed-demo/`. Os testes são `src/cli/metrics-seed-demo/metrics-seed-demo.data.spec.ts` (geração), `src/cli/metrics-seed-demo/metrics-seed-demo.target.spec.ts` (decisão de host e produção) e `tests/metrics/demo-seed.e2e.spec.ts` (seed e `--clear` não tocam linhas alheias).
 
 ## Deploy
 

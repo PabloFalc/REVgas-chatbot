@@ -11,7 +11,6 @@ LIMITE_LINHAS=200
 EXCECOES_TAMANHO="
 src/modules/conversation/flow/steps/address.step.ts:458
 src/modules/conversation/flow/free-text.ts:321
-src/cli/metrics-seed-demo.data.ts:400
 src/modules/conversation/flow/steps/summary.step.ts:390
 src/modules/conversation/flow/messages.ts:240
 src/modules/handoff/handoff.service.ts:336

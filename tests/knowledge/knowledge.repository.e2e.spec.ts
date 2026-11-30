@@ -5,10 +5,10 @@ import { DatabaseModule } from 'src/infra/database/database.module';
 import { db } from 'src/infra/database/drizzle-client';
 import { knowledgeChunks } from 'src/infra/database/schemas/knowledge/knowledge-chunks.table';
 import { FakeEmbeddingClient } from 'src/integrations/llm/fake-embedding.client';
-import { chunkDocuments } from 'src/modules/knowledge/chunker';
 import type { StoredChunk } from 'src/modules/knowledge/contracts/knowledge.types';
-import { KnowledgeRepository } from 'src/modules/knowledge/knowledge.repository';
-import { loadKnowledgeDocuments } from 'src/modules/knowledge/knowledge-files';
+import { chunkDocuments } from 'src/modules/knowledge/ingestion/chunker';
+import { loadKnowledgeDocuments } from 'src/modules/knowledge/ingestion/knowledge-files';
+import { KnowledgeRepository } from 'src/modules/knowledge/search/knowledge.repository';
 
 const MODEL = 'fake-e2e';
 

@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { LlmInvalidOutputError, LlmRateLimitedError } from '../../core/erros/llm/llm.errors';
-import { FakeLlmClient } from '../../integrations/llm/fake-llm.client';
+import { LlmInvalidOutputError, LlmRateLimitedError } from '../../../core/erros/llm/llm.errors';
+import { FakeLlmClient } from '../../../integrations/llm/fake-llm.client';
+import type { AnswerSource } from '../contracts/knowledge.types';
 import { AnswerGateway, buildAnswerPrompt } from './answer.gateway';
-import type { AnswerSource } from './contracts/knowledge.types';
 
 const SOURCES: AnswerSource[] = [
   {

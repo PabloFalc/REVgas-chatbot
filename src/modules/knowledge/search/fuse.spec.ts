@@ -1,4 +1,4 @@
-import type { Candidate } from './contracts/knowledge.types';
+import type { Candidate } from '../contracts/knowledge.types';
 import { fuseCandidates } from './fuse';
 
 const options = { topK: 3, minSimilarity: 0.7, minSimilarityWithText: 0.6 };

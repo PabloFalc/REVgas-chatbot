@@ -20,7 +20,7 @@
       },
       {
         "module": "src/modules/order/order.service.ts",
-        "line": 72,
+        "line": 40,
         "symbol": "async createSale("
       }
     ],
@@ -830,7 +830,7 @@
       },
       {
         "module": "src/modules/order/order.service.ts",
-        "line": 72,
+        "line": 40,
         "symbol": "async createSale("
       }
     ],
@@ -1141,7 +1141,7 @@
       },
       {
         "module": "src/modules/assistant/assistant.gateway.ts",
-        "line": 141,
+        "line": 62,
         "symbol": "async interpret(text: string, context: InterpretContext): Promise<Interpretation | null> {"
       }
     ],
@@ -1301,11 +1301,11 @@
     "implementation": [
       {
         "module": "src/modules/order/order.service.ts",
-        "line": 72,
+        "line": 40,
         "symbol": "async createSale("
       },
       {
-        "module": "src/modules/order/sale-attempts.repository.ts",
+        "module": "src/modules/order/sale-attempts/sale-attempts.repository.ts",
         "line": 31,
         "symbol": "async begin(attempt: SaleAttemptInput): Promise<void> {"
       }
@@ -1375,13 +1375,13 @@
     "description": "Dado POST sem resposta conclusiva (timeout, 429, resposta ilegível, erro de lock), quando a tentativa termina, então vira `uncertain`, o cliente vai a humano e não há retry",
     "implementation": [
       {
-        "module": "src/modules/order/order.service.ts",
-        "line": 37,
-        "symbol": "function saleOutcomeOf(error: unknown): SaleAttemptOutcome {"
+        "module": "src/modules/order/sale-outcome.ts",
+        "line": 20,
+        "symbol": "export function saleOutcomeOf(error: unknown): SaleAttemptOutcome {"
       },
       {
         "module": "src/modules/order/order.service.ts",
-        "line": 72,
+        "line": 40,
         "symbol": "async createSale("
       },
       {
@@ -1472,9 +1472,9 @@
     "description": "Dado recusa definitiva do ERP (422), quando ocorre, então o cliente vê motivo próprio, sem número de pedido",
     "implementation": [
       {
-        "module": "src/modules/order/order.service.ts",
-        "line": 37,
-        "symbol": "function saleOutcomeOf(error: unknown): SaleAttemptOutcome {"
+        "module": "src/modules/order/sale-outcome.ts",
+        "line": 20,
+        "symbol": "export function saleOutcomeOf(error: unknown): SaleAttemptOutcome {"
       },
       {
         "module": "src/modules/conversation/flow/steps/summary.step.ts",
@@ -1596,12 +1596,12 @@
     "description": "Dado confirmação duplicada ou concorrente no mesmo ciclo, então existe 1 venda e 1 número entregue",
     "implementation": [
       {
-        "module": "src/modules/order/sale-attempts.repository.ts",
+        "module": "src/modules/order/sale-attempts/sale-attempts.repository.ts",
         "line": 106,
         "symbol": ".onConflictDoNothing({ target: saleAttempts.cycleId })"
       },
       {
-        "module": "src/modules/order/sale-attempts.repository.ts",
+        "module": "src/modules/order/sale-attempts/sale-attempts.repository.ts",
         "line": 31,
         "symbol": "async begin(attempt: SaleAttemptInput): Promise<void> {"
       },
@@ -1667,7 +1667,7 @@
         "symbol": "async claimMessage(messageId: string): Promise<boolean> {"
       },
       {
-        "module": "src/modules/order/sale-attempts.repository.ts",
+        "module": "src/modules/order/sale-attempts/sale-attempts.repository.ts",
         "line": 106,
         "symbol": ".onConflictDoNothing({ target: saleAttempts.cycleId })"
       }
@@ -1723,13 +1723,13 @@
     "description": "Dado `pending` com 60 s ou mais, quando a varredura ou a próxima mensagem passa, então vira `uncertain` e bloqueia nova venda do mesmo cliente",
     "implementation": [
       {
-        "module": "src/modules/order/sale-attempts.sweeper.ts",
+        "module": "src/modules/order/sale-attempts/sale-attempts.sweeper.ts",
         "line": 40,
         "symbol": "async sweep(errorKind: 'restart' | 'stale' = 'restart'): Promise<void> {"
       },
       {
         "module": "src/modules/order/order.service.ts",
-        "line": 139,
+        "line": 107,
         "symbol": "async markAttemptStale(cycleId: string | undefined, track: Track): Promise<void> {"
       },
       {
@@ -1741,13 +1741,13 @@
     "verification": [
       {
         "type": "unit",
-        "file": "src/modules/order/sale-attempts.sweeper.spec.ts",
+        "file": "src/modules/order/sale-attempts/sale-attempts.sweeper.spec.ts",
         "line": 41,
         "text": "it('varre 60 s depois do boot como restart', async () => {"
       },
       {
         "type": "unit",
-        "file": "src/modules/order/sale-attempts.sweeper.spec.ts",
+        "file": "src/modules/order/sale-attempts/sale-attempts.sweeper.spec.ts",
         "line": 54,
         "text": "it('varre de novo a cada intervalo e para no destroy', async () => {"
       },
@@ -1825,7 +1825,7 @@
       },
       {
         "module": "src/modules/order/order.service.ts",
-        "line": 148,
+        "line": 116,
         "symbol": "private async finishAttempt(cycleId: string, outcome: SaleAttemptOutcome): Promise<void> {"
       }
     ],
@@ -2431,7 +2431,7 @@
     "implementation": [
       {
         "module": "src/modules/assistant/assistant.gateway.ts",
-        "line": 141,
+        "line": 62,
         "symbol": "async interpret(text: string, context: InterpretContext): Promise<Interpretation | null> {"
       },
       {
@@ -2480,7 +2480,7 @@
     "implementation": [
       {
         "module": "src/modules/assistant/assistant.gateway.ts",
-        "line": 141,
+        "line": 62,
         "symbol": "async interpret(text: string, context: InterpretContext): Promise<Interpretation | null> {"
       },
       {
@@ -2755,7 +2755,7 @@
     "implementation": [
       {
         "module": "src/modules/assistant/assistant.gateway.ts",
-        "line": 141,
+        "line": 62,
         "symbol": "async interpret(text: string, context: InterpretContext): Promise<Interpretation | null> {"
       },
       {

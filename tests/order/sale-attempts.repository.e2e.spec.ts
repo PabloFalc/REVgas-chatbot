@@ -12,7 +12,7 @@ import {
   SaleAttemptStoreError,
   SaleUncertainError,
 } from 'src/modules/order/contracts/order.types';
-import { SaleAttemptsRepository } from 'src/modules/order/sale-attempts.repository';
+import { SaleAttemptsRepository } from 'src/modules/order/sale-attempts/sale-attempts.repository';
 
 describe('SaleAttemptsRepository (e2e)', () => {
   let moduleRef: TestingModule;

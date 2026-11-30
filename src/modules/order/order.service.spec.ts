@@ -17,7 +17,7 @@ import {
 } from './contracts/order.types';
 import type { OrderRepository } from './order.repository';
 import { OrderService } from './order.service';
-import type { SaleAttemptsRepository } from './sale-attempts.repository';
+import type { SaleAttemptsRepository } from './sale-attempts/sale-attempts.repository';
 
 const PHONE = '5586999991234';
 const CYCLE = '6f1c2b8e-4a1d-4c8e-9f3a-2b7d5e0c1a90';
