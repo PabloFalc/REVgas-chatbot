@@ -88,7 +88,7 @@ Pontos de partida para achar o padrão antes de escrever. Cada linha cita arquiv
 | Emissão do evento | `events.record({ name: 'reminder_sent', ... })` em `src/modules/conversation/reminder.scheduler.ts` |
 | Persistência | `BotEventsRepository` em `src/modules/metrics/bot-events.repository.ts` |
 | Teste | `it('envia e salva mantendo o TTL')` em `src/modules/conversation/reminder.scheduler.spec.ts` |
-| Helper | `isValidCpf` em `src/utils/cpf.ts`; procure antes de duplicar validação |
+| Helper | `isValidCpf` em `src/utils/personal-data/cpf.ts`; procure antes de duplicar validação |
 | Configuração | `src/config/env.ts`; leia o schema, nunca valores secretos |
 | E2E | pasta `tests/` |
 

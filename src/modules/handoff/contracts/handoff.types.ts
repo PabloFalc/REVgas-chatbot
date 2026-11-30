@@ -1,4 +1,4 @@
-import type { Opening, ServiceWindow } from 'src/utils/service-hours';
+import type { Opening, ServiceWindow } from 'src/utils/time/service-hours';
 
 export type HandoffReason =
   | 'customer_request'

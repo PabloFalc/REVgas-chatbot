@@ -8,7 +8,7 @@ import {
   type ViacepAddress,
   type ViacepClient,
 } from '../../integrations/viacep/viacep.client';
-import { sanitizeForLlm } from '../../utils/pii';
+import { sanitizeForLlm } from '../../utils/personal-data/pii';
 import type { AddressDraft } from './contracts/address.types';
 
 const SYSTEM_PROMPT = [

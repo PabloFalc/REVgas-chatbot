@@ -16,7 +16,7 @@ Um diretório por módulo da API RevGás, mais `shared/` com o que é comum. Cad
 
 ```
 src/integrations/revgas/
-  shared/            revgas-http (transporte), mask (maskQuery, usa src/utils/mask), revgas.config,
+  shared/            revgas-http (transporte), mask (maskQuery, usa src/utils/personal-data/mask), revgas.config,
                      pagination, open-enum, validation, fake (FAKE_ID_START + clone, apoio ao simulador)
   establishments/    products/    deals/    payment-types/    customers/    sales/
   testing/           helpers só de teste (http.testing.ts: transporte com fetch falso); fora do build

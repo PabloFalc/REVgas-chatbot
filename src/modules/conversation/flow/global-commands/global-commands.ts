@@ -1,7 +1,7 @@
 import type { Interpretation } from 'src/modules/assistant/contracts/assistant.types';
 import { normalizeText } from 'src/utils/text';
-import { detectEmergency } from '../emergency';
 import type { FlowInput, FlowTools, OrderState, StepResult } from '../flow.types';
+import { detectEmergency } from '../human-handoff/emergency';
 import {
   asksForAgent,
   CANCELLATION_CHOICE,
@@ -14,17 +14,17 @@ import {
   offer,
   requestReasonFor,
   resumeOrderButton,
-} from '../handoff';
+} from '../human-handoff/handoff';
 import { msg } from '../messages/messages';
 import { buttons, text as textReply } from '../messages/replies';
-import { repeatQuestion, withoutQuestionMode } from '../repeat-question';
+import { repeatQuestion, withoutQuestionMode } from '../routing/repeat-question';
 import { asks, start } from '../steps';
 import { cancelAfterFailedSale, checkSaleAttempt } from '../steps/summary/sale-recovery';
 import { discardDraft } from '../steps/summary/summary.step';
 import { textOf } from '../understanding/input';
-import { routeIntent } from '../understanding/intent';
+import { routeIntent } from '../understanding/intent/intent';
 import { hasProfanity } from '../understanding/profanity';
-import { isPausePhrase } from '../understanding/question-signal';
+import { isPausePhrase } from '../understanding/question/question-signal';
 import { cancelKind, isGiveUp, isThanks } from './closing';
 import { isOrderStatusQuestion, orderStatus } from './order-status';
 

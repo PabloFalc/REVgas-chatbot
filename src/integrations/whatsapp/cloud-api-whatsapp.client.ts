@@ -4,7 +4,7 @@ import {
   WhatsappResponseError,
   WhatsappUnknownOutcomeError,
 } from '../../core/erros/whatsapp/whatsapp.errors';
-import { maskPhone } from '../../utils/mask';
+import { maskPhone } from '../../utils/personal-data/mask';
 import { sendWithTimeout } from '../shared/http-outcome';
 import {
   buttonsPayload,

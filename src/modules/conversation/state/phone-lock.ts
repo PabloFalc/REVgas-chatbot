@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import type { PinoLogger } from 'nestjs-pino';
 import { errorInfo, type RedisService } from 'src/infra/cache/redis.service';
-import { MINUTE_SECONDS } from 'src/utils/duration';
 import { errorName } from 'src/utils/error-name';
-import { maskPhone } from 'src/utils/mask';
-import { sleep } from 'src/utils/sleep';
+import { maskPhone } from 'src/utils/personal-data/mask';
+import { MINUTE_SECONDS } from 'src/utils/time/duration';
+import { sleep } from 'src/utils/time/sleep';
 import { LOCK_PREFIX } from './redis-keys';
 
 const LOCK_TTL_SECONDS = 2 * MINUTE_SECONDS;

@@ -6,8 +6,8 @@ import {
   type RevgasClient,
 } from 'src/integrations/revgas/revgas.client';
 import { PAGE_SIZE } from 'src/integrations/revgas/shared/pagination';
-import { DAY_MS } from 'src/utils/duration';
-import { parseBrasiliaTimestamp } from 'src/utils/parse-brasilia-timestamp';
+import { DAY_MS } from 'src/utils/time/duration';
+import { parseBrasiliaTimestamp } from 'src/utils/time/parse-brasilia-timestamp';
 import { type OrderStatus, type SaleOrder, SaleRejectedError } from './contracts/order.types';
 
 const CHANNEL = 'WHATSAPP';

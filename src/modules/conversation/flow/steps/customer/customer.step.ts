@@ -1,4 +1,4 @@
-import { isValidCpf, onlyDigits, removeLongDigitRuns } from 'src/utils/cpf';
+import { isValidCpf, onlyDigits, removeLongDigitRuns } from 'src/utils/personal-data/cpf';
 import {
   type AskFn,
   CPF_STEPS,
@@ -10,14 +10,14 @@ import {
   type StepResult,
 } from '../../flow.types';
 import { answerOrderStatus } from '../../global-commands/order-status';
-import { handoffSummary, identityHandoff } from '../../handoff';
-import { checkCpf, type IdentifiedCustomer, resolveIdentity } from '../../identity';
+import { handoffSummary, identityHandoff } from '../../human-handoff/handoff';
+import { checkCpf, type IdentifiedCustomer, resolveIdentity } from '../../identity/identity';
 import { msg } from '../../messages/messages';
 import { buttons, text } from '../../messages/replies';
-import { nextStep } from '../../next-step';
+import { nextStep } from '../../routing/next-step';
 import { freeText, freeTextOr } from '../../understanding/free-text';
 import { textOf } from '../../understanding/input';
-import { fixedQuestion, looksLikeOrder } from '../../understanding/message-shape';
+import { fixedQuestion, looksLikeOrder } from '../../understanding/question/message-shape';
 import { nameFromText, parseName } from './customer-name';
 import { greeting, welcomeKnown } from './known-customer';
 

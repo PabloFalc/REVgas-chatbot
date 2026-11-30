@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { maskPiiInText } from 'src/utils/mask';
+import { maskPiiInText } from 'src/utils/personal-data/mask';
 
 const JSON_STRING = /"(?:[^"\\]|\\.)*"/g;
 

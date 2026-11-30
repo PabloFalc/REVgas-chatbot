@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { RedisService } from 'src/infra/cache/redis.service';
-import { DAY_SECONDS } from 'src/utils/duration';
 import { errorName } from 'src/utils/error-name';
+import { DAY_SECONDS } from 'src/utils/time/duration';
 import type { DeskContact, DeskThread, HandoffState } from './contracts/handoff.types';
 
 export const HANDOFF_PREFIX = 'handoff:state';

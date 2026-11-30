@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { errorName } from 'src/utils/error-name';
 import { createLogger } from '../../config/plugins/pino.config';
-import { removeLongDigitRuns } from '../../utils/cpf';
-import { PII_MARKER, sanitizeForLlm } from '../../utils/pii';
+import { removeLongDigitRuns } from '../../utils/personal-data/cpf';
+import { PII_MARKER, sanitizeForLlm } from '../../utils/personal-data/pii';
 import { AnswerGateway } from './answer/answer.gateway';
 import { ANSWER_MAX_LENGTH, BROAD_ANSWER_MAX_LENGTH, checkAnswer } from './answer/answer-checks';
 import { answerStyleOf } from './answer/answer-style';

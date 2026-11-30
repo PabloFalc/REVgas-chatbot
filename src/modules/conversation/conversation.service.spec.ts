@@ -21,7 +21,7 @@ import type { SaleNotice } from './contracts/conversation.types';
 import { ConversationService } from './conversation.service';
 import { runFlow } from './flow/flow';
 import { CPF_STEPS, type OrderState, ToolError } from './flow/flow.types';
-import { QUEUE_LEAVE_CHOICE, queueNotice } from './flow/handoff';
+import { QUEUE_LEAVE_CHOICE, queueNotice } from './flow/human-handoff/handoff';
 import { msg } from './flow/messages/messages';
 import { text } from './flow/messages/replies';
 import { createFakeTools } from './flow/testing/fake-tools';

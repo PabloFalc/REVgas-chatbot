@@ -1,5 +1,5 @@
 import { ChatwootError } from 'src/core/erros/chatwoot/chatwoot.errors';
-import { parseServiceHours } from 'src/utils/service-hours';
+import { parseServiceHours } from 'src/utils/time/service-hours';
 import { describe, expect, it, vi } from 'vitest';
 import type { HandoffState } from './contracts/handoff.types';
 import { EMERGENCY_NOTE, EXPIRED_NOTE, LEFT_NOTE } from './contracts/handoff-note';

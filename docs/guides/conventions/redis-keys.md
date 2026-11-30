@@ -2,7 +2,7 @@
 
 Todas as chaves seguem `<prefixo>:<chave>`, em que a chave é, em geral, o telefone do cliente. A tabela lista o prefixo, o TTL, o que a chave guarda e onde o valor é definido. Para conferir as retenções do [ADR 0022](https://github.com/FelipeDuan/revgas-planejamento/blob/main/docs/adr/0022-dados-pessoais-fora-do-llm-e-retencao.md) (vínculo de 7 dias, rascunho de 900 s e deduplicação de 24 h), compare com as linhas `conversation:identity`, `conversation:order` e `whatsapp:inbound`.
 
-Os tempos ficam em segundos e são escritos com `MINUTE_SECONDS`, `HOUR_SECONDS` e `DAY_SECONDS` de `src/utils/duration.ts`.
+Os tempos ficam em segundos e são escritos com `MINUTE_SECONDS`, `HOUR_SECONDS` e `DAY_SECONDS` de `src/utils/time/duration.ts`.
 
 | Prefixo | TTL | Guarda | Origem |
 |---|---|---|---|

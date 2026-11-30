@@ -93,7 +93,7 @@ Dependency rules:
 - **Secrets** (`REVGAS_API_KEY`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`, `LLM_API_KEY`,
   `EMBEDDING_API_KEY`, `CHATWOOT_API_TOKEN`, `CHATWOOT_BOT_TOKEN`, `CHATWOOT_WEBHOOK_SECRET`)
   stay server-side — never in responses, logs or AI prompts.
-- **LGPD:** mask customer CPF, phone and address in logs with `src/utils/mask`. CPF digits never
+- **LGPD:** mask customer CPF, phone and address in logs with `src/utils/personal-data/mask`. CPF digits never
   go to logs, replies, AI prompts or Chatwoot (`[CPF ocultado]`).
 - **DTOs** are Zod schemas via `createZodDto`. Routes document and validate their output with
   `@ApiDoc(doc)` (`docs/guides/conventions/api-doc.md`).

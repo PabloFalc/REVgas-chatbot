@@ -1,11 +1,11 @@
 import type { OrderStatus } from 'src/modules/order/contracts/order.types';
 import { normalizeText } from 'src/utils/text';
 import type { FlowTools, OrderState, StepResult } from '../flow.types';
-import { identityHandoff, offer, orderStartButton } from '../handoff';
-import { resolveIdentity } from '../identity';
+import { identityHandoff, offer, orderStartButton } from '../human-handoff/handoff';
+import { resolveIdentity } from '../identity/identity';
 import { msg } from '../messages/messages';
 import { buttons, text } from '../messages/replies';
-import { repeatQuestion } from '../repeat-question';
+import { repeatQuestion } from '../routing/repeat-question';
 
 const STATUS_PHRASES = [
   /\bstatus (?:do |de |de um |do meu )?pedido\b/,

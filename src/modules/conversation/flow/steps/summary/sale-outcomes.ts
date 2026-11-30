@@ -9,7 +9,7 @@ import {
   type StepResult,
   ToolError,
 } from '../../flow.types';
-import { handoff, handoffButton, handoffSummary } from '../../handoff';
+import { handoff, handoffButton, handoffSummary } from '../../human-handoff/handoff';
 import { msg } from '../../messages/messages';
 import { buttons, text } from '../../messages/replies';
 

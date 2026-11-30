@@ -1,7 +1,7 @@
 import type { FlowTools, OrderState, StepResult } from '../../flow.types';
 import { msg } from '../../messages/messages';
 import { text } from '../../messages/replies';
-import { nextStep } from '../../next-step';
+import { nextStep } from '../../routing/next-step';
 import { nextRevision } from './confirmation-revision';
 import { submitSale } from './sale-submission';
 

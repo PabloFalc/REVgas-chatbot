@@ -14,7 +14,7 @@ import {
   type StepResult,
   ToolError,
 } from './flow.types';
-import { HANDOFF_CHOICE, ORDER_START_CHOICE, offer, queueNotice } from './handoff';
+import { HANDOFF_CHOICE, ORDER_START_CHOICE, offer, queueNotice } from './human-handoff/handoff';
 import { msg } from './messages/messages';
 import { buttons, text } from './messages/replies';
 import { asks, handlers } from './steps';

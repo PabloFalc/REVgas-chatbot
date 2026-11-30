@@ -3,7 +3,7 @@ import {
   WhatsappResponseError,
   WhatsappUnknownOutcomeError,
 } from '../../core/erros/whatsapp/whatsapp.errors';
-import { maskPhone } from '../../utils/mask';
+import { maskPhone } from '../../utils/personal-data/mask';
 import { FailureQueue } from '../testing/failure-queue';
 import type { WhatsappLogger } from './cloud-api-whatsapp.client';
 import {

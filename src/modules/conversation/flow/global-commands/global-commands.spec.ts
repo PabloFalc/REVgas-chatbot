@@ -6,7 +6,7 @@ import {
   offer,
   orderStartButton,
   queueNotice,
-} from '../handoff';
+} from '../human-handoff/handoff';
 import { msg } from '../messages/messages';
 import { buttons, text } from '../messages/replies';
 import { asks } from '../steps';

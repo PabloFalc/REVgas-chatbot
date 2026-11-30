@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
 import { errorName } from 'src/utils/error-name';
-import { maskPhone } from 'src/utils/mask';
+import { maskPhone } from 'src/utils/personal-data/mask';
 import { AddressService } from '../../address/address.service';
 import { AiUsageRepository } from '../../assistant/ai-usage.repository';
 import { AssistantGateway } from '../../assistant/assistant.gateway';
@@ -17,7 +17,7 @@ import { OrderService } from '../../order/order.service';
 import type { FlowTools, OrderState } from '../flow/flow.types';
 import { MAX_CPF_ATTEMPTS } from '../flow/flow.types';
 import { STUCK_AFTER } from '../flow/understanding/free-text';
-import { OFFENSE_AFTER } from '../flow/understanding/intent';
+import { OFFENSE_AFTER } from '../flow/understanding/intent/intent';
 import { ConversationRepository } from '../state/conversation.repository';
 import { resolvedOutcome, trackCustomerFailure } from './flow-tools-metrics';
 

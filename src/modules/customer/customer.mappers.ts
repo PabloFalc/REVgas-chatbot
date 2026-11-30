@@ -1,6 +1,6 @@
 import type { RevgasCustomer } from '../../integrations/revgas/customers/customers.schemas';
 import type { RevgasSale } from '../../integrations/revgas/sales/sales.schemas';
-import { onlyDigits } from '../../utils/cpf';
+import { onlyDigits } from '../../utils/personal-data/cpf';
 import { normalizeText } from '../../utils/text';
 import type { Address } from '../address/contracts/address.types';
 import type { Customer, CustomerCandidate, LastOrder } from './contracts/customer.types';

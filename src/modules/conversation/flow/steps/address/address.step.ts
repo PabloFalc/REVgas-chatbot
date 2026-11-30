@@ -12,10 +12,10 @@ import {
 } from '../../flow.types';
 import { msg } from '../../messages/messages';
 import { text } from '../../messages/replies';
-import { nextStep } from '../../next-step';
+import { nextStep } from '../../routing/next-step';
 import { freeText, keepOfferedProduct } from '../../understanding/free-text';
 import { choiceOf, textOf } from '../../understanding/input';
-import { yesNo } from '../../understanding/typed-answers';
+import { yesNo } from '../../understanding/options/typed-answers';
 import { askAddressField, confirmAddress, withoutDraft } from './address-draft';
 import { handleAskAddressField } from './address-field-answer';
 import { chooseAddress, handleChooseAddress } from './address-selection';

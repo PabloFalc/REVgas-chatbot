@@ -3,10 +3,10 @@ import { normalizeText } from 'src/utils/text';
 import type { AskFn, FlowTools, HandleFn, OrderState, Step, StepResult } from '../../flow.types';
 import { msg } from '../../messages/messages';
 import { buttons, text } from '../../messages/replies';
-import { nextStep } from '../../next-step';
+import { nextStep } from '../../routing/next-step';
 import { freeText, freeTextOr } from '../../understanding/free-text';
 import { choiceOf, textOf } from '../../understanding/input';
-import { parseQuantity } from '../../understanding/typed-answers';
+import { parseQuantity } from '../../understanding/options/typed-answers';
 
 const chooseQuantity: AskFn = async state => ({
   state: { ...state, step: 'chooseQuantity' },

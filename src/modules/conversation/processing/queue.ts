@@ -2,8 +2,8 @@ import type { PinoLogger } from 'nestjs-pino';
 import type { HandoffService } from 'src/modules/handoff/handoff.service';
 import type { IncomingMessage } from '../contracts/conversation.types';
 import { errorInfo } from '../error-info';
-import { detectEmergency } from '../flow/emergency';
 import type { OrderState } from '../flow/flow.types';
+import { detectEmergency } from '../flow/human-handoff/emergency';
 import {
   asksForAgent,
   asksToLeaveQueue,
@@ -11,7 +11,7 @@ import {
   ORDER_START_CHOICE,
   QUEUE_LEAVE_CHOICE,
   queueNotice,
-} from '../flow/handoff';
+} from '../flow/human-handoff/handoff';
 import { msg } from '../flow/messages/messages';
 import { text } from '../flow/messages/replies';
 import type { TurnDeps, TurnInput } from './turn';

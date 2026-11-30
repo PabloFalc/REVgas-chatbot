@@ -7,7 +7,7 @@ import { createHttpRevgasClient } from '../src/integrations/revgas/http-revgas.c
 import type { RevgasClient } from '../src/integrations/revgas/revgas.client';
 import { resolveRevgasConfig } from '../src/integrations/revgas/shared/revgas.config';
 import { RevgasHttp } from '../src/integrations/revgas/shared/revgas-http';
-import { isValidCpf } from '../src/utils/cpf';
+import { isValidCpf } from '../src/utils/personal-data/cpf';
 
 const DEFAULT_ESTABLISHMENT_ID = 2580;
 const WRITES = process.env.REVGAS_LIVE_WRITES === 'true';

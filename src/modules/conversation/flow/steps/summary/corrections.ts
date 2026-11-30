@@ -1,10 +1,10 @@
 import type { AskFn, FlowInput, HandleFn } from '../../flow.types';
 import { msg } from '../../messages/messages';
 import { buttons } from '../../messages/replies';
-import { nextStep } from '../../next-step';
+import { nextStep } from '../../routing/next-step';
 import { freeText } from '../../understanding/free-text';
 import { choiceOf, textOf } from '../../understanding/input';
-import { matchOption } from '../../understanding/option-match';
+import { matchOption } from '../../understanding/options/option-match';
 import { nextRevision } from './confirmation-revision';
 
 export const chooseCorrection: AskFn = async state => ({

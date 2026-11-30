@@ -4,7 +4,7 @@ import { WhatsappError } from 'src/core/erros/whatsapp/whatsapp.errors';
 import type { DeskEvent } from 'src/modules/handoff/contracts/handoff.types';
 import { HandoffService } from 'src/modules/handoff/handoff.service';
 import { errorName } from 'src/utils/error-name';
-import { maskPhone } from 'src/utils/mask';
+import { maskPhone } from 'src/utils/personal-data/mask';
 import { truncate } from 'src/utils/text';
 import { MessagingGateway } from '../messaging.gateway';
 import { ConversationRepository } from '../state/conversation.repository';

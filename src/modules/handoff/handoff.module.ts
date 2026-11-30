@@ -3,14 +3,14 @@ import { env } from 'src/config/env';
 import { CacheModule } from 'src/infra/cache/cache.module';
 import { ChatwootModule } from 'src/integrations/chatwoot/chatwoot.module';
 import { MetricsModule } from 'src/modules/metrics/metrics.module';
-import { parseServiceHours } from 'src/utils/service-hours';
+import { parseServiceHours } from 'src/utils/time/service-hours';
 import { DeskGateway } from './desk/desk.gateway';
 import { DeskMirrorService } from './desk/desk-mirror.service';
 import { DeskNoticesService } from './desk/desk-notices.service';
 import { HandoffRepository } from './handoff.repository';
 import { HandoffService } from './handoff.service';
 import { HANDOFF_CLOCK, SERVICE_HOURS } from './handoff.tokens';
-import { HandoffActiveStateService } from './handoff-active-state.service';
+import { HandoffActiveStateService } from './lifecycle/handoff-active-state.service';
 import { QueueSnapshotScheduler } from './queue-snapshot.scheduler';
 
 @Module({

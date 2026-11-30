@@ -4,7 +4,7 @@ import type {
 } from 'src/modules/assistant/contracts/assistant.types';
 import { describe, expect, it, vi } from 'vitest';
 import { type FlowInput, type FlowTools, MAX_QUANTITY, type OrderState } from '../flow.types';
-import { HANDOFF_CHOICE, ORDER_START_CHOICE, offer } from '../handoff';
+import { HANDOFF_CHOICE, ORDER_START_CHOICE, offer } from '../human-handoff/handoff';
 import { msg } from '../messages/messages';
 import { buttons, text } from '../messages/replies';
 import { handlers } from '../steps';
@@ -12,7 +12,7 @@ import { createFakeTools, FAKE_NOW, type FakeTools } from '../testing/fake-tools
 import { applyInterpretation, type Catalog } from './apply-interpretation';
 import { readFirstMessage, seedFromInterpretation } from './first-message';
 import { freeText, keepOfferedProduct } from './free-text';
-import { isGreetingOnly, looksLikeOrder, shouldInterpret } from './message-shape';
+import { isGreetingOnly, looksLikeOrder, shouldInterpret } from './question/message-shape';
 
 const agentBtn = { id: HANDOFF_CHOICE, title: msg.talkToAgent };
 const resumeBtn = { id: ORDER_START_CHOICE, title: msg.resumeOrder };

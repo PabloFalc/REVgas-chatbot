@@ -2,14 +2,14 @@ import type { PinoLogger } from 'nestjs-pino';
 import { FakeChatwootClient } from 'src/integrations/chatwoot/fake-chatwoot.client';
 import type { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
 import { mockOf } from 'src/testing/mock-of';
-import type { ServiceWindow } from 'src/utils/service-hours';
+import type { ServiceWindow } from 'src/utils/time/service-hours';
 import type { DeskContact, DeskThread, HandoffState } from '../contracts/handoff.types';
 import { DeskGateway } from '../desk/desk.gateway';
 import { DeskMirrorService, type TurnRecord } from '../desk/desk-mirror.service';
 import { DeskNoticesService } from '../desk/desk-notices.service';
 import type { HandoffRepository } from '../handoff.repository';
 import { HandoffService } from '../handoff.service';
-import { HandoffActiveStateService } from '../handoff-active-state.service';
+import { HandoffActiveStateService } from '../lifecycle/handoff-active-state.service';
 
 export const PHONE = '5585999990000';
 export const NOW = new Date('2026-11-09T10:00:00-03:00');

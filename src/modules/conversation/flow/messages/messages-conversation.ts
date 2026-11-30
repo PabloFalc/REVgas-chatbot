@@ -1,5 +1,5 @@
 import type { BasePrice } from 'src/modules/catalog/contracts/catalog.types';
-import type { Opening, ServiceWindow } from 'src/utils/service-hours';
+import type { Opening, ServiceWindow } from 'src/utils/time/service-hours';
 import { type Step } from '../flow.types';
 import {
   addressFull,

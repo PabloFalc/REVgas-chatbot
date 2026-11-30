@@ -7,7 +7,7 @@ import { DeskMirrorService } from 'src/modules/handoff/desk/desk-mirror.service'
 import { DeskNoticesService } from 'src/modules/handoff/desk/desk-notices.service';
 import type { HandoffRepository } from 'src/modules/handoff/handoff.repository';
 import { HandoffService } from 'src/modules/handoff/handoff.service';
-import { HandoffActiveStateService } from 'src/modules/handoff/handoff-active-state.service';
+import { HandoffActiveStateService } from 'src/modules/handoff/lifecycle/handoff-active-state.service';
 import type { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
 import { describe, expect, it, vi } from 'vitest';
 import { MessagingGateway } from '../messaging.gateway';

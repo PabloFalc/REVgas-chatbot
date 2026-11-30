@@ -180,7 +180,7 @@ Respostas da base (módulo ligado ao fluxo):
 
 Guard rails do fluxo (entregues, etapa B):
 
-- **Emergência de gás sem IA:** vazamento ou cheiro de gás (`flow/emergency.ts`, frases mais regra de
+- **Emergência de gás sem IA:** vazamento ou cheiro de gás (`flow/human-handoff/emergency.ts`, frases mais regra de
   proximidade entre palavra de gás e de vazamento) é tratado antes de qualquer comando, em qualquer
   etapa e sem pedido em andamento. Resposta: texto fixo de segurança (Bombeiros, 193) e fila do
   atendente com o motivo `emergency`; se o cliente já está na fila (`queued`), o bot também deixa a

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { parseServiceHours } from '../../utils/service-hours';
+import { parseServiceHours } from '../../utils/time/service-hours';
 import { emptyAsUndefined } from './empty-as-undefined';
 
 export const deskEnv = {

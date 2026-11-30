@@ -1,5 +1,5 @@
 import type { Interpretation } from 'src/modules/assistant/contracts/assistant.types';
-import { removeCpfMentions, removeLongDigitRuns } from 'src/utils/cpf';
+import { removeCpfMentions, removeLongDigitRuns } from 'src/utils/personal-data/cpf';
 import type { Reply } from '../../contracts/conversation.types';
 import {
   CPF_STEPS,
@@ -8,17 +8,17 @@ import {
   type Step,
   type StepResult,
 } from '../flow.types';
-import { offer } from '../handoff';
+import { offer } from '../human-handoff/handoff';
 import { msg } from '../messages/messages';
 import { text } from '../messages/replies';
-import { nextStep } from '../next-step';
-import { repeatQuestion } from '../repeat-question';
+import { nextStep } from '../routing/next-step';
+import { repeatQuestion } from '../routing/repeat-question';
 import { asks } from '../steps/registry';
 import { applyInterpretation, type Catalog } from './apply-interpretation';
 import { notedReplies } from './first-message';
-import { routeIntent } from './intent';
+import { routeIntent } from './intent/intent';
 import { contextOf, loadCatalog, MIN_CONFIDENCE } from './interpretation-context';
-import { fixedQuestion, shouldInterpret } from './message-shape';
+import { fixedQuestion, shouldInterpret } from './question/message-shape';
 
 const CPF_STEP_DIGITS = 3;
 export const STUCK_AFTER = 3;

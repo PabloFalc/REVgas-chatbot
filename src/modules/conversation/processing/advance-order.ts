@@ -1,14 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import type { PinoLogger } from 'nestjs-pino';
 import { errorName } from 'src/utils/error-name';
-import { maskPhone } from 'src/utils/mask';
+import { maskPhone } from 'src/utils/personal-data/mask';
 import type { IncomingMessage, Reply } from '../contracts/conversation.types';
 import { errorInfo } from '../error-info';
 import { runFlow } from '../flow/flow';
 import type { OrderState, StepResult, ToolError } from '../flow/flow.types';
 import { msg } from '../flow/messages/messages';
 import { text } from '../flow/messages/replies';
-import { QUESTION_NUDGE_AFTER_MS, REMINDER_AFTER_MS } from '../flow/reminder';
+import { QUESTION_NUDGE_AFTER_MS, REMINDER_AFTER_MS } from '../flow/routing/reminder';
 import type { FlowToolsService } from '../flow-tools/flow-tools';
 import type { ConversationRepository } from '../state/conversation.repository';
 import { markRecentSale } from './recent-sale';
