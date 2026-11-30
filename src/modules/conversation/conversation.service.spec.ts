@@ -10,7 +10,7 @@ import { FakeWhatsappClient } from 'src/integrations/whatsapp/fake-whatsapp.clie
 import { textWebhook, webhookPayload } from 'src/integrations/whatsapp/testing/webhook.testing';
 import { parseWebhook } from 'src/integrations/whatsapp/webhook/webhook.parser';
 import type { DeskMirrorService, ForwardResult } from 'src/modules/handoff/desk-mirror.service';
-import type { HandoffService } from 'src/modules/handoff/handoff.service';
+import type { EmergencyResult, HandoffService } from 'src/modules/handoff/handoff.service';
 import { mockOf } from 'src/testing/mock-of';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BotEventsRepository } from '../metrics/bot-events.repository';
@@ -87,7 +87,7 @@ function setup(whatsapp = new FakeWhatsappClient()) {
   const flowTools = mockOf<FlowToolsService>()({ forPhone: vi.fn(() => createFakeTools()) });
   const handoff = mockOf<HandoffService>()({
     routeFor: vi.fn(async () => 'bot' as 'bot' | 'queued' | 'agent'),
-    flagEmergency: vi.fn(async () => undefined),
+    flagEmergency: vi.fn(async () => 'delivered' as EmergencyResult),
     registerQueueReply: vi.fn(async () => 1),
     canLeaveQueue: vi.fn(async () => true),
     leaveQueue: vi.fn(async () => 'left' as 'left' | 'kept' | 'not_queued'),
@@ -1069,6 +1069,114 @@ describe('ConversationService atendente', () => {
     expect(whatsapp.sent).toHaveLength(1);
     expect(logger.warn).toHaveBeenCalled();
     expect(logger.error).not.toHaveBeenCalled();
+  });
+
+  it('registra desk_forward_failed só quando o repasse da mensagem falha', async () => {
+    const { service, handoff, mirror, events } = setup();
+    handoff.routeFor.mockResolvedValue('agent');
+    mirror.forwardToAgent.mockResolvedValueOnce('failed');
+    mirror.forwardToAgent.mockResolvedValueOnce('delivered');
+    mirror.forwardToAgent.mockResolvedValueOnce('no_active_conversation');
+    mirror.forwardToAgent.mockResolvedValueOnce('desk_disabled');
+
+    for (const id of ['F1', 'F2', 'F3', 'F4']) {
+      await service.handle(parseWebhook(textWebhook('oi', `wamid.${id}`)));
+    }
+
+    const failed = events.record.mock.calls.filter(
+      ([event]) => event.name === 'desk_forward_failed',
+    );
+    expect(failed).toEqual([[{ name: 'desk_forward_failed', reason: 'message' }]]);
+  });
+
+  it('registra desk_forward_failed quando o aviso de emergência falha', async () => {
+    const { service, handoff, events } = setup();
+    handoff.routeFor.mockResolvedValue('agent');
+    handoff.flagEmergency.mockResolvedValueOnce('failed');
+    handoff.flagEmergency.mockResolvedValueOnce('delivered');
+    handoff.flagEmergency.mockResolvedValueOnce('no_active_conversation');
+    handoff.flagEmergency.mockResolvedValueOnce('desk_disabled');
+
+    for (const id of ['G1', 'G2', 'G3', 'G4']) {
+      await service.handle(parseWebhook(textWebhook('tem cheiro de gás aqui', `wamid.${id}`)));
+    }
+
+    const failed = events.record.mock.calls.filter(
+      ([event]) => event.name === 'desk_forward_failed',
+    );
+    expect(failed).toEqual([[{ name: 'desk_forward_failed', reason: 'emergency' }]]);
+  });
+
+  it('emergência avisada ao atendente loga o sucesso', async () => {
+    const { service, handoff, logger } = setup();
+    handoff.routeFor.mockResolvedValueOnce('agent');
+
+    await service.handle(parseWebhook(textWebhook('tem cheiro de gás aqui', 'wamid.EA1')));
+
+    expect(logger.info).toHaveBeenCalledWith(expect.anything(), 'Emergência avisada ao atendente');
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+
+  it('emergência que não chegou ao atendente não loga sucesso e avisa a falha', async () => {
+    const { service, whatsapp, handoff, logger } = setup();
+    handoff.routeFor.mockResolvedValueOnce('agent');
+    handoff.flagEmergency.mockResolvedValueOnce('failed');
+
+    await service.handle(parseWebhook(textWebhook('tem cheiro de gás aqui', 'wamid.EA2')));
+
+    expect(logger.info).not.toHaveBeenCalledWith(
+      expect.anything(),
+      'Emergência avisada ao atendente',
+    );
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.anything(),
+      'Emergência não chegou ao atendente',
+    );
+    expect(JSON.stringify(logger.warn.mock.calls)).not.toContain('5586999991234');
+    expect(whatsapp.sent).toHaveLength(1);
+    expect(JSON.stringify(whatsapp.sent[0].body)).toContain(msg.emergency);
+  });
+
+  it('emergência sem conversa ativa ou com atendimento desligado não loga sucesso', async () => {
+    const { service, handoff, logger } = setup();
+    handoff.routeFor.mockResolvedValue('agent');
+    handoff.flagEmergency.mockResolvedValueOnce('no_active_conversation');
+    handoff.flagEmergency.mockResolvedValueOnce('desk_disabled');
+
+    await service.handle(parseWebhook(textWebhook('tem cheiro de gás aqui', 'wamid.EA3')));
+    await service.handle(parseWebhook(textWebhook('socorro, vazando gás', 'wamid.EA4')));
+
+    expect(logger.info).not.toHaveBeenCalledWith(
+      expect.anything(),
+      'Emergência avisada ao atendente',
+    );
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.anything(),
+      'Emergência não avisada: sem conversa ativa no atendimento',
+    );
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.anything(),
+      'Emergência não avisada: atendimento desligado',
+    );
+  });
+
+  it('emergência na fila com aviso falho ainda entrega a instrução de segurança ao cliente', async () => {
+    const { service, whatsapp, handoff, logger } = setup();
+    handoff.routeFor.mockResolvedValueOnce('queued');
+    handoff.flagEmergency.mockResolvedValueOnce('failed');
+
+    await service.handle(parseWebhook(textWebhook('tem cheiro de gás aqui', 'wamid.EA5')));
+
+    expect(whatsapp.sent).toHaveLength(2);
+    expect(JSON.stringify(whatsapp.sent[0].body)).toContain(msg.emergency);
+    expect(logger.info).not.toHaveBeenCalledWith(
+      expect.anything(),
+      'Emergência avisada ao atendente',
+    );
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.anything(),
+      'Emergência não chegou ao atendente',
+    );
   });
 
   it('repasse entregue loga o sucesso', async () => {

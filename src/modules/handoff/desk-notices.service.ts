@@ -6,10 +6,12 @@ import type { HandoffState } from './contracts/handoff.types';
 import { EMERGENCY_NOTE, pendingSaleNote, WINDOW_CLOSED_NOTE } from './contracts/handoff-note';
 import { DeskGateway } from './desk.gateway';
 import { errorKind, isGone, warnDesk } from './desk-errors';
-import { DeskMirrorService } from './desk-mirror.service';
+import { DeskMirrorService, type ForwardResult } from './desk-mirror.service';
 import { HandoffRepository } from './handoff.repository';
 import { HandoffActiveStateService } from './handoff-active-state.service';
 import { canLeave } from './handoff-state';
+
+export type EmergencyResult = ForwardResult;
 
 @Injectable()
 export class DeskNoticesService {
@@ -23,7 +25,7 @@ export class DeskNoticesService {
     this.logger.setContext(DeskNoticesService.name);
   }
 
-  async announceEmergency(phone: string, state: HandoffState): Promise<void> {
+  async announceEmergency(phone: string, state: HandoffState): Promise<boolean> {
     if (state.status === 'queued' && canLeave(state)) {
       try {
         await this.repo.saveState(phone, { ...state, emergency: true });
@@ -36,21 +38,25 @@ export class DeskNoticesService {
     }
     try {
       await this.desk.postNote(state.conversationId, EMERGENCY_NOTE);
+      return true;
     } catch (error) {
       this.warn(phone, error, 'Falha ao avisar a emergência ao atendente');
+      return false;
     }
   }
 
-  async flagEmergency(phone: string): Promise<void> {
-    if (!this.desk.enabled) return;
+  async flagEmergency(phone: string): Promise<EmergencyResult> {
+    if (!this.desk.enabled) return 'desk_disabled';
     try {
       const state = await this.active.load(phone);
-      if (!state) return;
-      await this.announceEmergency(phone, state);
+      if (!state) return 'no_active_conversation';
+      const announced = await this.announceEmergency(phone, state);
       await this.markUrgent(phone, state.conversationId);
+      return announced ? 'delivered' : 'failed';
     } catch (error) {
       await this.mirror.forgetIfGone(phone, error);
       this.warn(phone, error, 'Falha ao avisar a emergência ao atendente');
+      return 'failed';
     }
   }
 

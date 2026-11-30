@@ -14,7 +14,7 @@ import { handoffNote, LEFT_NOTE } from './contracts/handoff-note';
 import { DeskGateway } from './desk.gateway';
 import { isGone, warnDesk } from './desk-errors';
 import { DeskMirrorService } from './desk-mirror.service';
-import { DeskNoticesService } from './desk-notices.service';
+import { DeskNoticesService, type EmergencyResult } from './desk-notices.service';
 import { HandoffRepository } from './handoff.repository';
 import { HANDOFF_CLOCK, type HandoffClock, SERVICE_HOURS } from './handoff.tokens';
 import { HandoffActiveStateService } from './handoff-active-state.service';
@@ -28,6 +28,8 @@ import {
   withQueueReply,
 } from './handoff-state';
 import { ticketMetaFor } from './needs-human';
+
+export type { EmergencyResult };
 
 @Injectable()
 export class HandoffService {
@@ -97,11 +99,19 @@ export class HandoffService {
       }),
     );
     try {
+      await this.desk.setStatus(conversationId, 'open');
+    } catch (error) {
+      if (isGone(error)) throw error;
+      this.warn(phone, error, 'Falha ao abrir o ticket; o ticket não foi aberto para o atendente');
+      this.events?.record({ name: 'desk_forward_failed', reason: 'handoff' });
+      await this.repo.clearState(phone);
+      return outcome('unavailable');
+    }
+    try {
       await this.desk.postNote(
         conversationId,
         hideCpfs(handoffNote(request.reason, request.summary)),
       );
-      await this.desk.setStatus(conversationId, 'open');
     } catch (error) {
       if (isGone(error)) throw error;
       this.warn(phone, error, 'Falha ao anotar o ticket; handoff mantido na fila');
@@ -127,7 +137,7 @@ export class HandoffService {
     return state.status === 'active' ? 'agent' : 'queued';
   }
 
-  flagEmergency(phone: string): Promise<void> {
+  flagEmergency(phone: string): Promise<EmergencyResult> {
     return this.notices.flagEmergency(phone);
   }
 

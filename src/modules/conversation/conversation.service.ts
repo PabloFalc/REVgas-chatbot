@@ -10,7 +10,7 @@ import type {
 } from 'src/integrations/whatsapp/webhook/webhook.schemas';
 import type { DeskInbound } from 'src/modules/handoff/contracts/handoff.types';
 import { DeskMirrorService, type ForwardResult } from 'src/modules/handoff/desk-mirror.service';
-import { HandoffService } from 'src/modules/handoff/handoff.service';
+import { type EmergencyResult, HandoffService } from 'src/modules/handoff/handoff.service';
 import { maskPhone } from 'src/utils/mask';
 import { BotEventsRepository } from '../metrics/bot-events.repository';
 import type { MetricEvent } from '../metrics/contracts/metrics.types';
@@ -98,6 +98,12 @@ const FORWARD_NOT_DELIVERED: Record<Exclude<ForwardResult, 'delivered'>, string>
   failed: 'Mensagem do cliente não chegou ao atendente',
   no_active_conversation: 'Mensagem do cliente não repassada: sem conversa ativa no atendimento',
   desk_disabled: 'Mensagem do cliente não repassada: atendimento desligado',
+};
+
+const EMERGENCY_NOT_NOTIFIED: Record<Exclude<EmergencyResult, 'delivered'>, string> = {
+  failed: 'Emergência não chegou ao atendente',
+  no_active_conversation: 'Emergência não avisada: sem conversa ativa no atendimento',
+  desk_disabled: 'Emergência não avisada: atendimento desligado',
 };
 
 type Delivery = { cycleId?: string; saleId?: number };
@@ -389,6 +395,7 @@ export class ConversationService {
       const result = await this.deskMirror.forwardToAgent(phone, inbound);
       if (result === 'delivered') this.logger.info(log, 'Mensagem repassada ao atendente');
       else this.logger.warn(log, FORWARD_NOT_DELIVERED[result]);
+      if (result === 'failed') this.track({ name: 'desk_forward_failed', reason: 'message' });
     } catch (error) {
       this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao repassar ao atendente');
     }
@@ -404,8 +411,10 @@ export class ConversationService {
 
   private async flagEmergency(phone: string, log: object): Promise<void> {
     try {
-      await this.handoff.flagEmergency(phone);
-      this.logger.info(log, 'Emergência avisada ao atendente');
+      const result = await this.handoff.flagEmergency(phone);
+      if (result === 'delivered') this.logger.info(log, 'Emergência avisada ao atendente');
+      else this.logger.warn(log, EMERGENCY_NOT_NOTIFIED[result]);
+      if (result === 'failed') this.track({ name: 'desk_forward_failed', reason: 'emergency' });
     } catch (error) {
       this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao avisar a emergência');
     }

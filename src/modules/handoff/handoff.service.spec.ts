@@ -67,6 +67,76 @@ describe('HandoffService', () => {
       ).toBe('alreadyQueued');
     });
 
+    it('falha da nota não impede a abertura da conversa', async () => {
+      const { service, client, states } = setup();
+      vi.spyOn(client, 'createMessage').mockRejectedValueOnce(
+        new ChatwootError('unavailable', 'Chatwoot fora do ar'),
+      );
+      const outcome = await service.requestHandoff({
+        phone: PHONE,
+        reason: 'customer_request',
+        summary: null,
+      });
+      expect(outcome.status).toBe('queued');
+      const [conversation] = [...client.conversations.values()];
+      expect(conversation.status).toBe('open');
+      expect(states.get(PHONE)).toMatchObject({ status: 'queued' });
+    });
+
+    it('falha ao abrir a conversa não afirma fila: avisa, mede e desfaz o estado', async () => {
+      const { service, client, states, warnings, recorded } = setup();
+      const setLabels = vi.spyOn(client, 'setLabels');
+      vi.spyOn(client, 'setStatus').mockRejectedValueOnce(
+        new ChatwootError('unavailable', 'Chatwoot fora do ar'),
+      );
+      const outcome = await service.requestHandoff({
+        phone: PHONE,
+        reason: 'customer_request',
+        summary: null,
+      });
+      expect(outcome.status).toBe('unavailable');
+      expect(states.has(PHONE)).toBe(false);
+      expect(setLabels).not.toHaveBeenCalled();
+      expect(warnings).toContainEqual({
+        fields: expect.objectContaining({ component: 'handoff', error: 'unavailable' }),
+        message: expect.stringContaining('não foi aberto'),
+      });
+      expect(warnings.map(warning => warning.message).join()).not.toContain('mantido na fila');
+      expect(recorded).toContainEqual({ name: 'desk_forward_failed', reason: 'handoff' });
+      expect(JSON.stringify(warnings)).not.toContain(PHONE);
+    });
+
+    it('nova solicitação depois de abertura que falhou abre sem duplicar ticket nem nota', async () => {
+      const { service, client, states } = setup();
+      vi.spyOn(client, 'setStatus').mockRejectedValueOnce(
+        new ChatwootError('unavailable', 'Chatwoot fora do ar'),
+      );
+      const request = { phone: PHONE, reason: 'customer_request' as const, summary: null };
+      await service.requestHandoff(request);
+      const outcome = await service.requestHandoff(request);
+      expect(outcome.status).toBe('queued');
+      expect(client.conversations.size).toBe(1);
+      const [conversation] = [...client.conversations.values()];
+      expect(conversation.status).toBe('open');
+      expect(conversation.messages.filter(message => message.private)).toHaveLength(1);
+      expect(states.get(PHONE)).toMatchObject({ status: 'queued' });
+    });
+
+    it('404 ao abrir continua propagando para recriar a conversa', async () => {
+      const { service, client, threads } = setup();
+      vi.spyOn(client, 'setStatus').mockRejectedValueOnce(
+        new ChatwootError('not_found', 'Conversa sumiu', 404),
+      );
+      const outcome = await service.requestHandoff({
+        phone: PHONE,
+        reason: 'customer_request',
+        summary: null,
+      });
+      expect(outcome.status).toBe('queued');
+      expect(client.conversations.size).toBe(2);
+      expect(threads.get(PHONE)).toBeDefined();
+    });
+
     it('marca handoff com etiqueta e prioridade configuradas', async () => {
       const cases = [
         { reason: 'emergency', labels: ['emergency'], priority: 'urgent' },
@@ -829,7 +899,7 @@ describe('HandoffService', () => {
         since: minutesAgo(10),
         lastAgentAt: minutesAgo(5),
       });
-      await service.flagEmergency(PHONE);
+      await expect(service.flagEmergency(PHONE)).resolves.toBe('delivered');
       const messages = client.conversations.get(id)?.messages ?? [];
       expect(messages).toHaveLength(1);
       expect(messages[0]).toMatchObject({
@@ -871,7 +941,7 @@ describe('HandoffService', () => {
       vi.spyOn(failing.client, 'setPriority').mockRejectedValueOnce(
         new ChatwootError('rejected', 'Prioridade recusada', 422),
       );
-      await expect(failing.service.flagEmergency(PHONE)).resolves.toBeUndefined();
+      await expect(failing.service.flagEmergency(PHONE)).resolves.toBe('delivered');
       expect(failing.client.conversations.get(created.id)?.messages).toHaveLength(1);
       expect(failing.warnings).toHaveLength(1);
       expect(JSON.stringify(failing.warnings)).not.toContain(PHONE);
@@ -881,7 +951,7 @@ describe('HandoffService', () => {
     it('sem handoff ou com o desk desativado não faz nada', async () => {
       const { service, client } = setup();
       const spy = vi.spyOn(client, 'createMessage');
-      await service.flagEmergency(PHONE);
+      await expect(service.flagEmergency(PHONE)).resolves.toBe('no_active_conversation');
       expect(spy).not.toHaveBeenCalled();
       const off = setup({ disabled: true });
       off.states.set(PHONE, {
@@ -890,7 +960,7 @@ describe('HandoffService', () => {
         reason: 'agent',
         since: minutesAgo(5),
       });
-      await expect(off.service.flagEmergency(PHONE)).resolves.toBeUndefined();
+      await expect(off.service.flagEmergency(PHONE)).resolves.toBe('desk_disabled');
     });
 
     it('falha do Chatwoot avisa sem o telefone e não lança', async () => {
@@ -908,7 +978,7 @@ describe('HandoffService', () => {
         lastAgentAt: minutesAgo(1),
       });
       client.failNext();
-      await expect(service.flagEmergency(PHONE)).resolves.toBeUndefined();
+      await expect(service.flagEmergency(PHONE)).resolves.toBe('failed');
       expect(warnings).toHaveLength(1);
       expect(JSON.stringify(warnings)).not.toContain(PHONE);
     });
