@@ -196,7 +196,7 @@
       line: 26
       symbol: "async function checkQuantity(state: OrderState, tools: FlowTools): Promise<StepResult | null> {"
     - module: "src/modules/conversation/flow/next-step.ts"
-      line: 64
+      line: 87
       symbol: "export async function nextStep(state: OrderState, tools: FlowTools): Promise<StepResult> {"
   verification:
     - type: "unit"

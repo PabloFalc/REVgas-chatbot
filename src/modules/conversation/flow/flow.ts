@@ -49,7 +49,14 @@ async function route(
     const current = ADDRESS_TYPING_STEPS.includes(state.step) ? state : withoutQuestionMode(state);
     return handle(current, input, tools);
   }
-  const raw = state ? null : textOf(input);
+  return beginConversation(state ? null : textOf(input), input, tools);
+}
+
+async function beginConversation(
+  raw: string | null,
+  input: FlowInput,
+  tools: FlowTools,
+): Promise<StepResult> {
   const first = raw === null ? null : await readFirstMessage(raw, tools);
   if (first?.kind === 'routed') return first.result;
   const seed = first?.seed ?? { fields: {}, replies: [] };
