@@ -1,5 +1,5 @@
 import { isTimeoutError } from '../../utils/guards';
-import { parseJsonOrText } from '../../utils/parse-json';
+import { parseJsonOrText } from './parse-json';
 
 export type HttpOutcome =
   | { kind: 'response'; ok: boolean; status: number; body: unknown }
