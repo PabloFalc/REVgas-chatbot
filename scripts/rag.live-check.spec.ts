@@ -10,7 +10,6 @@ import type { InterpretContext } from '../src/modules/assistant/contracts/assist
 import { detectEmergency } from '../src/modules/conversation/flow/emergency';
 import { routeOfText } from '../src/modules/conversation/flow/route';
 import { AnswerGateway } from '../src/modules/knowledge/answer/answer.gateway';
-import { EmbeddingGateway } from '../src/modules/knowledge/ingestion/embedding.gateway';
 import { assertSafeForEvaluation } from '../src/modules/knowledge/evaluation/evaluation-safety';
 import {
   type EvalGroup,
@@ -24,11 +23,12 @@ import {
   formatScoreboard,
   scoreRun,
 } from '../src/modules/knowledge/evaluation/scoreboard';
-import { resolveKnowledgeConfig } from '../src/modules/knowledge/knowledge.config';
-import { KnowledgeRepository } from '../src/modules/knowledge/search/knowledge.repository';
-import { KnowledgeService } from '../src/modules/knowledge/knowledge.service';
+import { EmbeddingGateway } from '../src/modules/knowledge/ingestion/embedding.gateway';
 import { loadKnowledgeDocuments } from '../src/modules/knowledge/ingestion/knowledge-files';
 import { KnowledgeIngestService } from '../src/modules/knowledge/ingestion/knowledge-ingest.service';
+import { resolveKnowledgeConfig } from '../src/modules/knowledge/knowledge.config';
+import { KnowledgeService } from '../src/modules/knowledge/knowledge.service';
+import { KnowledgeRepository } from '../src/modules/knowledge/search/knowledge.repository';
 
 const QUESTION_DELAY_MS = 4000;
 const INGEST_TIMEOUT_MS = 120_000;
