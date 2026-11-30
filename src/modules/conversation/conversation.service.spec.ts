@@ -1465,7 +1465,7 @@ describe('ConversationService nova tentativa de envio', () => {
     expect(await repository.loadSaleNotice('5586999991234')).toMatchObject({ saleId: 64 });
   });
 
-  it('rota queued: entrega o aviso ao cliente antes da espera, espelha e não grava nota', async () => {
+  it('rota queued: aviso vira nota uma vez, não sai ao cliente e segue guardado', async () => {
     const { service, repository, whatsapp, handoff, mirror } = setup();
     handoff.routeFor.mockResolvedValue('queued');
     await repository.saveSaleNotice('5586999991234', {
@@ -1476,32 +1476,28 @@ describe('ConversationService nova tentativa de envio', () => {
     await handleWithTimers(service, 'wamid.V42', 'oi');
 
     expect(whatsapp.sent.map(message => JSON.stringify(message.body))).toEqual([
-      expect.stringContaining('Pedido nº 59 confirmado'),
       expect.stringContaining(msg.handoffQueued),
     ]);
-    expect(handoff.notePendingSale).not.toHaveBeenCalled();
+    expect(handoff.notePendingSale).toHaveBeenCalledExactlyOnceWith('5586999991234', 59);
     expect(runFlowMock).not.toHaveBeenCalled();
-    expect(mirror.mirrorOutgoing).not.toHaveBeenCalled();
     expect(mirror.recordTurn).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({
-        botMessages: ['Pedido nº 59 confirmado', replyText(queueNotice(msg.handoffQueued))],
-      }),
+      expect.objectContaining({ botMessages: [replyText(queueNotice(msg.handoffQueued))] }),
     );
-    expect(await repository.loadSaleNotice('5586999991234')).toBeNull();
+    expect(await repository.loadSaleNotice('5586999991234')).toMatchObject({
+      saleId: 59,
+      notedToDesk: true,
+    });
 
     await handleWithTimers(service, 'wamid.V46', 'oi');
 
-    expect(JSON.stringify(whatsapp.sent.slice(2))).not.toContain('Pedido nº 59');
+    expect(handoff.notePendingSale).toHaveBeenCalledOnce();
+    expect(JSON.stringify(whatsapp.sent)).not.toContain('Pedido nº 59');
   });
 
-  it('rota queued: aviso que não sai continua guardado e não vira nota', async () => {
-    const whatsapp = new FakeWhatsappClient();
-    const sendText = whatsapp.sendText.bind(whatsapp);
-    vi.spyOn(whatsapp, 'sendText')
-      .mockRejectedValueOnce(new WhatsappRejectedError('fora da janela', 400, 131047))
-      .mockImplementation(sendText);
-    const { service, repository, handoff } = setup(whatsapp);
+  it('rota queued: nota que não foi gravada é tentada de novo na próxima mensagem', async () => {
+    const { service, repository, handoff } = setup();
     handoff.routeFor.mockResolvedValue('queued');
+    handoff.notePendingSale.mockResolvedValueOnce(false);
     await repository.saveSaleNotice('5586999991234', {
       saleId: 65,
       replies: [text('Pedido nº 65 confirmado')],
@@ -1509,8 +1505,88 @@ describe('ConversationService nova tentativa de envio', () => {
 
     await handleWithTimers(service, 'wamid.V47', 'oi');
 
+    const kept = await repository.loadSaleNotice('5586999991234');
+    expect(kept).toMatchObject({ saleId: 65 });
+    expect(kept?.notedToDesk).toBeUndefined();
+
+    await handleWithTimers(service, 'wamid.V47B', 'oi');
+
+    expect(handoff.notePendingSale).toHaveBeenCalledTimes(2);
+    expect(await repository.loadSaleNotice('5586999991234')).toMatchObject({
+      notedToDesk: true,
+    });
+  });
+
+  it('aviso anotado na fila sai ao cliente quando a conversa volta ao bot', async () => {
+    const { service, repository, whatsapp, handoff, mirror } = setup();
+    await repository.saveSaleNotice('5586999991234', {
+      saleId: 68,
+      replies: [text('Pedido nº 68 confirmado')],
+      notedToDesk: true,
+    });
+
+    await handleWithTimers(service, 'wamid.V50', 'oi');
+
+    expect(JSON.stringify(whatsapp.sent[0].body)).toContain('Pedido nº 68 confirmado');
     expect(handoff.notePendingSale).not.toHaveBeenCalled();
-    expect(await repository.loadSaleNotice('5586999991234')).toMatchObject({ saleId: 65 });
+    expect(mirror.recordTurn).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ botMessages: ['Pedido nº 68 confirmado', 'olá'] }),
+    );
+    expect(await repository.loadSaleNotice('5586999991234')).toBeNull();
+  });
+
+  it('aviso anotado na fila não gera segunda nota quando o atendente assume', async () => {
+    const { service, repository, whatsapp, handoff } = setup();
+    handoff.routeFor.mockResolvedValue('agent');
+    await repository.saveSaleNotice('5586999991234', {
+      saleId: 69,
+      replies: [text('Pedido nº 69 confirmado')],
+      notedToDesk: true,
+    });
+
+    await handleWithTimers(service, 'wamid.V51', 'oi');
+
+    expect(whatsapp.sent).toEqual([]);
+    expect(handoff.notePendingSale).not.toHaveBeenCalled();
+    expect(await repository.loadSaleNotice('5586999991234')).toBeNull();
+  });
+
+  it('rota queued com emergência: instrução de segurança sai e o aviso vira só nota', async () => {
+    const { service, repository, whatsapp, handoff } = setup();
+    handoff.routeFor.mockResolvedValue('queued');
+    await repository.saveSaleNotice('5586999991234', {
+      saleId: 70,
+      replies: [text('Pedido nº 70 confirmado')],
+    });
+
+    await handleWithTimers(service, 'wamid.V52', 'tem cheiro de gás aqui');
+
+    const sent = whatsapp.sent.map(message => JSON.stringify(message.body));
+    expect(sent[0]).toContain(msg.emergency);
+    expect(sent.join()).not.toContain('Pedido nº 70');
+    expect(handoff.notePendingSale).toHaveBeenCalledExactlyOnceWith('5586999991234', 70);
+  });
+
+  it('rota bot com emergência: instrução sai antes e o aviso vira nota no handoff aberto', async () => {
+    const { service, repository, whatsapp, handoff, mirror } = setup();
+    runFlowMock.mockResolvedValueOnce({ state: null, replies: [text(msg.emergency)] });
+    await repository.saveSaleNotice('5586999991234', {
+      saleId: 71,
+      replies: [text('Pedido nº 71 confirmado')],
+    });
+
+    await handleWithTimers(service, 'wamid.V53', 'tem cheiro de gás aqui');
+
+    const sent = whatsapp.sent.map(message => JSON.stringify(message.body));
+    expect(sent).toEqual([expect.stringContaining(msg.emergency)]);
+    expect(handoff.notePendingSale).toHaveBeenCalledExactlyOnceWith('5586999991234', 71);
+    expect(mirror.recordTurn).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ botMessages: [msg.emergency] }),
+    );
+    expect(await repository.loadSaleNotice('5586999991234')).toMatchObject({
+      saleId: 71,
+      notedToDesk: true,
+    });
   });
 
   it('rota queued saindo da fila: aviso, confirmação e fluxo no mesmo espelho', async () => {
