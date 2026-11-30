@@ -9,7 +9,7 @@ import type {
   WebhookEvent,
 } from 'src/integrations/whatsapp/webhook/webhook.schemas';
 import type { DeskInbound } from 'src/modules/handoff/contracts/handoff.types';
-import { DeskMirrorService } from 'src/modules/handoff/desk-mirror.service';
+import { DeskMirrorService, type ForwardResult } from 'src/modules/handoff/desk-mirror.service';
 import { HandoffService } from 'src/modules/handoff/handoff.service';
 import { maskPhone } from 'src/utils/mask';
 import { BotEventsRepository } from '../metrics/bot-events.repository';
@@ -93,6 +93,12 @@ function canRetryLater(error: unknown): boolean {
 function failureReason(error: unknown): WhatsappErrorKind | 'unexpected' {
   return error instanceof WhatsappError ? error.kind : 'unexpected';
 }
+
+const FORWARD_NOT_DELIVERED: Record<Exclude<ForwardResult, 'delivered'>, string> = {
+  failed: 'Mensagem do cliente não chegou ao atendente',
+  no_active_conversation: 'Mensagem do cliente não repassada: sem conversa ativa no atendimento',
+  desk_disabled: 'Mensagem do cliente não repassada: atendimento desligado',
+};
 
 type Delivery = { cycleId?: string; saleId?: number };
 type SendFailure = { error: unknown; attempts: number };
@@ -380,8 +386,9 @@ export class ConversationService {
 
   private async forward(phone: string, inbound: DeskInbound, log: object): Promise<void> {
     try {
-      await this.deskMirror.forwardToAgent(phone, inbound);
-      this.logger.info(log, 'Mensagem repassada ao atendente');
+      const result = await this.deskMirror.forwardToAgent(phone, inbound);
+      if (result === 'delivered') this.logger.info(log, 'Mensagem repassada ao atendente');
+      else this.logger.warn(log, FORWARD_NOT_DELIVERED[result]);
     } catch (error) {
       this.logger.warn({ ...log, error: errorInfo(error) }, 'Falha ao repassar ao atendente');
     }

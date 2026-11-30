@@ -208,9 +208,31 @@ describe('DeskMirrorService', () => {
       await mirror.forwardToAgent(PHONE, { type: 'text', text: 'cpf 12345678909' });
       expect(client.conversations.get(id)?.messages[0].content).toBe('cpf [CPF ocultado]');
       client.failNext();
-      await expect(
-        mirror.forwardToAgent(PHONE, { type: 'text', text: 'oi' }),
-      ).resolves.toBeUndefined();
+      await expect(mirror.forwardToAgent(PHONE, { type: 'text', text: 'oi' })).resolves.toBe(
+        'failed',
+      );
+    });
+
+    it('devolve delivered quando a mensagem foi postada', async () => {
+      const { mirror } = await activeSetup();
+      await expect(mirror.forwardToAgent(PHONE, { type: 'text', text: 'oi' })).resolves.toBe(
+        'delivered',
+      );
+    });
+
+    it('devolve no_active_conversation sem estado ativo', async () => {
+      const { mirror, client } = setup();
+      await expect(mirror.forwardToAgent(PHONE, { type: 'text', text: 'oi' })).resolves.toBe(
+        'no_active_conversation',
+      );
+      expect(client.conversations.size).toBe(0);
+    });
+
+    it('devolve desk_disabled com o atendimento desligado', async () => {
+      const off = setup({ disabled: true });
+      await expect(off.mirror.forwardToAgent(PHONE, { type: 'text', text: 'oi' })).resolves.toBe(
+        'desk_disabled',
+      );
     });
   });
 
@@ -266,9 +288,9 @@ describe('DeskMirrorService', () => {
       expect(states.get(PHONE)?.status).toBe('active');
       client.conversations.delete(id);
 
-      await expect(
-        mirror.forwardToAgent(PHONE, { type: 'text', text: 'oi' }),
-      ).resolves.toBeUndefined();
+      await expect(mirror.forwardToAgent(PHONE, { type: 'text', text: 'oi' })).resolves.toBe(
+        'failed',
+      );
 
       expect(states.get(PHONE)).toBeUndefined();
       expect(threads.get(PHONE)).toBeUndefined();
