@@ -595,7 +595,7 @@
       text: "it('lista só GLP e só as quatro formas, na ordem fixa', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/free-text.spec.ts"
-      line: 215
+      line: 214
       text: "it('descarta produto e pagamento fora do catálogo', () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/payment.step.spec.ts"
@@ -813,7 +813,7 @@
       text: "it('mascara telefone e e-mail', () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/free-text.spec.ts"
-      line: 482
+      line: 481
       text: "it('nas etapas de CPF os dígitos não chegam à IA', async () => {"
     - type: "property"
       file: "src/modules/conversation/flow/flow.properties.spec.ts"
@@ -1602,7 +1602,7 @@
       text: "it.each(['customer_request', 'quantity_limit', 'sale_failed'] as const)("
     - type: "unit"
       file: "src/modules/conversation/flow/free-text.spec.ts"
-      line: 474
+      line: 473
       text: "it('quantidade acima do máximo oferece atendente e volta à quantidade', async () => {"
     - type: "golden"
       file: "src/modules/conversation/flow/flow.golden.spec.ts"
@@ -1714,7 +1714,7 @@
       text: "it('mantém compra por botões com LLM indisponível', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/free-text.spec.ts"
-      line: 352
+      line: 351
       text: "it('IA indisponível repete a pergunta e conta o \"não entendi\"', async () => {"
     - type: "unit"
       file: "src/modules/assistant/assistant.gateway.spec.ts"
@@ -1760,7 +1760,7 @@
       text: "it('\"atendente\" digitado transfere direto, sem IA', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/free-text.spec.ts"
-      line: 482
+      line: 481
       text: "it('nas etapas de CPF os dígitos não chegam à IA', async () => {"
       note: "parte do CPF, ver notes"
   evidence:
@@ -1787,11 +1787,11 @@
   verification:
     - type: "unit"
       file: "src/modules/conversation/flow/free-text.spec.ts"
-      line: 316
+      line: 315
       text: "it('texto malicioso não chama ferramenta de venda', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/free-text.spec.ts"
-      line: 327
+      line: 326
       text: "it('texto malicioso que retorna intent order ainda exige confirmação explícita', async () => {"
   evidence:
     status: "pending_verification"
@@ -1816,11 +1816,11 @@
   verification:
     - type: "unit"
       file: "src/modules/conversation/flow/free-text.spec.ts"
-      line: 413
+      line: 412
       text: "it('confiança baixa repete a pergunta', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/free-text.spec.ts"
-      line: 420
+      line: 419
       text: "it('3º \"não entendi\" seguido oferece o atendente antes da pergunta', async () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/flow.spec.ts"
@@ -1901,7 +1901,7 @@
   verification:
     - type: "unit"
       file: "src/modules/conversation/flow/free-text.spec.ts"
-      line: 215
+      line: 214
       text: "it('descarta produto e pagamento fora do catálogo', () => {"
     - type: "unit"
       file: "src/modules/conversation/flow/steps/customer.step.spec.ts"
