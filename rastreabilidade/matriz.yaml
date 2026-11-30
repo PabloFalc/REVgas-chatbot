@@ -834,7 +834,7 @@
   description: "Dado CPF ou telefone cru, quando o sistema loga, anota no atendimento ou espelha no Chatwoot, então saem mascarados"
   implementation:
     - module: "src/config/plugins/pino.config.ts"
-      line: 123
+      line: 124
       symbol: "export function redactPii<T>(value: T): T {"
     - module: "src/utils/mask.ts"
       line: 7

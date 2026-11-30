@@ -354,11 +354,14 @@ describe('linha de log completa', () => {
     return (provider as { useValue: { pinoHttp: CapturedOptions } }).useValue.pinoHttp;
   };
 
-  function capturar(escrever: (logger: pino.Logger, opts: CapturedOptions) => void): string {
+  function capturar(
+    escrever: (logger: pino.Logger, opts: CapturedOptions) => void,
+    extra: LoggerOptions = {},
+  ): string {
     const linhas: string[] = [];
     const opts = opcoes();
     const logger = pino(
-      { ...opts, level: 'trace' },
+      { ...opts, level: 'trace', ...extra },
       { write: (linha: string) => linhas.push(linha) },
     );
     escrever(logger, opts);
@@ -432,6 +435,83 @@ describe('linha de log completa', () => {
     const linha = capturar(logger => logger.error(new Error('falha 5500000000000')));
 
     expect(linha).not.toContain('5500000000000');
+  });
+
+  it('mascara msg vindo no objeto', () => {
+    const linha = capturar(logger => logger.info({ msg: '00000000000' }));
+
+    expect(linha).not.toContain('00000000000');
+    expect(JSON.parse(linha).msg).toBe('*******0000');
+  });
+
+  it('mascara telefone numérico interpolado com %s e %d', () => {
+    const linha = capturar(logger => {
+      logger.info('a %s', 5500000000001);
+      logger.info('b %d', 5500000000002);
+    });
+
+    expect(linha).not.toMatch(/55000000000\d\d/);
+    expect(linha).toContain('a *******0001');
+    expect(linha).toContain('b *******0002');
+  });
+
+  it('mascara msg dentro de objeto interpolado com %o', () => {
+    const linha = capturar(logger => logger.info('obj %o', { msg: '00000000000' }));
+
+    expect(linha).not.toContain('00000000000');
+  });
+
+  it('censura bindings aninhados de logger filho', () => {
+    const linha = capturar(logger =>
+      logger
+        .child({
+          a: { b: { cpf: '00000000000', address: 'Rua Sintética, 0', phone: '00000000000' } },
+        })
+        .info('oi'),
+    );
+
+    expect(linha).not.toContain('00000000000');
+    expect(linha).not.toContain('Rua Sintética');
+    expect(JSON.parse(linha).a.b).toEqual({
+      cpf: '[REDACTED]',
+      address: '[REDACTED]',
+      phone: '*******0000',
+    });
+  });
+
+  it('mantém intactos time, pid, responseTime, UUID e data ISO e a linha continua JSON', () => {
+    const uuid = '123e4567-e89b-12d3-a456-426614174000';
+    const iso = '2026-11-30T12:34:56.789Z';
+    const linha = capturar(
+      logger =>
+        logger.info(
+          { responseTime: 1234567890123, uuid, iso, porta: 5432 },
+          `id ${uuid} em ${iso}`,
+        ),
+      { base: { pid: process.pid, hostname: 'h' } },
+    );
+    const registro = JSON.parse(linha);
+
+    expect(linha.endsWith('}\n')).toBe(true);
+    expect(registro.time).toBeGreaterThan(1_000_000_000_000);
+    expect(linha).toMatch(new RegExp(`"time":${registro.time}[,}]`));
+    expect(registro.pid).toBe(process.pid);
+    expect(registro.responseTime).toBe(1234567890123);
+    expect(registro.porta).toBe(5432);
+    expect(registro.uuid).toBe(uuid);
+    expect(registro.iso).toBe(iso);
+    expect(registro.msg).toBe(`id ${uuid} em ${iso}`);
+  });
+
+  it('processa linha de cerca de 1 MB com folga', () => {
+    const grande = `${'x'.repeat(1024 * 1024)} 5500000000000`;
+    const inicio = performance.now();
+    const linha = capturar(logger => logger.info(grande));
+    const ms = performance.now() - inicio;
+
+    expect(linha).toContain('*******0000');
+    expect(linha).not.toContain('5500000000000');
+    expect(ms).toBeLessThan(1000);
   });
 });
 

@@ -1214,7 +1214,7 @@
     "implementation": [
       {
         "module": "src/config/plugins/pino.config.ts",
-        "line": 123,
+        "line": 124,
         "symbol": "export function redactPii<T>(value: T): T {"
       },
       {

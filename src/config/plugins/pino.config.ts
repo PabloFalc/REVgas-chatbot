@@ -5,6 +5,7 @@ import { env } from 'src/config/env';
 import { maskPhone, maskPiiInText } from 'src/utils/mask';
 import type { AppSetup } from '../setup';
 import { createLogStream } from './log-stream';
+import { maskLogLine } from './mask-log-line';
 
 const isDev = env.NODE_ENV === 'development';
 const isTest = env.NODE_ENV === 'test';
@@ -137,13 +138,11 @@ function sanitizeErr(value: unknown, depth = 0): unknown {
   return copy;
 }
 
-function maskLogArgs(args: unknown[]): unknown[] {
+function normalizeLogArgs(args: unknown[]): unknown[] {
   const [first, ...rest] = args;
-  const normalized =
-    first instanceof Error
-      ? [{ err: first }, ...(typeof rest[0] === 'string' ? rest : [first.message, ...rest])]
-      : args;
-  return normalized.map(arg => (typeof arg === 'string' ? maskPiiInText(arg) : arg));
+  return first instanceof Error
+    ? [{ err: first }, ...(typeof rest[0] === 'string' ? rest : [first.message, ...rest])]
+    : args;
 }
 
 const SILENCED_ROUTES = new Set(['/health']);
@@ -170,8 +169,9 @@ const baseOptions: LoggerOptions = {
   formatters: { log: object => redactPii(object) },
   hooks: {
     logMethod(args, method) {
-      method.apply(this, maskLogArgs(args) as Parameters<typeof method>);
+      method.apply(this, normalizeLogArgs(args) as Parameters<typeof method>);
     },
+    streamWrite: line => maskLogLine(line, redactPii),
   },
   serializers: {
     err: (error: Error) => sanitizeErr(stdSerializers.err(error)),
