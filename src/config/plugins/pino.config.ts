@@ -118,6 +118,17 @@ export function redactPii<T>(value: T): T {
   return redactNode(value, 0, new WeakMap()) as T;
 }
 
+function dropCommand(value: unknown, depth = 0): unknown {
+  if (depth > PII_MAX_DEPTH) return TRUNCATED;
+  if (Array.isArray(value)) return value.map(item => dropCommand(item, depth + 1));
+  if (value === null || typeof value !== 'object') return value;
+  const copy: Record<string, unknown> = {};
+  for (const [key, child] of Object.entries(value)) {
+    if (key !== 'command') copy[key] = dropCommand(child, depth + 1);
+  }
+  return copy;
+}
+
 const SILENCED_ROUTES = new Set(['/health']);
 
 const SECRET_QUERY_PARAMS = /([?&]hub\.verify_token=)[^&]*/g;
@@ -141,10 +152,7 @@ const baseOptions: LoggerOptions = {
   redact: { paths: REDACT_PATHS, censor: redactCensor },
   formatters: { log: object => redactPii(object) },
   serializers: {
-    err: (error: Error) => {
-      const { command: _command, ...safe } = stdSerializers.err(error) as Record<string, unknown>;
-      return safe;
-    },
+    err: (error: Error) => dropCommand(stdSerializers.err(error)),
     req: (req: PinoRequest) => ({ id: req.id, method: req.method, url: redactUrl(req.url) }),
     res: (res: ServerResponse) => ({ statusCode: res.statusCode }),
   },

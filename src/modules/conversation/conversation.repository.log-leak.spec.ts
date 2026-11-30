@@ -74,3 +74,34 @@ describe('QE-001: erro do Redis no log da instrução de emergência', () => {
     expect(lines[0]).toContain('OOM command not allowed');
   });
 });
+
+describe('QE-001: command aninhado no serializer de erro', () => {
+  function logged(err: Error): string {
+    const lines: string[] = [];
+    const logger = pino(productionPinoOptions(), { write: (line: string) => lines.push(line) });
+    logger.error({ err }, 'falha');
+    expect(lines).toHaveLength(1);
+    return lines[0] as string;
+  }
+
+  it('QE-001 AggregateError não leva o command dos erros internos ao log', () => {
+    const line = logged(new AggregateError([redisReplyError()], 'varias falhas'));
+
+    expect(line).not.toContain(PHONE);
+    expect(line).toContain('OOM command not allowed');
+  });
+
+  it('QE-001 cause aninhado não leva o command ao log', () => {
+    const line = logged(new Error('externo', { cause: redisReplyError() }));
+
+    expect(line).not.toContain(PHONE);
+    expect(line).toContain('OOM command not allowed');
+  });
+
+  it('QE-001 cause dentro de AggregateError não leva o command ao log', () => {
+    const inner = new Error('meio', { cause: redisReplyError() });
+    const line = logged(new AggregateError([inner], 'varias falhas'));
+
+    expect(line).not.toContain(PHONE);
+  });
+});
