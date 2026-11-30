@@ -19,11 +19,8 @@ import { msg } from '../messages/messages';
 import { buttons, text as textReply } from '../messages/replies';
 import { repeatQuestion, withoutQuestionMode } from '../repeat-question';
 import { asks, start } from '../steps';
-import {
-  cancelAfterFailedSale,
-  checkSaleAttempt,
-  discardDraft,
-} from '../steps/summary/summary.step';
+import { cancelAfterFailedSale, checkSaleAttempt } from '../steps/summary/sale-recovery';
+import { discardDraft } from '../steps/summary/summary.step';
 import { textOf } from '../understanding/input';
 import { routeIntent } from '../understanding/intent';
 import { hasProfanity } from '../understanding/profanity';

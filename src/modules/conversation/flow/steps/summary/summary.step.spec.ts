@@ -20,7 +20,7 @@ import { msg } from '../../messages/messages';
 import { text } from '../../messages/replies';
 import { createFakeTools, FAKE_NOW, FAKE_PHONE } from '../../testing/fake-tools';
 import { asks, handlers } from '../index';
-import { cancelAfterFailedSale } from './summary.step';
+import { cancelAfterFailedSale } from './sale-recovery';
 
 const pick = (id: string): FlowInput => ({
   phone: FAKE_PHONE,

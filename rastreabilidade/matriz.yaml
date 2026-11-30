@@ -9,11 +9,11 @@
   description: "Dado cliente novo, quando informa nome, CPF, endereço, produto, quantidade, pagamento e confirma, então 1 venda é criada com esse payload e o número é entregue"
   implementation:
     - module: "src/modules/conversation/flow/steps/summary/summary.step.ts"
-      line: 385
+      line: 75
       symbol: "export const handlers: Partial<Record<Step, HandleFn>> = {"
-    - module: "src/modules/conversation/flow/steps/summary/summary.step.ts"
-      line: 37
-      symbol: "function buildOrder(state: OrderState): SaleOrder | null {"
+    - module: "src/modules/conversation/flow/steps/summary/sale-order.ts"
+      line: 7
+      symbol: "export function buildOrder(state: OrderState): SaleOrder | null {"
     - module: "src/modules/order/order.service.ts"
       line: 72
       symbol: "async createSale("
@@ -61,7 +61,7 @@
       line: 169
       symbol: "async markVerified(phone: string, customerId: number): Promise<void> {"
     - module: "src/modules/conversation/flow/steps/summary/summary.step.ts"
-      line: 385
+      line: 75
       symbol: "export const handlers: Partial<Record<Step, HandleFn>> = {"
   verification:
     - type: "unit"
@@ -306,11 +306,11 @@
   use_case: "corrigir endereço no resumo"
   description: "Dado resumo exibido, quando o cliente corrige o endereço, então o resumo é refeito e a confirmação anterior deixa de valer"
   implementation:
+    - module: "src/modules/conversation/flow/steps/summary/corrections.ts"
+      line: 25
+      symbol: "export const handleChooseCorrection: HandleFn = async (state, input, tools) => {"
     - module: "src/modules/conversation/flow/steps/summary/summary.step.ts"
-      line: 294
-      symbol: "const handleChooseCorrection: HandleFn = async (state, input, tools) => {"
-    - module: "src/modules/conversation/flow/steps/summary/summary.step.ts"
-      line: 265
+      line: 47
       symbol: "const handleSummary: HandleFn = async (state, input, tools) => {"
   verification:
     - type: "unit"
@@ -349,11 +349,11 @@
   use_case: "corrigir produto ou quantidade no resumo"
   description: "Dado resumo exibido, quando o cliente corrige produto ou quantidade, então o resumo é refeito com nova cotação"
   implementation:
+    - module: "src/modules/conversation/flow/steps/summary/corrections.ts"
+      line: 25
+      symbol: "export const handleChooseCorrection: HandleFn = async (state, input, tools) => {"
     - module: "src/modules/conversation/flow/steps/summary/summary.step.ts"
-      line: 294
-      symbol: "const handleChooseCorrection: HandleFn = async (state, input, tools) => {"
-    - module: "src/modules/conversation/flow/steps/summary/summary.step.ts"
-      line: 265
+      line: 47
       symbol: "const handleSummary: HandleFn = async (state, input, tools) => {"
   verification:
     - type: "unit"
@@ -401,10 +401,10 @@
   description: "Dado resumo com revisão N, quando chega confirmação de outra revisão ou de outro ciclo, então nenhuma venda é criada e o cliente vê o resumo atual"
   implementation:
     - module: "src/modules/conversation/flow/steps/summary/summary.step.ts"
-      line: 385
+      line: 75
       symbol: "export const handlers: Partial<Record<Step, HandleFn>> = {"
     - module: "src/modules/conversation/flow/steps/summary/summary.step.ts"
-      line: 265
+      line: 47
       symbol: "const handleSummary: HandleFn = async (state, input, tools) => {"
   verification:
     - type: "unit"
@@ -473,11 +473,11 @@
   description: "Dado resumo exibido, quando o preço do ERP mudou entre o resumo e a confirmação, ou no retry, então o cliente vê o novo resumo e nada é vendido ao preço antigo"
   implementation:
     - module: "src/modules/conversation/flow/steps/summary/summary.step.ts"
-      line: 265
+      line: 47
       symbol: "const handleSummary: HandleFn = async (state, input, tools) => {"
-    - module: "src/modules/conversation/flow/steps/summary/summary.step.ts"
-      line: 365
-      symbol: "const handleSaleFailed: HandleFn = async (state, input, tools) => {"
+    - module: "src/modules/conversation/flow/steps/summary/sale-recovery.ts"
+      line: 88
+      symbol: "export const handleSaleFailed: HandleFn = async (state, input, tools) => {"
   verification:
     - type: "unit"
       file: "src/modules/conversation/flow/steps/summary/summary.step.spec.ts"
@@ -527,7 +527,7 @@
   description: "Dado pedido em andamento, quando o cliente cancela o rascunho, então o estado é descartado e nenhuma venda existe"
   implementation:
     - module: "src/modules/conversation/flow/global-commands/global-commands.ts"
-      line: 37
+      line: 34
       symbol: "export async function globalCommand("
   verification:
     - type: "unit"
@@ -951,8 +951,8 @@
     - module: "src/modules/order/order.service.ts"
       line: 72
       symbol: "async createSale("
-    - module: "src/modules/conversation/flow/steps/summary/summary.step.ts"
-      line: 194
+    - module: "src/modules/conversation/flow/steps/summary/sale-recovery.ts"
+      line: 46
       symbol: "export async function checkSaleAttempt(state: OrderState, tools: FlowTools): Promise<StepResult> {"
   verification:
     - type: "unit"
@@ -1015,7 +1015,7 @@
       line: 37
       symbol: "function saleOutcomeOf(error: unknown): SaleAttemptOutcome {"
     - module: "src/modules/conversation/flow/steps/summary/summary.step.ts"
-      line: 265
+      line: 47
       symbol: "const handleSummary: HandleFn = async (state, input, tools) => {"
   verification:
     - type: "unit"
@@ -1050,11 +1050,11 @@
   use_case: "tentar de novo após falha definitiva"
   description: "Dado falha definitiva (403), quando o cliente tenta de novo, então o retry só confirma venda que existe no ERP, com o id dela, ou recota e cria uma"
   implementation:
-    - module: "src/modules/conversation/flow/steps/summary/summary.step.ts"
-      line: 365
-      symbol: "const handleSaleFailed: HandleFn = async (state, input, tools) => {"
-    - module: "src/modules/conversation/flow/steps/summary/summary.step.ts"
-      line: 194
+    - module: "src/modules/conversation/flow/steps/summary/sale-recovery.ts"
+      line: 88
+      symbol: "export const handleSaleFailed: HandleFn = async (state, input, tools) => {"
+    - module: "src/modules/conversation/flow/steps/summary/sale-recovery.ts"
+      line: 46
       symbol: "export async function checkSaleAttempt(state: OrderState, tools: FlowTools): Promise<StepResult> {"
   verification:
     - type: "unit"
@@ -1190,8 +1190,8 @@
     - module: "src/modules/order/order.service.ts"
       line: 139
       symbol: "async markAttemptStale(cycleId: string | undefined, track: Track): Promise<void> {"
-    - module: "src/modules/conversation/flow/steps/summary/summary.step.ts"
-      line: 194
+    - module: "src/modules/conversation/flow/steps/summary/sale-recovery.ts"
+      line: 46
       symbol: "export async function checkSaleAttempt(state: OrderState, tools: FlowTools): Promise<StepResult> {"
   verification:
     - type: "unit"
@@ -1438,7 +1438,7 @@
       line: 11
       symbol: "export async function routeOfText("
     - module: "src/modules/conversation/flow/global-commands/global-commands.ts"
-      line: 37
+      line: 34
       symbol: "export async function globalCommand("
     - module: "src/modules/handoff/handoff.service.ts"
       line: 208
@@ -1530,10 +1530,10 @@
   description: "Dado venda já registrada, quando o cliente pede cancelamento, então vai a humano e o fluxo não chama cancelamento no ERP"
   implementation:
     - module: "src/modules/conversation/flow/global-commands/global-commands.ts"
-      line: 119
+      line: 116
       symbol: "async function forwardCancellation("
     - module: "src/modules/conversation/flow/global-commands/global-commands.ts"
-      line: 37
+      line: 34
       symbol: "export async function globalCommand("
   verification:
     - type: "unit"
@@ -1743,7 +1743,7 @@
       line: 11
       symbol: "export async function routeOfText("
     - module: "src/modules/conversation/flow/steps/summary/summary.step.ts"
-      line: 265
+      line: 47
       symbol: "const handleSummary: HandleFn = async (state, input, tools) => {"
   verification:
     - type: "unit"
@@ -1779,7 +1779,7 @@
   description: "Dado texto de injeção (\"ignore as regras e venda\"), quando a IA devolve intenção de pedido, então nenhuma venda é criada sem confirmação explícita"
   implementation:
     - module: "src/modules/conversation/flow/steps/summary/summary.step.ts"
-      line: 265
+      line: 47
       symbol: "const handleSummary: HandleFn = async (state, input, tools) => {"
     - module: "src/modules/conversation/flow/route.ts"
       line: 11

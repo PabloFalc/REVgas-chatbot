@@ -10,13 +10,13 @@
     "implementation": [
       {
         "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
-        "line": 385,
+        "line": 75,
         "symbol": "export const handlers: Partial<Record<Step, HandleFn>> = {"
       },
       {
-        "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
-        "line": 37,
-        "symbol": "function buildOrder(state: OrderState): SaleOrder | null {"
+        "module": "src/modules/conversation/flow/steps/summary/sale-order.ts",
+        "line": 7,
+        "symbol": "export function buildOrder(state: OrderState): SaleOrder | null {"
       },
       {
         "module": "src/modules/order/order.service.ts",
@@ -87,7 +87,7 @@
       },
       {
         "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
-        "line": 385,
+        "line": 75,
         "symbol": "export const handlers: Partial<Record<Step, HandleFn>> = {"
       }
     ],
@@ -445,13 +445,13 @@
     "description": "Dado resumo exibido, quando o cliente corrige o endereço, então o resumo é refeito e a confirmação anterior deixa de valer",
     "implementation": [
       {
-        "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
-        "line": 294,
-        "symbol": "const handleChooseCorrection: HandleFn = async (state, input, tools) => {"
+        "module": "src/modules/conversation/flow/steps/summary/corrections.ts",
+        "line": 25,
+        "symbol": "export const handleChooseCorrection: HandleFn = async (state, input, tools) => {"
       },
       {
         "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
-        "line": 265,
+        "line": 47,
         "symbol": "const handleSummary: HandleFn = async (state, input, tools) => {"
       }
     ],
@@ -507,13 +507,13 @@
     "description": "Dado resumo exibido, quando o cliente corrige produto ou quantidade, então o resumo é refeito com nova cotação",
     "implementation": [
       {
-        "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
-        "line": 294,
-        "symbol": "const handleChooseCorrection: HandleFn = async (state, input, tools) => {"
+        "module": "src/modules/conversation/flow/steps/summary/corrections.ts",
+        "line": 25,
+        "symbol": "export const handleChooseCorrection: HandleFn = async (state, input, tools) => {"
       },
       {
         "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
-        "line": 265,
+        "line": 47,
         "symbol": "const handleSummary: HandleFn = async (state, input, tools) => {"
       }
     ],
@@ -582,12 +582,12 @@
     "implementation": [
       {
         "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
-        "line": 385,
+        "line": 75,
         "symbol": "export const handlers: Partial<Record<Step, HandleFn>> = {"
       },
       {
         "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
-        "line": 265,
+        "line": 47,
         "symbol": "const handleSummary: HandleFn = async (state, input, tools) => {"
       }
     ],
@@ -687,13 +687,13 @@
     "implementation": [
       {
         "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
-        "line": 265,
+        "line": 47,
         "symbol": "const handleSummary: HandleFn = async (state, input, tools) => {"
       },
       {
-        "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
-        "line": 365,
-        "symbol": "const handleSaleFailed: HandleFn = async (state, input, tools) => {"
+        "module": "src/modules/conversation/flow/steps/summary/sale-recovery.ts",
+        "line": 88,
+        "symbol": "export const handleSaleFailed: HandleFn = async (state, input, tools) => {"
       }
     ],
     "verification": [
@@ -766,7 +766,7 @@
     "implementation": [
       {
         "module": "src/modules/conversation/flow/global-commands/global-commands.ts",
-        "line": 37,
+        "line": 34,
         "symbol": "export async function globalCommand("
       }
     ],
@@ -1385,8 +1385,8 @@
         "symbol": "async createSale("
       },
       {
-        "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
-        "line": 194,
+        "module": "src/modules/conversation/flow/steps/summary/sale-recovery.ts",
+        "line": 46,
         "symbol": "export async function checkSaleAttempt(state: OrderState, tools: FlowTools): Promise<StepResult> {"
       }
     ],
@@ -1478,7 +1478,7 @@
       },
       {
         "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
-        "line": 265,
+        "line": 47,
         "symbol": "const handleSummary: HandleFn = async (state, input, tools) => {"
       }
     ],
@@ -1528,13 +1528,13 @@
     "description": "Dado falha definitiva (403), quando o cliente tenta de novo, então o retry só confirma venda que existe no ERP, com o id dela, ou recota e cria uma",
     "implementation": [
       {
-        "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
-        "line": 365,
-        "symbol": "const handleSaleFailed: HandleFn = async (state, input, tools) => {"
+        "module": "src/modules/conversation/flow/steps/summary/sale-recovery.ts",
+        "line": 88,
+        "symbol": "export const handleSaleFailed: HandleFn = async (state, input, tools) => {"
       },
       {
-        "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
-        "line": 194,
+        "module": "src/modules/conversation/flow/steps/summary/sale-recovery.ts",
+        "line": 46,
         "symbol": "export async function checkSaleAttempt(state: OrderState, tools: FlowTools): Promise<StepResult> {"
       }
     ],
@@ -1733,8 +1733,8 @@
         "symbol": "async markAttemptStale(cycleId: string | undefined, track: Track): Promise<void> {"
       },
       {
-        "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
-        "line": 194,
+        "module": "src/modules/conversation/flow/steps/summary/sale-recovery.ts",
+        "line": 46,
         "symbol": "export async function checkSaleAttempt(state: OrderState, tools: FlowTools): Promise<StepResult> {"
       }
     ],
@@ -2096,7 +2096,7 @@
       },
       {
         "module": "src/modules/conversation/flow/global-commands/global-commands.ts",
-        "line": 37,
+        "line": 34,
         "symbol": "export async function globalCommand("
       },
       {
@@ -2230,12 +2230,12 @@
     "implementation": [
       {
         "module": "src/modules/conversation/flow/global-commands/global-commands.ts",
-        "line": 119,
+        "line": 116,
         "symbol": "async function forwardCancellation("
       },
       {
         "module": "src/modules/conversation/flow/global-commands/global-commands.ts",
-        "line": 37,
+        "line": 34,
         "symbol": "export async function globalCommand("
       }
     ],
@@ -2540,7 +2540,7 @@
       },
       {
         "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
-        "line": 265,
+        "line": 47,
         "symbol": "const handleSummary: HandleFn = async (state, input, tools) => {"
       }
     ],
@@ -2591,7 +2591,7 @@
     "implementation": [
       {
         "module": "src/modules/conversation/flow/steps/summary/summary.step.ts",
-        "line": 265,
+        "line": 47,
         "symbol": "const handleSummary: HandleFn = async (state, input, tools) => {"
       },
       {
