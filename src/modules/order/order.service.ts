@@ -18,7 +18,7 @@ import {
   SaleRejectedError,
 } from './contracts/order.types';
 import { OrderRepository } from './order.repository';
-import { SaleAttemptsRepository } from './sale-attempts.repository';
+import { SaleAttemptsRepository } from './sale-attempts/sale-attempts.repository';
 
 type Track = (event: MetricEvent) => void;
 

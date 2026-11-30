@@ -3,7 +3,7 @@ import { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
 import { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
 import { errorName } from 'src/utils/error-name';
-import { STALE_ATTEMPT_SECONDS } from './contracts/order.types';
+import { STALE_ATTEMPT_SECONDS } from '../contracts/order.types';
 import { SaleAttemptsRepository } from './sale-attempts.repository';
 
 export const SWEEP_DELAY_MS = STALE_ATTEMPT_SECONDS * 1000;

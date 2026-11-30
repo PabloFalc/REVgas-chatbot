@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { SaleOrder } from './contracts/order.types';
 import type { OrderRepository } from './order.repository';
 import { OrderService } from './order.service';
-import type { SaleAttemptsRepository } from './sale-attempts.repository';
+import type { SaleAttemptsRepository } from './sale-attempts/sale-attempts.repository';
 
 describe('OrderService.createSale (caracterização, CRG-12)', () => {
   it('createSale confia no resumo confirmado: produto e pagamento fora da oferta não são revalidados aqui', async () => {

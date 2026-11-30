@@ -6,7 +6,7 @@ import {
   type SaleAttemptInput,
   SaleAttemptStoreError,
   SaleUncertainError,
-} from './contracts/order.types';
+} from '../contracts/order.types';
 import { SaleAttemptsRepository } from './sale-attempts.repository';
 
 type Step = 'select' | 'insert' | 'update';

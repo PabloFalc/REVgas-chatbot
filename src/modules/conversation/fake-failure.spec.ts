@@ -15,7 +15,7 @@ import type { MetricEvent } from '../metrics/contracts/metrics.types';
 import type { SaleAttemptStatus } from '../order/contracts/order.types';
 import { OrderRepository } from '../order/order.repository';
 import { OrderService } from '../order/order.service';
-import type { SaleAttemptsRepository } from '../order/sale-attempts.repository';
+import type { SaleAttemptsRepository } from '../order/sale-attempts/sale-attempts.repository';
 import type { ConversationRepository } from './conversation.repository';
 import { runFlow } from './flow/flow';
 import type { FlowInput, OrderState, StepResult } from './flow/flow.types';
