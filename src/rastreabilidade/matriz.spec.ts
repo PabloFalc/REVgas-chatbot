@@ -11,12 +11,14 @@ const STATUSES = [
   'verified_erp_real',
   'gap',
 ];
+const SYNC_HINT =
+  'Linha defasada: rode pnpm matriz:sync (ou corrija a matriz à mão se o texto mudou).';
 const TEST_LINE = /\b(?:it|test)(?:\.fails|\.each)?\(/;
 
 type Record50 = {
   gate: string[];
   implementation: { module: string; line: number; symbol: string }[];
-  verification: { type: string; file: string; line: number; journey?: string }[];
+  verification: { type: string; file: string; line: number; text: string; journey?: string }[];
   evidence: {
     status: string;
     verified_at: string | null;
@@ -79,19 +81,19 @@ describe('matriz de rastreabilidade dos cenários de regressão', () => {
         if (text?.trim() !== symbol) stale.push(`${idOf(record)} ${module}:${line}`);
       }
     }
-    expect(stale).toEqual([]);
+    expect(stale, SYNC_HINT).toEqual([]);
   });
 
   it('todo teste citado existe e a linha é de it(, it.each(, it.fails( ou test(', () => {
     const stale: string[] = [];
     for (const record of matriz) {
-      for (const { file, line } of record.verification) {
+      for (const { file, line, text: expectedText } of record.verification) {
         const text = existsSync(resolve(ROOT, file)) ? linesOf(file)[line - 1] : undefined;
-        if (text === undefined || !TEST_LINE.test(text))
+        if (text === undefined || !TEST_LINE.test(text) || text.trim() !== expectedText)
           stale.push(`${idOf(record)} ${file}:${line}`);
       }
     }
-    expect(stale).toEqual([]);
+    expect(stale, SYNC_HINT).toEqual([]);
   });
 
   it('toda jornada golden citada tem o arquivo de transcrição', () => {
