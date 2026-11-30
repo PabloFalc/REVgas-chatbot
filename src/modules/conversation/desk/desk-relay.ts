@@ -1,6 +1,9 @@
 import type { PinoLogger } from 'nestjs-pino';
 import type { DeskInbound } from 'src/modules/handoff/contracts/handoff.types';
-import type { DeskMirrorService, ForwardResult } from 'src/modules/handoff/desk-mirror.service';
+import type {
+  DeskMirrorService,
+  ForwardResult,
+} from 'src/modules/handoff/desk/desk-mirror.service';
 import type { EmergencyResult, HandoffService } from 'src/modules/handoff/handoff.service';
 import type { BotEventsRepository } from '../../metrics/bot-events.repository';
 import type { IncomingMessage, Reply } from '../contracts/conversation.types';

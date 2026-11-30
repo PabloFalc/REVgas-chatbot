@@ -4,7 +4,10 @@ import { createFakeCache } from 'src/infra/cache/testing/fake-cache';
 import { FakeWhatsappClient } from 'src/integrations/whatsapp/fake-whatsapp.client';
 import { webhookPayload } from 'src/integrations/whatsapp/testing/webhook.testing';
 import { parseWebhook } from 'src/integrations/whatsapp/webhook/webhook.parser';
-import type { DeskMirrorService, ForwardResult } from 'src/modules/handoff/desk-mirror.service';
+import type {
+  DeskMirrorService,
+  ForwardResult,
+} from 'src/modules/handoff/desk/desk-mirror.service';
 import type { EmergencyResult, HandoffService } from 'src/modules/handoff/handoff.service';
 import { mockOf } from 'src/testing/mock-of';
 import { describe, expect, it, vi } from 'vitest';

@@ -5,7 +5,7 @@ import type {
   StatusEvent,
   WebhookEvent,
 } from 'src/integrations/whatsapp/webhook/webhook.schemas';
-import { DeskMirrorService } from 'src/modules/handoff/desk-mirror.service';
+import { DeskMirrorService } from 'src/modules/handoff/desk/desk-mirror.service';
 import { HandoffService } from 'src/modules/handoff/handoff.service';
 import { maskPhone } from 'src/utils/mask';
 import { BotEventsRepository } from '../metrics/bot-events.repository';

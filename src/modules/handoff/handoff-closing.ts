@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { LEFT_NOTE } from './contracts/handoff-note';
-import { warnDesk } from './desk-errors';
+import { warnDesk } from './desk/desk-errors';
 import type { HandoffCollaborators } from './handoff-collaborators';
 import { emitHandoffEvent, resolveCycle } from './handoff-metrics';
 import { canLeave } from './handoff-state';

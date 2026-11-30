@@ -35,9 +35,12 @@ src/integrations/chatwoot/
 src/core/erros/chatwoot/   ChatwootError e mapChatwootError
 
 src/modules/handoff/
-  handoff.service.ts       fila, espelho, fim e expiração do handoff
+  handoff.service.ts       entrada do handoff: horário, rota, estado e delegação
+  handoff-opening.ts       pedido e abertura do ticket (opening antes do desk, queued depois)
+  handoff-closing.ts       saída da fila e fim vindo do desk
   handoff.repository.ts    estado, conversa atual, contato e dedup no Redis
-  desk.gateway.ts          saída para o Chatwoot (o serviço não importa integrations/)
+  desk/                    desk.gateway (saída para o Chatwoot; o serviço não importa integrations/),
+                           desk-mirror, desk-notices e desk-errors
   contracts/               tipos (HandoffReason, HandoffState…) e a nota de resumo (handoff-note.ts)
 
 src/modules/conversation/

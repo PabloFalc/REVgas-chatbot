@@ -5,7 +5,7 @@ import {
   type ChatwootConfig,
 } from 'src/integrations/chatwoot/shared/chatwoot.config';
 import { hideCpfs } from 'src/utils/cpf';
-import type { DeskContact, HandoffLabel, HandoffPriority } from './contracts/handoff.types';
+import type { DeskContact, HandoffLabel, HandoffPriority } from '../contracts/handoff.types';
 
 @Injectable()
 export class DeskGateway {

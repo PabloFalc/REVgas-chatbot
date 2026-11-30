@@ -9,10 +9,10 @@ import type {
   HandoffStatus,
   ServiceHoursInfo,
 } from './contracts/handoff.types';
-import { DeskGateway } from './desk.gateway';
-import { warnDesk } from './desk-errors';
-import { DeskMirrorService } from './desk-mirror.service';
-import { DeskNoticesService, type EmergencyResult } from './desk-notices.service';
+import { DeskGateway } from './desk/desk.gateway';
+import { warnDesk } from './desk/desk-errors';
+import { DeskMirrorService } from './desk/desk-mirror.service';
+import { DeskNoticesService, type EmergencyResult } from './desk/desk-notices.service';
 import { HandoffRepository } from './handoff.repository';
 import { HANDOFF_CLOCK, type HandoffClock, SERVICE_HOURS } from './handoff.tokens';
 import { HandoffActiveStateService } from './handoff-active-state.service';

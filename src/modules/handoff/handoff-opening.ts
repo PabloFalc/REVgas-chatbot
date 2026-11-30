@@ -8,7 +8,7 @@ import type {
   HandoffStatus,
 } from './contracts/handoff.types';
 import { handoffNote } from './contracts/handoff-note';
-import { errorKind, isGone, isUnknownOutcome, warnDesk } from './desk-errors';
+import { errorKind, isGone, isUnknownOutcome, warnDesk } from './desk/desk-errors';
 import type { HandoffCollaborators } from './handoff-collaborators';
 import { toOpening, toQueued } from './handoff-state';
 import { ticketMetaFor } from './needs-human';

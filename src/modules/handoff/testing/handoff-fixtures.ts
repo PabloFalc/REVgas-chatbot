@@ -4,9 +4,9 @@ import type { BotEventsRepository } from 'src/modules/metrics/bot-events.reposit
 import { mockOf } from 'src/testing/mock-of';
 import type { ServiceWindow } from 'src/utils/service-hours';
 import type { DeskContact, DeskThread, HandoffState } from '../contracts/handoff.types';
-import { DeskGateway } from '../desk.gateway';
-import { DeskMirrorService, type TurnRecord } from '../desk-mirror.service';
-import { DeskNoticesService } from '../desk-notices.service';
+import { DeskGateway } from '../desk/desk.gateway';
+import { DeskMirrorService, type TurnRecord } from '../desk/desk-mirror.service';
+import { DeskNoticesService } from '../desk/desk-notices.service';
 import type { HandoffRepository } from '../handoff.repository';
 import { HandoffService } from '../handoff.service';
 import { HandoffActiveStateService } from '../handoff-active-state.service';
