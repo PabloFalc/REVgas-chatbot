@@ -3,7 +3,7 @@ import type { PaymentOption, Product } from 'src/modules/catalog/contracts/catal
 import type { CommercialField } from 'src/modules/metrics/contracts/metrics.types';
 import { normalizeText } from 'src/utils/text';
 import type { OrderState } from '../flow.types';
-import { matchProducts } from './intent';
+import { matchProducts } from './mentioned-products';
 
 const OTHER_ADDRESS_NOTE = 'entrega em outro endereço';
 

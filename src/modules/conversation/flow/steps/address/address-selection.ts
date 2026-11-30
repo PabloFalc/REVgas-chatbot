@@ -6,7 +6,8 @@ import { nextStep } from '../../next-step';
 import { freeText, reaskAmbiguous } from '../../understanding/free-text';
 import { choiceOf, textOf } from '../../understanding/input';
 import { matchOption } from '../../understanding/option-match';
-import { isOwnAddressAnswer, mentionsOwnAddress, yesNo } from '../../understanding/typed-answers';
+import { isOwnAddressAnswer, mentionsOwnAddress } from '../../understanding/own-address';
+import { yesNo } from '../../understanding/typed-answers';
 import { askNewAddress } from './new-address';
 
 const BUTTON_LIMIT = 2;

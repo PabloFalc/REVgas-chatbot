@@ -5,11 +5,12 @@ import type { FlowTools, OrderState, StepResult } from '../flow.types';
 import { msg } from '../messages/messages';
 import { text } from '../messages/replies';
 import { applyInterpretation, type Catalog } from './apply-interpretation';
-import { cleanItem, matchProducts, routeIntent } from './intent';
+import { routeIntent } from './intent';
 import { contextOf, MIN_CONFIDENCE } from './interpretation-context';
+import { cleanItem, matchProducts } from './mentioned-products';
 import { fixedQuestion, isGreetingOnly, shouldInterpret } from './message-shape';
 import { matchOption } from './option-match';
-import { mentionsOwnAddress } from './typed-answers';
+import { mentionsOwnAddress } from './own-address';
 
 export interface Seed {
   fields: Partial<OrderState>;

@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  isOwnAddressAnswer,
-  isSkip,
-  mentionsOwnAddress,
-  parseQuantity,
-  yesNo,
-} from './typed-answers';
+import { isOwnAddressAnswer, mentionsOwnAddress } from './own-address';
+import { isSkip, parseQuantity, yesNo } from './typed-answers';
 
 describe('yesNo', () => {
   it.each([
