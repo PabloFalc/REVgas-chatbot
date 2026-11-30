@@ -202,7 +202,7 @@ sequenceDiagram
   atual); nesse prazo o bot não pede o CPF de novo.
 - **Repetir último pedido:** continua possível depois da verificação (ver
   [fluxo.md](fluxo.md#repetir-último-pedido)), sempre passando pelo resumo e pelo "Confirmar".
-- **Cadastro sem CPF:** o bot não consegue confirmar a identidade; oferece o atendente.
+- **Cadastro sem CPF:** o bot segue o cadastro de cliente novo, sem alterar nem mostrar o cadastro antigo (a revenda junta os duplicados depois).
 
 ---
 

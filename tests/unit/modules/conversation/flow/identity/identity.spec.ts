@@ -46,12 +46,12 @@ describe('resolveIdentity', () => {
     await expect(resolveIdentity(FAKE_PHONE, tools)).resolves.toEqual({ kind: 'handoff' });
   });
 
-  it('nenhum cadastro com CPF vai para handoff', async () => {
+  it('nenhum cadastro com CPF segue como cliente novo', async () => {
     const tools = createFakeTools({
       findCustomers: async () => [{ ...maria, cpf: null }],
       verifiedCustomer: async () => null,
     });
-    await expect(resolveIdentity(FAKE_PHONE, tools)).resolves.toEqual({ kind: 'handoff' });
+    await expect(resolveIdentity(FAKE_PHONE, tools)).resolves.toEqual({ kind: 'new' });
   });
 });
 

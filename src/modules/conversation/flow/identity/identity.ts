@@ -27,7 +27,7 @@ export async function resolveIdentity(phone: string, tools: FlowTools): Promise<
   const linked = await tools.verifiedCustomer(phone);
   const known = candidates.find(candidate => candidate.id === linked);
   if (known) return { kind: 'verified', customer: identified(known) };
-  if (!candidates.some(candidate => candidate.cpf)) return { kind: 'handoff' };
+  if (!candidates.some(candidate => candidate.cpf)) return { kind: 'new' };
   return { kind: 'ask' };
 }
 

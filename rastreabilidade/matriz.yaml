@@ -74,7 +74,7 @@
       text: "it('reconhece pelo telefone, saúda pelo primeiro nome e usa o endereço do cadastro', async () => {"
     - type: "unit"
       file: "tests/unit/modules/conversation/flow/steps/customer/customer.step.spec.ts"
-      line: 129
+      line: 157
       text: "it('cliente com vínculo carrega histórico e segue para o fluxo', async () => {"
     - type: "golden"
       file: "tests/unit/modules/conversation/flow/flow.golden.spec.ts"
@@ -638,7 +638,7 @@
   verification:
     - type: "unit"
       file: "tests/unit/modules/conversation/flow/steps/customer/customer.step.spec.ts"
-      line: 120
+      line: 148
       text: "it('não verificado pede o CPF completo sem mostrar o nome', async () => {"
     - type: "unit"
       file: "tests/unit/modules/conversation/flow/flow.spec.ts"
@@ -691,11 +691,11 @@
   verification:
     - type: "unit"
       file: "tests/unit/modules/conversation/flow/steps/customer/customer.step.spec.ts"
-      line: 418
+      line: 446
       text: "it('CPF que não confere oferece os botões e não revela o motivo', async () => {"
     - type: "unit"
       file: "tests/unit/modules/conversation/flow/steps/customer/customer.step.spec.ts"
-      line: 441
+      line: 469
       text: "it('terceiro erro bloqueia e abre handoff de identidade', async () => {"
     - type: "unit"
       file: "tests/unit/modules/conversation/state/conversation.repository.spec.ts"
@@ -733,7 +733,7 @@
   verification:
     - type: "unit"
       file: "tests/unit/modules/conversation/flow/steps/customer/customer.step.spec.ts"
-      line: 497
+      line: 525
       text: "it('número mudou de dono segue para cadastro novo sem dado anterior', async () => {"
     - type: "golden"
       file: "tests/unit/modules/conversation/flow/flow.golden.spec.ts"
@@ -866,7 +866,7 @@
       text: "it('logs de identidade não contêm o telefone cru', async () => {"
     - type: "unit"
       file: "tests/unit/modules/conversation/flow/steps/customer/customer.step.spec.ts"
-      line: 532
+      line: 560
       text: "it('respostas nunca repetem os dígitos digitados', async () => {"
     - type: "defect_repro"
       file: "tests/unit/modules/conversation/state/conversation.repository.log-leak.spec.ts"
@@ -1905,7 +1905,7 @@
       text: "it('descarta produto e pagamento fora do catálogo', () => {"
     - type: "unit"
       file: "tests/unit/modules/conversation/flow/steps/customer/customer.step.spec.ts"
-      line: 295
+      line: 323
       text: "it('nome que não está no texto (inventado pela IA) não é aceito', async () => {"
   evidence:
     status: "pending_verification"
