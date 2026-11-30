@@ -342,6 +342,65 @@ describe('opções do pino-http', () => {
   });
 });
 
+describe('linha de log completa', () => {
+  type CapturedOptions = LoggerOptions & {
+    customErrorMessage: (req: object, res: object, err: Error) => string;
+  };
+
+  const opcoes = (): CapturedOptions => {
+    const provider = (configPino.providers as { provide?: unknown; useValue?: unknown }[]).find(
+      item => item.provide === 'pino-params',
+    );
+    return (provider as { useValue: { pinoHttp: CapturedOptions } }).useValue.pinoHttp;
+  };
+
+  function capturar(escrever: (logger: pino.Logger, opts: CapturedOptions) => void): string {
+    const linhas: string[] = [];
+    const opts = opcoes();
+    const logger = pino(
+      { ...opts, level: 'trace' },
+      { write: (linha: string) => linhas.push(linha) },
+    );
+    escrever(logger, opts);
+    return linhas.join('');
+  }
+
+  it('não solta telefone no msg do log HTTP de erro', () => {
+    const erro = new Error('chave inválida 5500000000000');
+    const linha = capturar((logger, opts) => {
+      const mensagem = opts.customErrorMessage(
+        { id: 'abc', method: 'POST', url: '/webhooks/whatsapp' },
+        { statusCode: 500 },
+        erro,
+      );
+      logger.error({ err: erro }, mensagem);
+    });
+
+    expect(linha).not.toContain('5500000000000');
+    expect(JSON.parse(linha).msg).toContain('chave inválida *******0000');
+    expect(JSON.parse(linha).err.message).toContain('chave inválida *******0000');
+  });
+
+  it('não solta telefone em texto montado à mão nem em argumentos de interpolação', () => {
+    const linha = capturar(logger => {
+      logger.error('falha para 5500000000000');
+      logger.warn('falha %s', '5500000000001');
+      logger.info({ ctx: 1 }, 'falha 5500000000002');
+    });
+
+    expect(linha).not.toMatch(/55000000000\d\d/);
+    expect(linha).toContain('falha para *******0000');
+    expect(linha).toContain('falha *******0001');
+    expect(linha).toContain('falha *******0002');
+  });
+
+  it('não solta telefone quando o primeiro argumento é um Error', () => {
+    const linha = capturar(logger => logger.error(new Error('falha 5500000000000')));
+
+    expect(linha).not.toContain('5500000000000');
+  });
+});
+
 describe('setup do logger', () => {
   it('pino usa o Logger do pino no app', () => {
     const logger = {};

@@ -135,6 +135,15 @@ function sanitizeErr(value: unknown, depth = 0): unknown {
   return copy;
 }
 
+function maskLogArgs(args: unknown[]): unknown[] {
+  const [first, ...rest] = args;
+  const normalized =
+    first instanceof Error
+      ? [{ err: first }, ...(typeof rest[0] === 'string' ? rest : [first.message, ...rest])]
+      : args;
+  return normalized.map(arg => (typeof arg === 'string' ? maskPhonesInText(arg) : arg));
+}
+
 const SILENCED_ROUTES = new Set(['/health']);
 
 const SECRET_QUERY_PARAMS = /([?&]hub\.verify_token=)[^&]*/g;
@@ -157,6 +166,11 @@ const baseOptions: LoggerOptions = {
       },
   redact: { paths: REDACT_PATHS, censor: redactCensor },
   formatters: { log: object => redactPii(object) },
+  hooks: {
+    logMethod(args, method) {
+      method.apply(this, maskLogArgs(args) as Parameters<typeof method>);
+    },
+  },
   serializers: {
     err: (error: Error) => sanitizeErr(stdSerializers.err(error)),
     req: (req: PinoRequest) => ({ id: req.id, method: req.method, url: redactUrl(req.url) }),
