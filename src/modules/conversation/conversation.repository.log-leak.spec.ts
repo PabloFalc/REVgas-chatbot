@@ -105,3 +105,51 @@ describe('QE-001: command aninhado no serializer de erro', () => {
     expect(line).not.toContain(PHONE);
   });
 });
+
+describe('QE-001: telefone no texto de message e stack', () => {
+  const textual = () => new Error(`ERR wrong key conversation:emergency:${PHONE} in use`);
+
+  function logged(err: Error): string {
+    const lines: string[] = [];
+    const logger = pino(productionPinoOptions(), { write: (line: string) => lines.push(line) });
+    logger.error({ err }, 'falha');
+    return lines[0] as string;
+  }
+
+  it('QE-001 o serializer mascara o telefone em message e stack mantendo o resto', () => {
+    const line = logged(textual());
+
+    expect(line).not.toContain(PHONE);
+    expect(line).toContain('ERR wrong key conversation:emergency:');
+    expect(line).toContain('in use');
+  });
+
+  it('QE-001 o serializer mascara o telefone em message e stack de agregados e causas', () => {
+    const aggregate = logged(new AggregateError([textual()], `agregado ${PHONE}`));
+    const caused = logged(new Error(`externo ${PHONE}`, { cause: textual() }));
+
+    expect(aggregate).not.toContain(PHONE);
+    expect(caused).not.toContain(PHONE);
+  });
+
+  it('QE-001 claimEmergencyNotice não leva o telefone da message ao log', async () => {
+    const lines: string[] = [];
+    const repository = repositoryLoggingTo(lines, textual());
+
+    await repository.claimEmergencyNotice(PHONE);
+
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).not.toContain(PHONE);
+    expect(lines[0]).toContain('ERR wrong key');
+  });
+
+  it('QE-001 releaseEmergencyNotice não leva o telefone da message ao log', async () => {
+    const lines: string[] = [];
+    const repository = repositoryLoggingTo(lines, textual());
+
+    await repository.releaseEmergencyNotice(PHONE);
+
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).not.toContain(PHONE);
+  });
+});

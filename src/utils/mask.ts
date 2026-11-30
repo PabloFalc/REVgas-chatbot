@@ -11,3 +11,9 @@ export function maskPhone(value: unknown): string {
 export function maskDocument(value: unknown): string {
   return String(value).length < 2 ? MASK : `${MASK}${lastChars(value, 2)}`;
 }
+
+const PHONE_IN_TEXT = /(?<!\d)\d{10,15}(?!\d)/g;
+
+export function maskPhonesInText(text: string): string {
+  return text.replace(PHONE_IN_TEXT, maskPhone);
+}

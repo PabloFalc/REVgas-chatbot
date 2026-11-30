@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Logger, LoggerModule, type Params, PinoLogger } from 'nestjs-pino';
 import { type LoggerOptions, stdSerializers } from 'pino';
 import { env } from 'src/config/env';
-import { maskPhone } from 'src/utils/mask';
+import { maskPhone, maskPhonesInText } from 'src/utils/mask';
 import type { AppSetup } from '../setup';
 import { createLogStream } from './log-stream';
 
@@ -83,6 +83,12 @@ function censorPhone(value: unknown): unknown {
   return REDACTED;
 }
 
+const TEXT_FIELDS = new Set(['message', 'stack']);
+
+function censorText(key: string, value: unknown): unknown {
+  return TEXT_FIELDS.has(key) && typeof value === 'string' ? maskPhonesInText(value) : value;
+}
+
 function censorField(key: string, value: unknown): { hit: boolean; value: unknown } {
   const field = key.toLowerCase();
   if (NESTED_PHONE_FIELDS.has(field)) return { hit: true, value: censorPhone(value) };
@@ -109,7 +115,7 @@ function redactNode(value: unknown, depth: number, seen: WeakMap<object, unknown
   seen.set(value, copy);
   for (const [key, child] of Object.entries(value)) {
     const censored = censorField(key, child);
-    copy[key] = censored.hit ? censored.value : redactNode(child, depth + 1, seen);
+    copy[key] = censored.hit ? censored.value : redactNode(censorText(key, child), depth + 1, seen);
   }
   return copy;
 }
@@ -118,13 +124,13 @@ export function redactPii<T>(value: T): T {
   return redactNode(value, 0, new WeakMap()) as T;
 }
 
-function dropCommand(value: unknown, depth = 0): unknown {
+function sanitizeErr(value: unknown, depth = 0): unknown {
   if (depth > PII_MAX_DEPTH) return TRUNCATED;
-  if (Array.isArray(value)) return value.map(item => dropCommand(item, depth + 1));
+  if (Array.isArray(value)) return value.map(item => sanitizeErr(item, depth + 1));
   if (value === null || typeof value !== 'object') return value;
   const copy: Record<string, unknown> = {};
   for (const [key, child] of Object.entries(value)) {
-    if (key !== 'command') copy[key] = dropCommand(child, depth + 1);
+    if (key !== 'command') copy[key] = sanitizeErr(censorText(key, child), depth + 1);
   }
   return copy;
 }
@@ -152,7 +158,7 @@ const baseOptions: LoggerOptions = {
   redact: { paths: REDACT_PATHS, censor: redactCensor },
   formatters: { log: object => redactPii(object) },
   serializers: {
-    err: (error: Error) => dropCommand(stdSerializers.err(error)),
+    err: (error: Error) => sanitizeErr(stdSerializers.err(error)),
     req: (req: PinoRequest) => ({ id: req.id, method: req.method, url: redactUrl(req.url) }),
     res: (res: ServerResponse) => ({ statusCode: res.statusCode }),
   },
