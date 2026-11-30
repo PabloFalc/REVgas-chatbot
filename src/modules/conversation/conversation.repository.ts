@@ -260,7 +260,18 @@ export class ConversationRepository implements OnModuleDestroy {
       return { ran: true, value: await work() };
     } finally {
       stopRenewing();
+      await this.releaseLock(phone, token);
+    }
+  }
+
+  private async releaseLock(phone: string, token: string): Promise<void> {
+    try {
       await this.cache.deleteIfEquals({ prefix: LOCK_PREFIX, key: phone, value: token });
+    } catch (error) {
+      this.logger.error(
+        { component: 'conversation', from: maskPhone(phone), error: errorInfo(error) },
+        'Falha ao liberar o lock do telefone; ele expira pelo TTL',
+      );
     }
   }
 

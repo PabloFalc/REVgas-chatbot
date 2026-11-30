@@ -186,7 +186,7 @@ describe('abertura do ticket de handoff', () => {
       expect(await service.leaveQueue(PHONE)).toBe('kept');
     });
 
-    it('emergência reaproveitada e recusada mantém opening sem rebaixar o motivo', async () => {
+    it('emergência reaproveitada e recusada mantém opening e grava o motivo emergency', async () => {
       const { service, client, states } = setup();
       uncertain(client);
       await service.requestHandoff(request);
@@ -196,7 +196,7 @@ describe('abertura do ticket de handoff', () => {
       );
       const outcome = await service.requestHandoff({ ...request, reason: 'emergency' });
       expect(outcome.status).toBe('unavailable');
-      expect(states.get(PHONE)).toEqual(before);
+      expect(states.get(PHONE)).toEqual({ ...before, reason: 'emergency' });
     });
 
     it('opening de emergência não perde o motivo quando a solicitação seguinte é comum', async () => {
@@ -223,6 +223,38 @@ describe('abertura do ticket de handoff', () => {
     expect(conversation.labels).toEqual(['emergency']);
     expect(notes).toContain(`Motivo: ${REASON_LABELS.emergency}`);
     expect(notes).not.toContain(`Motivo: ${REASON_LABELS.customer_request}`);
+  });
+
+  describe('emergência recebida durante opening comum que não abriu', () => {
+    const refused = () => new ChatwootError('unavailable', 'Chatwoot fora do ar');
+    const uncertainTwice = () =>
+      new ChatwootError('unknown_outcome', 'Chamada ao Chatwoot expirou');
+
+    it.each([
+      ['recusada', refused],
+      ['incerta', uncertainTwice],
+    ])(
+      'emergência %s não perde a proteção na solicitação comum seguinte',
+      async (_label, failure) => {
+        const { service, client, states } = setup();
+        lostAfterApplying(client).mockRejectedValueOnce(uncertainTwice());
+        await service.requestHandoff(request);
+        const setStatus = vi.spyOn(client, 'setStatus').mockRejectedValue(failure());
+        const emergency = await service.requestHandoff({ ...request, reason: 'emergency' });
+        expect(emergency.status).toBe('unavailable');
+        setStatus.mockRestore();
+        const outcome = await service.requestHandoff(request);
+        const [conversation] = [...client.conversations.values()];
+        const notes = conversation.messages.map(message => message.content).join('\n');
+        expect(outcome.status).toBe('queued');
+        expect(states.get(PHONE)).toMatchObject({ status: 'queued', reason: 'emergency' });
+        expect(conversation.priority).toBe('urgent');
+        expect(conversation.labels).toEqual(['emergency']);
+        expect(notes).toContain(`Motivo: ${REASON_LABELS.emergency}`);
+        expect(await service.canLeaveQueue(PHONE)).toBe(false);
+        expect(await service.leaveQueue(PHONE)).toBe('kept');
+      },
+    );
   });
 
   it('estado opening não conta na fila nem permite sair dela', async () => {

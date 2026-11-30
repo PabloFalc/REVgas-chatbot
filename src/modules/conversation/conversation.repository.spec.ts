@@ -780,6 +780,39 @@ describe('ConversationRepository (renovação do lock do turno)', () => {
     expect(renew).not.toHaveBeenCalled();
   });
 
+  it('falha ao soltar o lock não transforma o turno concluído em falha e fica no log', async () => {
+    const { repository, cache, logger } = build();
+    const failure = new Error('falha sintética soltando lock');
+    vi.spyOn(cache, 'deleteIfEquals').mockRejectedValueOnce(failure);
+    const work = vi.fn(async () => 'concluido');
+
+    await expect(repository.tryPhoneLock(phone, work)).resolves.toEqual({
+      ran: true,
+      value: 'concluido',
+    });
+
+    expect(work).toHaveBeenCalledOnce();
+    expect(logger.error).toHaveBeenCalledOnce();
+    expect(JSON.stringify(logger.error.mock.calls)).toContain('Falha ao liberar o lock');
+    expect(JSON.stringify(logger.error.mock.calls)).not.toContain(phone);
+    expect(vi.getTimerCount()).toBe(0);
+    const renew = vi.spyOn(cache, 'expireIfEquals');
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(renew).not.toHaveBeenCalled();
+  });
+
+  it('falha ao soltar o lock não esconde o erro do próprio trabalho', async () => {
+    const { repository, cache } = build();
+    vi.spyOn(cache, 'deleteIfEquals').mockRejectedValueOnce(new Error('falha ao soltar'));
+
+    await expect(
+      repository.tryPhoneLock(phone, async () => {
+        throw new Error('falha do trabalho');
+      }),
+    ).rejects.toThrow('falha do trabalho');
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('para de renovar quando o trabalho termina sem erro', async () => {
     const { repository } = build();
 
