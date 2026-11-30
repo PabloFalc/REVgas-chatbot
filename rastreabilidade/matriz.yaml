@@ -527,7 +527,7 @@
   description: "Dado pedido em andamento, quando o cliente cancela o rascunho, então o estado é descartado e nenhuma venda existe"
   implementation:
     - module: "src/modules/conversation/flow/global-commands/global-commands.ts"
-      line: 34
+      line: 116
       symbol: "export async function globalCommand("
   verification:
     - type: "unit"
@@ -1438,7 +1438,7 @@
       line: 11
       symbol: "export async function routeOfText("
     - module: "src/modules/conversation/flow/global-commands/global-commands.ts"
-      line: 34
+      line: 116
       symbol: "export async function globalCommand("
     - module: "src/modules/handoff/handoff.service.ts"
       line: 208
@@ -1530,10 +1530,10 @@
   description: "Dado venda já registrada, quando o cliente pede cancelamento, então vai a humano e o fluxo não chama cancelamento no ERP"
   implementation:
     - module: "src/modules/conversation/flow/global-commands/global-commands.ts"
-      line: 116
+      line: 136
       symbol: "async function forwardCancellation("
     - module: "src/modules/conversation/flow/global-commands/global-commands.ts"
-      line: 34
+      line: 116
       symbol: "export async function globalCommand("
   verification:
     - type: "unit"

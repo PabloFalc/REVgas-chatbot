@@ -31,6 +31,88 @@ import { isOrderStatusQuestion, orderStatus } from './order-status';
 const DISCOUNT = ['desconto', 'promocao', 'mais barato'];
 const OFFENSE: Interpretation = { intent: 'offense', confidence: 1 };
 
+async function safetyCommand(
+  state: OrderState | null,
+  input: FlowInput,
+  raw: string | null,
+  tools: FlowTools,
+): Promise<StepResult | null> {
+  if (raw !== null && detectEmergency(raw)) {
+    const outcome = await handoff(state, input.phone, 'emergency', tools);
+    return { ...outcome, replies: [textReply(msg.emergency), ...outcome.replies] };
+  }
+  if (raw !== null && hasProfanity(raw)) return routeIntent(state, OFFENSE, raw, tools);
+  return null;
+}
+
+async function choiceCommand(
+  state: OrderState | null,
+  input: FlowInput,
+  tools: FlowTools,
+): Promise<StepResult | null> {
+  if (input.content.type !== 'choice') return null;
+  const { id } = input.content;
+  if (id === HANDOFF_CHOICE) {
+    return handoff(state, input.phone, requestReasonFor(state), tools);
+  }
+  if (!state && id === 'summary:cancel') {
+    return { state: null, replies: [buttons(msg.cancelNeedsAgent, [cancellationButton()])] };
+  }
+  if (!state && id === CANCELLATION_CHOICE) return forwardCancellation(state, input.phone, tools);
+  if (id !== ORDER_START_CHOICE) return null;
+  if (!state) return start(input, tools);
+  const resumed = withoutQuestionMode(state);
+  const ask = asks[resumed.step];
+  if (!ask) return { state: resumed, replies: [] };
+  return ask(resumed, tools);
+}
+
+async function cancelCommand(
+  state: OrderState | null,
+  phone: string,
+  raw: string,
+  tools: FlowTools,
+): Promise<StepResult | null> {
+  const kind = cancelKind(raw);
+  const gaveUp = isGiveUp(raw);
+  if (kind === null && !gaveUp) return null;
+  if (state?.step === 'creatingSale') return checkSaleAttempt(state, tools);
+  if (state?.step === 'saleFailed') return cancelAfterFailedSale(state, tools);
+  if (kind === 'placed' || (kind === 'order' && !state)) {
+    return forwardCancellation(state, phone, tools);
+  }
+  if (!state) {
+    if (gaveUp) return { state: null, replies: [textReply(msg.giveUpIdle)] };
+    return { state: null, replies: [buttons(msg.cancelNeedsAgent, [cancellationButton()])] };
+  }
+  return discardDraft(tools);
+}
+
+async function conversationCommand(
+  state: OrderState | null,
+  phone: string,
+  raw: string,
+  tools: FlowTools,
+): Promise<StepResult | null> {
+  if (isThanks(raw)) {
+    if (!state) return { state: null, replies: [textReply(msg.farewell)] };
+    return repeatQuestion(state, tools, textReply(msg.thanksResume));
+  }
+  if (state && state.step !== 'creatingSale' && isPausePhrase(raw)) {
+    return {
+      state: { ...withoutQuestionMode(state), questionModeSince: tools.now().toISOString() },
+      replies: [buttons(msg.pauseOrder, [resumeOrderButton()])],
+    };
+  }
+  if (asksForAgent(raw)) return handoff(state, phone, requestReasonFor(state), tools);
+  if (isOrderStatusQuestion(raw)) return orderStatus(state, tools);
+  if (DISCOUNT.some(word => normalizeText(raw).includes(word))) {
+    if (!state) return { state, replies: [textReply(msg.noDiscount)] };
+    return repeatQuestion(state, tools, textReply(msg.noDiscount));
+  }
+  return null;
+}
+
 export async function globalCommand(
   state: OrderState | null,
   input: FlowInput,
@@ -40,77 +122,15 @@ export async function globalCommand(
     if (!state) return start(input, tools);
     return repeatQuestion(state, tools, offer(msg.textOnly));
   }
-
   const raw = textOf(input);
-  if (raw !== null && detectEmergency(raw)) {
-    const outcome = await handoff(state, input.phone, 'emergency', tools);
-    return { ...outcome, replies: [textReply(msg.emergency), ...outcome.replies] };
-  }
-
-  if (raw !== null && hasProfanity(raw)) return routeIntent(state, OFFENSE, raw, tools);
-
-  if (input.content.type === 'choice' && input.content.id === HANDOFF_CHOICE) {
-    return handoff(state, input.phone, requestReasonFor(state), tools);
-  }
-
-  if (!state && input.content.type === 'choice' && input.content.id === 'summary:cancel') {
-    return { state: null, replies: [buttons(msg.cancelNeedsAgent, [cancellationButton()])] };
-  }
-
-  if (!state && input.content.type === 'choice' && input.content.id === CANCELLATION_CHOICE) {
-    return forwardCancellation(state, input.phone, tools);
-  }
-
-  if (input.content.type === 'choice' && input.content.id === ORDER_START_CHOICE) {
-    if (!state) return start(input, tools);
-    const resumed = withoutQuestionMode(state);
-    const ask = asks[resumed.step];
-    if (!ask) return { state: resumed, replies: [] };
-    return ask(resumed, tools);
-  }
-
+  const safety = await safetyCommand(state, input, raw, tools);
+  if (safety) return safety;
+  const chosen = await choiceCommand(state, input, tools);
+  if (chosen) return chosen;
   if (raw === null) return null;
-  const text = normalizeText(raw);
-
-  const kind = cancelKind(raw);
-  const gaveUp = isGiveUp(raw);
-  if (kind !== null || gaveUp) {
-    if (state?.step === 'creatingSale') return checkSaleAttempt(state, tools);
-    if (state?.step === 'saleFailed') return cancelAfterFailedSale(state, tools);
-    if (kind === 'placed' || (kind === 'order' && !state)) {
-      return forwardCancellation(state, input.phone, tools);
-    }
-    if (!state) {
-      if (gaveUp) return { state: null, replies: [textReply(msg.giveUpIdle)] };
-      return { state: null, replies: [buttons(msg.cancelNeedsAgent, [cancellationButton()])] };
-    }
-    return discardDraft(tools);
-  }
-
-  if (isThanks(raw)) {
-    if (!state) return { state: null, replies: [textReply(msg.farewell)] };
-    return repeatQuestion(state, tools, textReply(msg.thanksResume));
-  }
-
-  if (state && state.step !== 'creatingSale' && isPausePhrase(raw)) {
-    return {
-      state: { ...withoutQuestionMode(state), questionModeSince: tools.now().toISOString() },
-      replies: [buttons(msg.pauseOrder, [resumeOrderButton()])],
-    };
-  }
-
-  if (asksForAgent(raw)) {
-    return handoff(state, input.phone, requestReasonFor(state), tools);
-  }
-
-  if (isOrderStatusQuestion(raw)) return orderStatus(state, tools);
-
-  if (DISCOUNT.some(word => text.includes(word))) {
-    if (!state) return { state, replies: [textReply(msg.noDiscount)] };
-    return repeatQuestion(state, tools, textReply(msg.noDiscount));
-  }
-
-  return null;
+  const cancelled = await cancelCommand(state, input.phone, raw, tools);
+  if (cancelled) return cancelled;
+  return conversationCommand(state, input.phone, raw, tools);
 }
 
 async function forwardCancellation(

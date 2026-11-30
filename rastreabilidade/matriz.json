@@ -766,7 +766,7 @@
     "implementation": [
       {
         "module": "src/modules/conversation/flow/global-commands/global-commands.ts",
-        "line": 34,
+        "line": 116,
         "symbol": "export async function globalCommand("
       }
     ],
@@ -2096,7 +2096,7 @@
       },
       {
         "module": "src/modules/conversation/flow/global-commands/global-commands.ts",
-        "line": 34,
+        "line": 116,
         "symbol": "export async function globalCommand("
       },
       {
@@ -2230,12 +2230,12 @@
     "implementation": [
       {
         "module": "src/modules/conversation/flow/global-commands/global-commands.ts",
-        "line": 116,
+        "line": 136,
         "symbol": "async function forwardCancellation("
       },
       {
         "module": "src/modules/conversation/flow/global-commands/global-commands.ts",
-        "line": 34,
+        "line": 116,
         "symbol": "export async function globalCommand("
       }
     ],
