@@ -32,6 +32,7 @@ const SALE_NOTICE_TTL_SECONDS = DAY_SECONDS;
 const EMERGENCY_TTL_SECONDS = 10 * MINUTE_SECONDS;
 const RECENT_SALE_TTL_SECONDS = 10 * MINUTE_SECONDS;
 const LOCK_TTL_SECONDS = 2 * MINUTE_SECONDS;
+const LOCK_RENEW_MS = (LOCK_TTL_SECONDS / 3) * 1000;
 const LOCK_RETRY_MS = 250;
 const LOCK_MAX_WAIT_MS = 120_000;
 
@@ -248,11 +249,45 @@ export class ConversationRepository {
       ttl: LOCK_TTL_SECONDS,
     });
     if (!acquired) return { ran: false };
+    const stopRenewing = this.keepLockAlive(phone, token);
     try {
       return { ran: true, value: await work() };
     } finally {
+      stopRenewing();
       await this.cache.deleteIfEquals({ prefix: LOCK_PREFIX, key: phone, value: token });
     }
+  }
+
+  private keepLockAlive(phone: string, token: string): () => void {
+    let renewing = false;
+    const timer = setInterval(async () => {
+      if (renewing) return;
+      renewing = true;
+      try {
+        const renewed = await this.cache.expireIfEquals({
+          prefix: LOCK_PREFIX,
+          key: phone,
+          value: token,
+          ttl: LOCK_TTL_SECONDS,
+        });
+        if (!renewed) {
+          clearInterval(timer);
+          this.logger.error(
+            { component: 'conversation', from: maskPhone(phone) },
+            'Lock do telefone perdido durante o turno; o turno segue sem exclusão mútua',
+          );
+        }
+      } catch (error) {
+        this.logger.warn(
+          { component: 'conversation', from: maskPhone(phone), err: error },
+          'Falha ao renovar o lock do telefone; nova tentativa no próximo ciclo',
+        );
+      } finally {
+        renewing = false;
+      }
+    }, LOCK_RENEW_MS);
+    timer.unref();
+    return () => clearInterval(timer);
   }
 
   async withPhoneLock<T>(phone: string, work: () => Promise<T>): Promise<LockOutcome<T>> {

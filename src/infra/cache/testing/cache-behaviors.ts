@@ -9,6 +9,7 @@ export type CacheUnderTest = Pick<
   | 'exists'
   | 'delete'
   | 'deleteIfEquals'
+  | 'expireIfEquals'
   | 'setKeepTtl'
   | 'increment'
   | 'scheduleAdd'
@@ -88,6 +89,27 @@ export const CACHE_BEHAVIORS: CacheBehavior[] = [
       await expect(cache.deleteIfEquals({ prefix, key: 'lock', value: 'token-1' })).resolves.toBe(
         false,
       );
+    },
+  },
+  {
+    name: 'expireIfEquals renova o prazo só quando o valor confere',
+    async run({ cache, prefix, ttlOf }) {
+      await cache.set({ prefix, key: 'lock', value: 'token-1', ttl: 30 });
+
+      await expect(
+        cache.expireIfEquals({ prefix, key: 'lock', value: 'token-2', ttl: 120 }),
+      ).resolves.toBe(false);
+      expect(await ttlOf('lock')).toBe(30);
+      await expect(
+        cache.expireIfEquals({ prefix, key: 'lock', value: 'token-1', ttl: 120 }),
+      ).resolves.toBe(true);
+      expect(await ttlOf('lock')).toBe(120);
+      await expect(cache.get({ prefix, key: 'lock' })).resolves.toBe('token-1');
+
+      await expect(
+        cache.expireIfEquals({ prefix, key: 'ausente', value: 'token-1', ttl: 120 }),
+      ).resolves.toBe(false);
+      await expect(cache.exists({ prefix, key: 'ausente' })).resolves.toBe(false);
     },
   },
   {

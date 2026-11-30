@@ -703,3 +703,135 @@ describe('ConversationRepository (expiração com relógio controlado)', () => {
     await expect(repository.loadSaleNotice(phone)).resolves.toBeNull();
   });
 });
+
+describe('ConversationRepository (renovação do lock do turno)', () => {
+  const phone = '5586999991234';
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function build() {
+    const cache = createFakeCache();
+    const logger = { setContext: vi.fn(), error: vi.fn(), warn: vi.fn(), info: vi.fn() };
+    const repository = new ConversationRepository(
+      cache as unknown as RedisService,
+      logger as unknown as PinoLogger,
+    );
+    return { repository, cache, logger };
+  }
+
+  const deferred = () => {
+    let release: () => void = () => undefined;
+    let fail: (error: Error) => void = () => undefined;
+    const promise = new Promise<void>((resolve, reject) => {
+      release = resolve;
+      fail = reject;
+    });
+    return { promise, release, fail };
+  };
+
+  it('renova o lock enquanto o trabalho passa de 120 s', async () => {
+    const { repository, cache } = build();
+    const slow = deferred();
+    const second = vi.fn(async () => 'paralelo');
+
+    const first = repository.tryPhoneLock(phone, async () => {
+      await slow.promise;
+      return 'primeiro';
+    });
+    await vi.advanceTimersByTimeAsync(0);
+
+    await vi.advanceTimersByTimeAsync(130_000);
+    await expect(repository.tryPhoneLock(phone, second)).resolves.toEqual({ ran: false });
+    await vi.advanceTimersByTimeAsync(110_000);
+    await expect(repository.tryPhoneLock(phone, second)).resolves.toEqual({ ran: false });
+    expect(second).not.toHaveBeenCalled();
+    expect(await cache.ttl({ prefix: LOCK_PREFIX, key: phone })).toBeGreaterThan(0);
+
+    slow.release();
+    await expect(first).resolves.toEqual({ ran: true, value: 'primeiro' });
+    await expect(cache.exists({ prefix: LOCK_PREFIX, key: phone })).resolves.toBe(false);
+  });
+
+  it('para de renovar e libera no fim, mesmo com erro', async () => {
+    const { repository, cache } = build();
+    const slow = deferred();
+
+    const run = repository.tryPhoneLock(phone, async () => {
+      await slow.promise;
+    });
+    const settled = expect(run).rejects.toThrow('falhou');
+    await vi.advanceTimersByTimeAsync(125_000);
+    await expect(cache.exists({ prefix: LOCK_PREFIX, key: phone })).resolves.toBe(true);
+    expect(vi.getTimerCount()).toBe(1);
+
+    slow.fail(new Error('falhou'));
+    await settled;
+
+    await expect(cache.exists({ prefix: LOCK_PREFIX, key: phone })).resolves.toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+    const renew = vi.spyOn(cache, 'expireIfEquals');
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(renew).not.toHaveBeenCalled();
+  });
+
+  it('para de renovar quando o trabalho termina sem erro', async () => {
+    const { repository } = build();
+
+    await expect(repository.tryPhoneLock(phone, async () => 'ok')).resolves.toEqual({
+      ran: true,
+      value: 'ok',
+    });
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('não renova lock de outro dono', async () => {
+    const { repository, cache, logger } = build();
+    const slow = deferred();
+
+    const run = repository.tryPhoneLock(phone, async () => {
+      await slow.promise;
+      return 'seguiu';
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    await cache.set({ prefix: LOCK_PREFIX, key: phone, value: 'outro-dono', ttl: 50 });
+
+    await vi.advanceTimersByTimeAsync(40_000);
+    expect(await cache.ttl({ prefix: LOCK_PREFIX, key: phone })).toBe(10);
+    await expect(cache.get({ prefix: LOCK_PREFIX, key: phone })).resolves.toBe('outro-dono');
+    expect(logger.error).toHaveBeenCalledOnce();
+    expect(JSON.stringify(logger.error.mock.calls)).not.toContain(phone);
+
+    const renew = vi.spyOn(cache, 'expireIfEquals');
+    await vi.advanceTimersByTimeAsync(40_000);
+    expect(renew).not.toHaveBeenCalled();
+
+    slow.release();
+    await expect(run).resolves.toEqual({ ran: true, value: 'seguiu' });
+    await expect(cache.get({ prefix: LOCK_PREFIX, key: phone })).resolves.toBeNull();
+  });
+
+  it('falha ao renovar é logada sem o telefone e não derruba o turno', async () => {
+    const { repository, cache, logger } = build();
+    const slow = deferred();
+    vi.spyOn(cache, 'expireIfEquals').mockRejectedValue(new Error('redis fora'));
+
+    const run = repository.tryPhoneLock(phone, async () => {
+      await slow.promise;
+      return 'seguiu';
+    });
+    await vi.advanceTimersByTimeAsync(85_000);
+
+    expect(logger.warn).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(logger.warn.mock.calls)).not.toContain(phone);
+    slow.release();
+    await expect(run).resolves.toEqual({ ran: true, value: 'seguiu' });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
