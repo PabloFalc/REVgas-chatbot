@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Logger, LoggerModule, type Params, PinoLogger } from 'nestjs-pino';
 import { type LoggerOptions, stdSerializers } from 'pino';
 import { env } from 'src/config/env';
-import { maskPhone, maskPhonesInText } from 'src/utils/mask';
+import { maskPhone, maskPiiInText } from 'src/utils/mask';
 import type { AppSetup } from '../setup';
 import { createLogStream } from './log-stream';
 
@@ -56,7 +56,7 @@ export function redactCensor(value: unknown, path: string[]): string {
 
 export const PII_MAX_DEPTH = 12;
 
-const NESTED_PII_FIELDS = new Set(['cpf', 'email']);
+const NESTED_PII_FIELDS = new Set(['cpf', ...PII_FIELDS]);
 
 const NESTED_PHONE_FIELDS = new Set([
   ...PHONE_FIELDS,
@@ -86,7 +86,7 @@ function censorPhone(value: unknown): unknown {
 const TEXT_FIELDS = new Set(['message', 'stack']);
 
 function censorText(key: string, value: unknown): unknown {
-  return TEXT_FIELDS.has(key) && typeof value === 'string' ? maskPhonesInText(value) : value;
+  return TEXT_FIELDS.has(key) && typeof value === 'string' ? maskPiiInText(value) : value;
 }
 
 function censorField(key: string, value: unknown): { hit: boolean; value: unknown } {
@@ -130,9 +130,20 @@ function sanitizeErr(value: unknown, depth = 0): unknown {
   if (value === null || typeof value !== 'object') return value;
   const copy: Record<string, unknown> = {};
   for (const [key, child] of Object.entries(value)) {
-    if (key !== 'command') copy[key] = sanitizeErr(censorText(key, child), depth + 1);
+    if (key === 'command') continue;
+    const censored = censorField(key, child);
+    copy[key] = censored.hit ? censored.value : sanitizeErr(censorText(key, child), depth + 1);
   }
   return copy;
+}
+
+function maskLogArgs(args: unknown[]): unknown[] {
+  const [first, ...rest] = args;
+  const normalized =
+    first instanceof Error
+      ? [{ err: first }, ...(typeof rest[0] === 'string' ? rest : [first.message, ...rest])]
+      : args;
+  return normalized.map(arg => (typeof arg === 'string' ? maskPiiInText(arg) : arg));
 }
 
 const SILENCED_ROUTES = new Set(['/health']);
@@ -157,6 +168,11 @@ const baseOptions: LoggerOptions = {
       },
   redact: { paths: REDACT_PATHS, censor: redactCensor },
   formatters: { log: object => redactPii(object) },
+  hooks: {
+    logMethod(args, method) {
+      method.apply(this, maskLogArgs(args) as Parameters<typeof method>);
+    },
+  },
   serializers: {
     err: (error: Error) => sanitizeErr(stdSerializers.err(error)),
     req: (req: PinoRequest) => ({ id: req.id, method: req.method, url: redactUrl(req.url) }),

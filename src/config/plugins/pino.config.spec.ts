@@ -342,6 +342,99 @@ describe('opções do pino-http', () => {
   });
 });
 
+describe('linha de log completa', () => {
+  type CapturedOptions = LoggerOptions & {
+    customErrorMessage: (req: object, res: object, err: Error) => string;
+  };
+
+  const opcoes = (): CapturedOptions => {
+    const provider = (configPino.providers as { provide?: unknown; useValue?: unknown }[]).find(
+      item => item.provide === 'pino-params',
+    );
+    return (provider as { useValue: { pinoHttp: CapturedOptions } }).useValue.pinoHttp;
+  };
+
+  function capturar(escrever: (logger: pino.Logger, opts: CapturedOptions) => void): string {
+    const linhas: string[] = [];
+    const opts = opcoes();
+    const logger = pino(
+      { ...opts, level: 'trace' },
+      { write: (linha: string) => linhas.push(linha) },
+    );
+    escrever(logger, opts);
+    return linhas.join('');
+  }
+
+  it('não solta telefone no msg do log HTTP de erro', () => {
+    const erro = new Error('chave inválida 5500000000000');
+    const linha = capturar((logger, opts) => {
+      const mensagem = opts.customErrorMessage(
+        { id: 'abc', method: 'POST', url: '/webhooks/whatsapp' },
+        { statusCode: 500 },
+        erro,
+      );
+      logger.error({ err: erro }, mensagem);
+    });
+
+    expect(linha).not.toContain('5500000000000');
+    expect(JSON.parse(linha).msg).toContain('chave inválida *******0000');
+    expect(JSON.parse(linha).err.message).toContain('chave inválida *******0000');
+  });
+
+  it('não solta telefone em texto montado à mão nem em argumentos de interpolação', () => {
+    const linha = capturar(logger => {
+      logger.error('falha para 5500000000000');
+      logger.warn('falha %s', '5500000000001');
+      logger.info({ ctx: 1 }, 'falha 5500000000002');
+    });
+
+    expect(linha).not.toMatch(/55000000000\d\d/);
+    expect(linha).toContain('falha para *******0000');
+    expect(linha).toContain('falha *******0001');
+    expect(linha).toContain('falha *******0002');
+  });
+
+  it('censura por nome de campo as propriedades aninhadas do erro e mantém a stack legível', () => {
+    const erro = Object.assign(new Error('falha'), {
+      nested: { cpf: '00000000000', address: 'Rua Sintética, 0', fundo: { street: 'Rua B' } },
+      contatos: [{ email: 'ana@exemplo.test', wa_id: '5500000000009' }],
+    });
+
+    const linha = capturar(logger => logger.error({ err: erro }, 'falha'));
+    const registro = JSON.parse(linha);
+
+    expect(linha).not.toContain('00000000000');
+    expect(linha).not.toContain('Rua Sintética');
+    expect(linha).not.toContain('Rua B');
+    expect(linha).not.toContain('ana@exemplo.test');
+    expect(registro.err.nested.cpf).toBe('[REDACTED]');
+    expect(registro.err.nested.address).toBe('[REDACTED]');
+    expect(registro.err.contatos[0].wa_id).toBe('*******0009');
+    expect(registro.err.stack).toMatch(/pino\.config\.spec\.ts:\d+:\d+/);
+  });
+
+  it('não solta telefone nem CPF formatados em message, stack e msg', () => {
+    const erro = new Error('falha +55 (00) 00000-0000 cpf 000.000.000-00');
+
+    const linha = capturar(logger => {
+      logger.error({ err: erro }, 'ligar para (00) 00000-0000 / 000.000.000-00');
+    });
+    const registro = JSON.parse(linha);
+
+    expect(linha).not.toMatch(/00000-0000|000\.000\.000-00/);
+    expect(registro.msg).toBe('ligar para *******0000 / ***00');
+    expect(registro.err.message).toBe('falha *******0000 cpf ***00');
+    expect(registro.err.stack).toContain('falha *******0000 cpf ***00');
+    expect(registro.err.stack).toMatch(/pino\.config\.spec\.ts:\d+:\d+/);
+  });
+
+  it('não solta telefone quando o primeiro argumento é um Error', () => {
+    const linha = capturar(logger => logger.error(new Error('falha 5500000000000')));
+
+    expect(linha).not.toContain('5500000000000');
+  });
+});
+
 describe('setup do logger', () => {
   it('pino usa o Logger do pino no app', () => {
     const logger = {};
