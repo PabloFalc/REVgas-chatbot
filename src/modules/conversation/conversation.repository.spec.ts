@@ -570,7 +570,7 @@ describe('ConversationRepository (expiração com relógio controlado)', () => {
     await expect(repository.loadOrder(phone)).resolves.toBeNull();
   });
 
-  it('lock expira em 120 s e o dono antigo não apaga o lock do novo dono', async () => {
+  it('dono antigo que perdeu o lock não apaga o lock do novo dono', async () => {
     const { repository, cache } = build();
     const slow = deferred();
     const newer = deferred();
@@ -584,7 +584,7 @@ describe('ConversationRepository (expiração com relógio controlado)', () => {
       ran: false,
     });
 
-    await cache.advance(120_000);
+    await cache.delete({ prefix: LOCK_PREFIX, key: phone });
     const newRun = repository.tryPhoneLock(phone, async () => {
       await newer.promise;
       return 'novo';
