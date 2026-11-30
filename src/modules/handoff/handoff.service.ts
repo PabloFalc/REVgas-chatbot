@@ -194,6 +194,7 @@ export class HandoffService {
         await this.desk.postNote(state.conversationId, LEFT_NOTE);
         await this.desk.setStatus(state.conversationId, 'resolved');
       } catch (error) {
+        await this.mirror.forgetIfGone(phone, error);
         this.warn(phone, error, 'Falha ao resolver o ticket de quem saiu da fila');
       }
     }

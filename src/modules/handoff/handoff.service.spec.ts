@@ -1192,6 +1192,18 @@ describe('HandoffService fila: sair e voltar ao bot', () => {
     expect(outcome.status).toBe('alreadyQueued');
   });
 
+  it('saída da fila com conversa removida no Chatwoot esquece também o contato guardado', async () => {
+    const { service, client, states, threads, contacts } = await queuedSetup();
+    contacts.set(PHONE, { contactId: 1, sourceId: 's' });
+    client.failNext('not_found');
+
+    expect(await service.leaveQueue(PHONE)).toBe('left');
+
+    expect(states.has(PHONE)).toBe(false);
+    expect(threads.has(PHONE)).toBe(false);
+    expect(contacts.has(PHONE)).toBe(false);
+  });
+
   it('falha ao limpar o estado não conta saída da fila', async () => {
     const { service, repo, recorded } = await queuedSetup();
     vi.spyOn(repo, 'clearState').mockRejectedValueOnce(new Error('redis fora'));
