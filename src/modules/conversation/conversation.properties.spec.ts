@@ -7,13 +7,13 @@ import type { HandoffService } from 'src/modules/handoff/handoff.service';
 import { mockOf } from 'src/testing/mock-of';
 import { describe, expect, it, vi } from 'vitest';
 import type { BotEventsRepository } from '../metrics/bot-events.repository';
-import type { ConversationRepository, LockOutcome } from './conversation.repository';
 import { ConversationService } from './conversation.service';
 import { runFlow } from './flow/flow';
 import type { OrderState } from './flow/flow.types';
 import { mulberry32 } from './flow/testing/arbitraries';
-import type { FlowToolsService } from './flow-tools';
+import type { FlowToolsService } from './flow-tools/flow-tools';
 import { MessagingGateway } from './messaging.gateway';
+import type { ConversationRepository, LockOutcome } from './state/conversation.repository';
 
 vi.mock('./flow/flow', () => ({ runFlow: vi.fn() }));
 

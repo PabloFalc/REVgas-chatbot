@@ -1,5 +1,5 @@
 import { WhatsappError, type WhatsappErrorKind } from 'src/core/erros/whatsapp/whatsapp.errors';
-import { WINDOW_CLOSED_CODE } from '../desk-events.service';
+import { WINDOW_CLOSED_CODE } from '../desk/desk-events.service';
 
 export const RETRY_DELAY_MS = 1_000;
 

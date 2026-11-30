@@ -1,7 +1,7 @@
 import type { PinoLogger } from 'nestjs-pino';
-import { CpfTakenError, CustomerRejectedError } from '../customer/contracts/customer.types';
-import { registrationFailureReason } from '../customer/registration-failure';
-import type { MetricEvent } from '../metrics/contracts/metrics.types';
+import { CpfTakenError, CustomerRejectedError } from '../../customer/contracts/customer.types';
+import { registrationFailureReason } from '../../customer/registration-failure';
+import type { MetricEvent } from '../../metrics/contracts/metrics.types';
 
 export function resolvedOutcome(event: MetricEvent): 'registered' | 'cancelled' | null {
   if (event.name === 'order_cancelled') return 'cancelled';

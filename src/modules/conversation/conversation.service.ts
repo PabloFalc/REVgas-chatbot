@@ -9,23 +9,23 @@ import { DeskMirrorService } from 'src/modules/handoff/desk-mirror.service';
 import { HandoffService } from 'src/modules/handoff/handoff.service';
 import { maskPhone } from 'src/utils/mask';
 import { BotEventsRepository } from '../metrics/bot-events.repository';
-import { ConversationRepository, type LockOutcome } from './conversation.repository';
 import { ReplySender } from './delivery/reply-sender';
 import { type ConversationRoute, settleSaleNotice } from './delivery/sale-notice';
+import { WINDOW_CLOSED_CODE } from './desk/desk-events.service';
 import { DeskRelay } from './desk/desk-relay';
-import { WINDOW_CLOSED_CODE } from './desk-events.service';
 import { errorInfo } from './error-info';
 import { detectEmergency } from './flow/emergency';
 import type { OrderState } from './flow/flow.types';
 import { msg } from './flow/messages';
 import { text } from './flow/replies';
-import { FlowToolsService } from './flow-tools';
+import { FlowToolsService } from './flow-tools/flow-tools';
 import { MessagingGateway } from './messaging.gateway';
 import { agentTurn } from './processing/agent-turn';
 import { botTurn } from './processing/bot-turn';
 import { toDeskInbound, toIncoming } from './processing/incoming';
 import { resumeFromQueue } from './processing/queue';
 import type { TurnDeps, TurnInput } from './processing/turn';
+import { ConversationRepository, type LockOutcome } from './state/conversation.repository';
 
 @Injectable()
 export class ConversationService {

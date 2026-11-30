@@ -3,14 +3,14 @@ import type { PinoLogger } from 'nestjs-pino';
 import { errorName } from 'src/utils/error-name';
 import { maskPhone } from 'src/utils/mask';
 import type { IncomingMessage, Reply } from '../contracts/conversation.types';
-import type { ConversationRepository } from '../conversation.repository';
 import { errorInfo } from '../error-info';
 import { runFlow } from '../flow/flow';
 import type { OrderState, StepResult, ToolError } from '../flow/flow.types';
 import { msg } from '../flow/messages';
 import { QUESTION_NUDGE_AFTER_MS, REMINDER_AFTER_MS } from '../flow/reminder';
 import { text } from '../flow/replies';
-import type { FlowToolsService } from '../flow-tools';
+import type { FlowToolsService } from '../flow-tools/flow-tools';
+import type { ConversationRepository } from '../state/conversation.repository';
 import { markRecentSale } from './recent-sale';
 
 type Deps = {

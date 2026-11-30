@@ -3,11 +3,11 @@ import type { DeskInbound } from 'src/modules/handoff/contracts/handoff.types';
 import type { HandoffService } from 'src/modules/handoff/handoff.service';
 import type { BotEventsRepository } from '../../metrics/bot-events.repository';
 import type { IncomingMessage, Reply } from '../contracts/conversation.types';
-import type { ConversationRepository } from '../conversation.repository';
 import type { ReplySender } from '../delivery/reply-sender';
 import type { ConversationRoute } from '../delivery/sale-notice';
 import type { DeskRelay } from '../desk/desk-relay';
-import type { FlowToolsService } from '../flow-tools';
+import type { FlowToolsService } from '../flow-tools/flow-tools';
+import type { ConversationRepository } from '../state/conversation.repository';
 
 export type TurnDeps = {
   conversations: ConversationRepository;

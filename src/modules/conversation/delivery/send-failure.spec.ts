@@ -1,6 +1,6 @@
 import { WhatsappError } from 'src/core/erros/whatsapp/whatsapp.errors';
 import { describe, expect, it } from 'vitest';
-import { WINDOW_CLOSED_CODE } from '../desk-events.service';
+import { WINDOW_CLOSED_CODE } from '../desk/desk-events.service';
 import { canRetryLater, failureReason, isTransient } from './send-failure';
 
 describe('classificação de falha de envio', () => {

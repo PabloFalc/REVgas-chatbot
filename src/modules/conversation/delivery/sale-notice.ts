@@ -1,8 +1,8 @@
 import type { PinoLogger } from 'nestjs-pino';
 import type { HandoffService } from 'src/modules/handoff/handoff.service';
 import type { Reply, SaleNotice } from '../contracts/conversation.types';
-import type { ConversationRepository } from '../conversation.repository';
 import { errorInfo } from '../error-info';
+import type { ConversationRepository } from '../state/conversation.repository';
 
 export type ConversationRoute = Awaited<ReturnType<HandoffService['routeFor']>>;
 

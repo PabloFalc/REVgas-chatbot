@@ -2,8 +2,8 @@ import { Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { errorInfo, RedisService } from 'src/infra/cache/redis.service';
 import { maskPhone } from 'src/utils/mask';
-import type { SaleNotice } from './contracts/conversation.types';
-import { MAX_CPF_ATTEMPTS, type OrderState } from './flow/flow.types';
+import type { SaleNotice } from '../contracts/conversation.types';
+import { MAX_CPF_ATTEMPTS, type OrderState } from '../flow/flow.types';
 import { type LockOutcome, PhoneLock } from './phone-lock';
 import {
   BLOCK_TTL_SECONDS,

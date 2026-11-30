@@ -2,9 +2,9 @@ import type { PinoLogger } from 'nestjs-pino';
 import { sleep } from 'src/utils/sleep';
 import type { BotEventsRepository } from '../../metrics/bot-events.repository';
 import type { Reply } from '../contracts/conversation.types';
-import type { ConversationRepository } from '../conversation.repository';
 import { errorInfo } from '../error-info';
 import type { MessagingGateway } from '../messaging.gateway';
+import type { ConversationRepository } from '../state/conversation.repository';
 import { keepSaleNotice } from './sale-notice';
 import { canRetryLater, failureReason, isTransient, RETRY_DELAY_MS } from './send-failure';
 

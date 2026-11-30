@@ -23,7 +23,7 @@ import {
   IDENTITY_PREFIX,
   LOCK_PREFIX,
   ORDER_PREFIX,
-} from 'src/modules/conversation/conversation.repository';
+} from 'src/modules/conversation/state/conversation.repository';
 import type { HandoffState } from 'src/modules/handoff/contracts/handoff.types';
 import {
   CONTACT_PREFIX,
