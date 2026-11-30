@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
-import { RedisService } from 'src/infra/cache/redis.service';
+import { errorInfo, RedisService } from 'src/infra/cache/redis.service';
 import { DAY_SECONDS, HOUR_SECONDS, MINUTE_SECONDS } from 'src/utils/duration';
 import { errorName } from 'src/utils/error-name';
 import { maskPhone } from 'src/utils/mask';
+import { sleep } from 'src/utils/sleep';
 import type { SaleNotice } from './contracts/conversation.types';
 import { MAX_CPF_ATTEMPTS, type OrderState } from './flow/flow.types';
 
@@ -38,8 +39,6 @@ const LOCK_RETRY_MS = 250;
 const LOCK_MAX_WAIT_MS = 120_000;
 
 export type LockOutcome<T> = { ran: true; value: T } | { ran: false };
-
-const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
 @Injectable()
 export class ConversationRepository implements OnModuleDestroy {
@@ -94,7 +93,7 @@ export class ConversationRepository implements OnModuleDestroy {
       });
     } catch (error) {
       this.logger.error(
-        { component: 'conversation', from: maskPhone(phone), err: error },
+        { component: 'conversation', from: maskPhone(phone), error: errorInfo(error) },
         'Falha ao registrar a instrução de emergência; enviando mesmo assim',
       );
       return true;
@@ -106,7 +105,7 @@ export class ConversationRepository implements OnModuleDestroy {
       await this.cache.delete({ prefix: EMERGENCY_PREFIX, key: phone });
     } catch (error) {
       this.logger.error(
-        { component: 'conversation', from: maskPhone(phone), err: error },
+        { component: 'conversation', from: maskPhone(phone), error: errorInfo(error) },
         'Falha ao liberar a instrução de emergência; o reenvio pode esperar a janela',
       );
     }
@@ -261,7 +260,18 @@ export class ConversationRepository implements OnModuleDestroy {
       return { ran: true, value: await work() };
     } finally {
       stopRenewing();
+      await this.releaseLock(phone, token);
+    }
+  }
+
+  private async releaseLock(phone: string, token: string): Promise<void> {
+    try {
       await this.cache.deleteIfEquals({ prefix: LOCK_PREFIX, key: phone, value: token });
+    } catch (error) {
+      this.logger.error(
+        { component: 'conversation', from: maskPhone(phone), error: errorInfo(error) },
+        'Falha ao liberar o lock do telefone; ele expira pelo TTL',
+      );
     }
   }
 

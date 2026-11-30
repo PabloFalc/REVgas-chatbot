@@ -2,9 +2,10 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Logger, LoggerModule, type Params, PinoLogger } from 'nestjs-pino';
 import { type LoggerOptions, stdSerializers } from 'pino';
 import { env } from 'src/config/env';
-import { maskPhone } from 'src/utils/mask';
+import { maskPhone, maskPiiInText } from 'src/utils/mask';
 import type { AppSetup } from '../setup';
 import { createLogStream } from './log-stream';
+import { maskLogLine } from './mask-log-line';
 
 const isDev = env.NODE_ENV === 'development';
 const isTest = env.NODE_ENV === 'test';
@@ -56,7 +57,7 @@ export function redactCensor(value: unknown, path: string[]): string {
 
 export const PII_MAX_DEPTH = 12;
 
-const NESTED_PII_FIELDS = new Set(['cpf', 'email']);
+const NESTED_PII_FIELDS = new Set(['cpf', ...PII_FIELDS]);
 
 const NESTED_PHONE_FIELDS = new Set([
   ...PHONE_FIELDS,
@@ -81,6 +82,12 @@ function censorPhone(value: unknown): unknown {
   if (Array.isArray(value))
     return value.map(item => (isPhoneValue(item) ? maskPhone(item) : REDACTED));
   return REDACTED;
+}
+
+const TEXT_FIELDS = new Set(['message', 'stack']);
+
+function censorText(key: string, value: unknown): unknown {
+  return TEXT_FIELDS.has(key) && typeof value === 'string' ? maskPiiInText(value) : value;
 }
 
 function censorField(key: string, value: unknown): { hit: boolean; value: unknown } {
@@ -109,13 +116,33 @@ function redactNode(value: unknown, depth: number, seen: WeakMap<object, unknown
   seen.set(value, copy);
   for (const [key, child] of Object.entries(value)) {
     const censored = censorField(key, child);
-    copy[key] = censored.hit ? censored.value : redactNode(child, depth + 1, seen);
+    copy[key] = censored.hit ? censored.value : redactNode(censorText(key, child), depth + 1, seen);
   }
   return copy;
 }
 
 export function redactPii<T>(value: T): T {
   return redactNode(value, 0, new WeakMap()) as T;
+}
+
+function sanitizeErr(value: unknown, depth = 0): unknown {
+  if (depth > PII_MAX_DEPTH) return TRUNCATED;
+  if (Array.isArray(value)) return value.map(item => sanitizeErr(item, depth + 1));
+  if (value === null || typeof value !== 'object') return value;
+  const copy: Record<string, unknown> = {};
+  for (const [key, child] of Object.entries(value)) {
+    if (key === 'command') continue;
+    const censored = censorField(key, child);
+    copy[key] = censored.hit ? censored.value : sanitizeErr(censorText(key, child), depth + 1);
+  }
+  return copy;
+}
+
+function normalizeLogArgs(args: unknown[]): unknown[] {
+  const [first, ...rest] = args;
+  return first instanceof Error
+    ? [{ err: first }, ...(typeof rest[0] === 'string' ? rest : [first.message, ...rest])]
+    : args;
 }
 
 const SILENCED_ROUTES = new Set(['/health']);
@@ -140,8 +167,14 @@ const baseOptions: LoggerOptions = {
       },
   redact: { paths: REDACT_PATHS, censor: redactCensor },
   formatters: { log: object => redactPii(object) },
+  hooks: {
+    logMethod(args, method) {
+      method.apply(this, normalizeLogArgs(args) as Parameters<typeof method>);
+    },
+    streamWrite: line => maskLogLine(line, redactPii),
+  },
   serializers: {
-    err: stdSerializers.err,
+    err: (error: Error) => sanitizeErr(stdSerializers.err(error)),
     req: (req: PinoRequest) => ({ id: req.id, method: req.method, url: redactUrl(req.url) }),
     res: (res: ServerResponse) => ({ statusCode: res.statusCode }),
   },

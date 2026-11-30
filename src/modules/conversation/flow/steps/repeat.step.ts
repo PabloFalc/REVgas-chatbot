@@ -1,4 +1,3 @@
-import { matchOption } from 'src/utils/option-match';
 import {
   type AskFn,
   type FlowTools,
@@ -13,6 +12,7 @@ import { freeText } from '../free-text';
 import { choiceOf, textOf } from '../input';
 import { msg } from '../messages';
 import { nextStep } from '../next-step';
+import { matchOption } from '../option-match';
 import { buttons } from '../replies';
 import { yesNo } from '../typed-answers';
 

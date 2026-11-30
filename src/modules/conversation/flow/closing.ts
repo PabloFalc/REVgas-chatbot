@@ -1,5 +1,5 @@
-import { wordsOf } from 'src/utils/option-match';
 import type { IncomingContent } from '../contracts/conversation.types';
+import { wordsOf } from './option-match';
 
 const THANKS_CORE = new Set([
   'obrigado',

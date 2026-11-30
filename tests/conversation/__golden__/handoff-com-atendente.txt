@@ -1,0 +1,49 @@
+{
+  "jornada": "handoff-com-atendente",
+  "passos": [
+    {
+      "entrada": "texto: atendente",
+      "respostas": [
+        {
+          "tipo": "buttons",
+          "texto": "Você está na fila de atendimento. Assim que um atendente estiver disponível, ele falará com você. Se preferir fazer seu pedido por aqui, é só tocar no botão.",
+          "opcoes": [
+            "queue:leave | Voltar ao pedido"
+          ]
+        }
+      ]
+    },
+    {
+      "entrada": "atendente escreve no Chatwoot",
+      "respostas": [
+        {
+          "tipo": "text",
+          "texto": "*Maria (atendente):* Oi, aqui é o atendimento. Já vou conferir.",
+          "opcoes": []
+        }
+      ]
+    },
+    {
+      "entrada": "texto: ok, aguardo",
+      "respostas": []
+    },
+    {
+      "entrada": "texto: oi",
+      "respostas": [
+        {
+          "tipo": "text",
+          "texto": "Olá, Joao! Que bom te ver por aqui. Vamos fazer seu pedido?",
+          "opcoes": []
+        },
+        {
+          "tipo": "buttons",
+          "texto": "Para onde vai o gás?\n1. Rua das Flores, 120 – Centro, Teresina/PI",
+          "opcoes": [
+            "address:0 | Endereço 1",
+            "address:new | Outro endereço"
+          ]
+        }
+      ]
+    }
+  ]
+}

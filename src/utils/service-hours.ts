@@ -58,7 +58,7 @@ export function parseServiceHours(text: string): ServiceWindow[] {
     if (!match) {
       throw new Error(`Entrada inválida no horário de atendimento: "${entry}"`);
     }
-    const [, daySpec, startH, startM, endH, endM] = match as unknown as string[];
+    const [, daySpec, startH, startM, endH, endM] = match;
     const start = toMinutes(startH, startM, false);
     const end = toMinutes(endH, endM, true);
     if (end <= start) {

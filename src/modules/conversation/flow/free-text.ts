@@ -2,12 +2,11 @@ import type {
   Interpretation,
   InterpretContext,
 } from 'src/modules/assistant/contracts/assistant.types';
-import type { PaymentOption, Product } from 'src/modules/catalog/contracts/catalog.types';
-import type { CommercialField } from 'src/modules/metrics/contracts/metrics.types';
+import type { Product } from 'src/modules/catalog/contracts/catalog.types';
 import { removeCpfMentions, removeLongDigitRuns } from 'src/utils/cpf';
-import { matchOption } from 'src/utils/option-match';
 import { normalizeText } from 'src/utils/text';
 import type { Reply } from '../contracts/conversation.types';
+import { applyInterpretation, type Catalog } from './apply-interpretation';
 import { isCapabilitiesQuestion } from './capabilities';
 import {
   CPF_STEPS,
@@ -20,6 +19,7 @@ import { offer, STEP_LABELS } from './handoff';
 import { cleanItem, isAnswerRoute, matchProducts, routeIntent } from './intent';
 import { msg } from './messages';
 import { nextStep } from './next-step';
+import { matchOption } from './option-match';
 import { isQuestionInvite } from './question-invite';
 import { repeatQuestion } from './repeat-question';
 import { text } from './replies';
@@ -58,7 +58,6 @@ const CPF_STEP_DIGITS = 3;
 export const STUCK_AFTER = 3;
 const IDENTIFICATION_STEPS: Step[] = ['askName', 'askCpf', 'askCpfPrefix', 'confirmCpf'];
 const MONEY_STEPS: Step[] = ['askChangeAmount'];
-const OTHER_ADDRESS_NOTE = 'entrega em outro endereço';
 const INVITE: Interpretation = { intent: 'question', topic: 'invite', confidence: 1 };
 const CAPABILITIES: Interpretation = { intent: 'question', topic: 'capabilities', confidence: 1 };
 
@@ -66,11 +65,6 @@ export function fixedQuestion(text: string): Interpretation | null {
   if (isQuestionInvite(text)) return INVITE;
   if (isCapabilitiesQuestion(text)) return CAPABILITIES;
   return null;
-}
-
-export interface Catalog {
-  products: Product[];
-  payments: PaymentOption[];
 }
 
 function hasOrderWord(text: string): boolean {
@@ -97,88 +91,6 @@ export function isGreetingOnly(text: string): boolean {
 function spokenText(state: OrderState, raw: string): string {
   if (!CPF_STEPS.includes(state.step)) return raw;
   return removeLongDigitRuns(removeCpfMentions(raw), CPF_STEP_DIGITS).replace(/\s+/g, ' ').trim();
-}
-
-function matchPayment(value: string | undefined, payments: PaymentOption[]): PaymentOption | null {
-  if (!value) return null;
-  const wanted = normalizeText(value);
-  return (
-    payments.find(
-      item => normalizeText(item.type) === wanted || normalizeText(item.label) === wanted,
-    ) ?? null
-  );
-}
-
-export function applyInterpretation(
-  state: OrderState,
-  result: Interpretation,
-  catalog: Catalog,
-): { state: OrderState; notes: string[]; changedFields: CommercialField[] } | null {
-  const next: OrderState = { ...state };
-  const notes: string[] = [];
-  let changed = false;
-  const changedFields: CommercialField[] = [];
-
-  const matched = matchProducts(result.products, catalog.products);
-  const quantity =
-    Number.isInteger(result.quantity) && (result.quantity ?? 0) >= 1 ? result.quantity : undefined;
-
-  let productChanged = false;
-  const keepsCurrent = matched.some(item => item.id === state.product?.id);
-  if (matched.length > 0 && !keepsCurrent) {
-    productChanged = true;
-    changed = true;
-    changedFields.push('product');
-    delete next.quote;
-    if (quantity === undefined) delete next.quantity;
-    if (matched.length === 1) {
-      next.product = matched[0];
-      delete next.productCandidates;
-    } else {
-      delete next.product;
-      next.productCandidates = matched;
-    }
-  }
-
-  if (quantity !== undefined) {
-    changed = true;
-    if (quantity !== state.quantity) {
-      changedFields.push('quantity');
-      delete next.quote;
-    }
-    next.quantity = quantity;
-  }
-
-  if (next.product) {
-    if (quantity !== undefined) notes.push(`${quantity}x ${next.product.name}`);
-    else if (productChanged) notes.push(next.product.name);
-  }
-
-  const payment = matchPayment(result.payment, catalog.payments);
-  if (payment) {
-    changed = true;
-    if (payment.type !== state.payment?.type) {
-      changedFields.push('payment');
-      delete next.quote;
-      delete next.changeFor;
-    }
-    next.payment = payment;
-    notes.push(payment.label);
-  }
-
-  const addressText = result.address?.trim();
-  if (addressText || result.newAddress) {
-    changed = true;
-    changedFields.push('address');
-    delete next.address;
-    delete next.draftAddress;
-    delete next.missingField;
-    if (addressText) next.pendingAddressText = addressText;
-    else delete next.pendingAddressText;
-    notes.push(OTHER_ADDRESS_NOTE);
-  }
-
-  return changed ? { state: next, notes, changedFields } : null;
 }
 
 async function loadCatalog(state: OrderState, tools: FlowTools): Promise<Catalog> {

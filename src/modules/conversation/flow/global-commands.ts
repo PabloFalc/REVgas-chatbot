@@ -1,5 +1,4 @@
 import type { Interpretation } from 'src/modules/assistant/contracts/assistant.types';
-import { hasProfanity } from 'src/utils/profanity';
 import { normalizeText } from 'src/utils/text';
 import { cancelKind, isGiveUp, isThanks } from './closing';
 import { detectEmergency } from './emergency';
@@ -21,6 +20,7 @@ import { textOf } from './input';
 import { routeIntent } from './intent';
 import { msg } from './messages';
 import { isOrderStatusQuestion, orderStatus } from './order-status';
+import { hasProfanity } from './profanity';
 import { isPausePhrase } from './question-signal';
 import { repeatQuestion, withoutQuestionMode } from './repeat-question';
 import { buttons, text as textReply } from './replies';

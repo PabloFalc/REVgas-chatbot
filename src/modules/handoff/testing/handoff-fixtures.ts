@@ -69,7 +69,11 @@ export function setup(options: { now?: Date; hours?: ServiceWindow[]; disabled?:
     warn: (fields: unknown, message?: string) => {
       warnings.push({ fields, message });
     },
+    error: (fields: unknown, message?: string) => {
+      errors.push({ fields, message });
+    },
   });
+  const errors: { fields: unknown; message?: string }[] = [];
   const recorded: Parameters<BotEventsRepository['record']>[0][] = [];
   let onRecord: (() => void) | undefined;
   const onEventRecorded = (hook: () => void) => {
@@ -100,7 +104,17 @@ export function setup(options: { now?: Date; hours?: ServiceWindow[]; disabled?:
   const advance = (ms: number) => {
     current = new Date(current.getTime() + ms);
   };
-  return { service, mirror, client, warnings, recorded, onEventRecorded, advance, ...memory };
+  return {
+    service,
+    mirror,
+    client,
+    warnings,
+    errors,
+    recorded,
+    onEventRecorded,
+    advance,
+    ...memory,
+  };
 }
 
 export function turn(overrides: Partial<TurnRecord> = {}): TurnRecord {

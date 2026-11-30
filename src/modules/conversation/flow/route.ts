@@ -1,11 +1,11 @@
 import type { Interpretation } from 'src/modules/assistant/contracts/assistant.types';
-import { hasProfanity } from 'src/utils/profanity';
 import type { FlowRoute } from '../contracts/flow-route';
 import { isCapabilitiesQuestion } from './capabilities';
 import { detectEmergency } from './emergency';
 import { MIN_CONFIDENCE } from './free-text';
 import { asksForAgent } from './handoff';
 import { intentRoute } from './intent';
+import { hasProfanity } from './profanity';
 import { isQuestionInvite } from './question-invite';
 
 export async function routeOfText(

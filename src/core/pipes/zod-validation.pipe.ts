@@ -20,6 +20,7 @@ export class ZodValidationPipe implements PipeTransform {
           details: error.issues,
         });
       }
+      throw error;
     }
   }
 }

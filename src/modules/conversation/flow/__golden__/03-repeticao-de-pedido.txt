@@ -1,0 +1,67 @@
+{
+  "jornada": "03-repeticao-de-pedido",
+  "cliente": "cadastrado",
+  "entradas": [
+    "texto: oi",
+    "escolha: repeat:yes",
+    "confirmar revisão 1 (current)"
+  ],
+  "turnos": [
+    {
+      "entrada": "texto: oi",
+      "passo": "- -> offerRepeat",
+      "revisao": null,
+      "respostas": [
+        {
+          "text": "Olá, Maria! Que bom te ver por aqui. Vamos fazer seu pedido?"
+        },
+        {
+          "body": "Quer repetir seu último pedido?\n1× Botijão P45 · Pix · Total R$ 110,00\nRua das Flores, 120 – Centro",
+          "buttons": [
+            "repeat:yes | Repetir",
+            "repeat:new | Novo pedido"
+          ]
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "escolha: repeat:yes",
+      "passo": "offerRepeat -> summary",
+      "revisao": 1,
+      "respostas": [
+        {
+          "body": "Confira seu pedido:\n1× Botijão P45\nRua das Flores, 120 – Centro\nPix\nTotal: R$ 110,00\nO pagamento é feito na entrega.",
+          "buttons": [
+            "summary:confirm:1:00000001 | Confirmar",
+            "summary:fix | Corrigir",
+            "summary:cancel | Cancelar pedido"
+          ]
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "escolha: summary:confirm:1:00000001",
+      "passo": "summary -> -",
+      "revisao": null,
+      "respostas": [
+        {
+          "text": "Pedido nº 4500 registrado na revenda. Total: R$ 110,00.\nO pagamento é feito na entrega. Se precisar de algo, é só chamar."
+        }
+      ],
+      "vendas": [
+        "registered x1"
+      ],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    }
+  ]
+}

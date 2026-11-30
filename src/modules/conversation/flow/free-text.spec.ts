@@ -3,10 +3,9 @@ import type {
   InterpretContext,
 } from 'src/modules/assistant/contracts/assistant.types';
 import { describe, expect, it, vi } from 'vitest';
+import { applyInterpretation, type Catalog } from './apply-interpretation';
 import { type FlowInput, type FlowTools, MAX_QUANTITY, type OrderState } from './flow.types';
 import {
-  applyInterpretation,
-  type Catalog,
   freeText,
   isGreetingOnly,
   keepOfferedProduct,

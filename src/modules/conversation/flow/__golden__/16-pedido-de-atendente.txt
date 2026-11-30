@@ -1,0 +1,77 @@
+{
+  "jornada": "16-pedido-de-atendente",
+  "cliente": "cadastrado",
+  "entradas": [
+    "texto: oi",
+    "escolha: address:0",
+    "texto: atendente"
+  ],
+  "turnos": [
+    {
+      "entrada": "texto: oi",
+      "passo": "- -> chooseAddress",
+      "revisao": null,
+      "respostas": [
+        {
+          "text": "Olá, Maria! Que bom te ver por aqui. Vamos fazer seu pedido?"
+        },
+        {
+          "body": "Para onde vai o gás?\n1. Rua das Flores, 120 – Centro, Teresina/PI\n2. Av. Frei Serafim, 900 – Centro, Teresina/PI",
+          "buttons": [
+            "address:0 | Endereço 1",
+            "address:1 | Endereço 2",
+            "address:new | Outro endereço"
+          ]
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "escolha: address:0",
+      "passo": "chooseAddress -> chooseProduct",
+      "revisao": null,
+      "respostas": [
+        {
+          "body": "Qual gás você quer?",
+          "buttonText": "Ver produtos",
+          "sections": [
+            {
+              "title": null,
+              "rows": [
+                "product:2 | Botijão P45 | ",
+                "product:1 | Botijão P13 | ",
+                "product:3 | Água mineral 20L | "
+              ]
+            }
+          ]
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "texto: atendente",
+      "passo": "chooseProduct -> chooseProduct",
+      "revisao": null,
+      "respostas": [
+        {
+          "body": "Você está na fila de atendimento. Assim que um atendente estiver disponível, ele falará com você. Se preferir fazer seu pedido por aqui, é só tocar no botão.",
+          "buttons": [
+            "queue:leave | Voltar ao pedido"
+          ]
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [
+        "customer_request"
+      ],
+      "erro": null
+    }
+  ]
+}

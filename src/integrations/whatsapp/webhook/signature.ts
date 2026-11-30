@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { safeEqual } from '../../../utils/safe-equal';
+import { safeEqual } from 'src/integrations/shared/safe-equal';
 
 const PREFIX = 'sha256=';
 
