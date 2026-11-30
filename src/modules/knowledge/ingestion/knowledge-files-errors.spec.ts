@@ -5,7 +5,7 @@ vi.mock('node:fs/promises', () => ({
   readFile: vi.fn(),
 }));
 
-import { KnowledgeIngestError } from 'src/core/erros/knowledge.errors';
+import { KnowledgeIngestError } from 'src/core/errors/knowledge.errors';
 import { loadKnowledgeDocuments } from './knowledge-files';
 
 describe('loadKnowledgeDocuments com erro de leitura', () => {

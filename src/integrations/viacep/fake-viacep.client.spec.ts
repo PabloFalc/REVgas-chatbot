@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ViacepError } from '../../core/erros/viacep/viacep.errors';
+import { ViacepError } from '../../core/errors/viacep/viacep.errors';
 import { FakeViacepClient, type ViacepFailureKind } from './fake-viacep.client';
 import { HttpViacepClient } from './http-viacep.client';
 

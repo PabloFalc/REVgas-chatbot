@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { WhatsappInvalidMessageError } from '../../core/erros/whatsapp/whatsapp.errors';
+import { WhatsappInvalidMessageError } from '../../core/errors/whatsapp/whatsapp.errors';
 import { CloudApiWhatsappClient } from './cloud-api-whatsapp.client';
 import { FakeWhatsappClient } from './fake-whatsapp.client';
 import type { WhatsappConfig } from './shared/whatsapp.config';

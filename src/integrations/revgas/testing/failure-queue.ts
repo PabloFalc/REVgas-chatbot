@@ -3,7 +3,7 @@ import {
   RevgasResponseError,
   RevgasUnavailableError,
   RevgasUnknownOutcomeError,
-} from '../../../core/erros/revgas/revgas.errors';
+} from '../../../core/errors/revgas/revgas.errors';
 import { FailureQueue } from '../../testing/failure-queue';
 
 export type RevgasFailureKind =

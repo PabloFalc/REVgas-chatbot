@@ -3,7 +3,7 @@ import {
   LlmResponseError,
   LlmUnavailableError,
   mapLlmError,
-} from '../../core/erros/llm/llm.errors';
+} from '../../core/errors/llm/llm.errors';
 import type { LlmClient, LlmLogger } from './llm.client';
 import {
   type ChatCompletion,

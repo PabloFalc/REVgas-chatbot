@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { ChatwootError, mapChatwootError } from '../../core/erros/chatwoot/chatwoot.errors';
+import { ChatwootError, mapChatwootError } from '../../core/errors/chatwoot/chatwoot.errors';
 import { sendWithTimeout } from '../shared/http-outcome';
 import type {
   ChatwootClient,

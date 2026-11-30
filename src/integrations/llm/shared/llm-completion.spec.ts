@@ -1,4 +1,4 @@
-import { LlmRejectedError, LlmResponseError } from 'src/core/erros/llm/llm.errors';
+import { LlmRejectedError, LlmResponseError } from 'src/core/errors/llm/llm.errors';
 import { describe, expect, it } from 'vitest';
 import { readCompletionContent } from './llm-completion';
 

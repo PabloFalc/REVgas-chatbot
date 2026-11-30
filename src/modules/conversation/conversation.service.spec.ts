@@ -1,11 +1,11 @@
 import type { PinoLogger } from 'nestjs-pino';
-import { RevgasError } from 'src/core/erros/revgas/revgas.errors';
+import { RevgasError } from 'src/core/errors/revgas/revgas.errors';
 import {
   WhatsappRateLimitedError,
   WhatsappRejectedError,
   WhatsappUnavailableError,
   WhatsappUnknownOutcomeError,
-} from 'src/core/erros/whatsapp/whatsapp.errors';
+} from 'src/core/errors/whatsapp/whatsapp.errors';
 import { FakeWhatsappClient } from 'src/integrations/whatsapp/fake-whatsapp.client';
 import { textWebhook, webhookPayload } from 'src/integrations/whatsapp/testing/webhook.testing';
 import { parseWebhook } from 'src/integrations/whatsapp/webhook/webhook.parser';

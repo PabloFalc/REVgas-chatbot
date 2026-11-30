@@ -1,4 +1,4 @@
-import { ChatwootError } from 'src/core/erros/chatwoot/chatwoot.errors';
+import { ChatwootError } from 'src/core/errors/chatwoot/chatwoot.errors';
 import { describe, expect, it, vi } from 'vitest';
 import { REASON_LABELS } from '../contracts/handoff-note';
 import { PHONE, setup } from '../testing/handoff-fixtures';

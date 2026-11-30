@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { RevgasValidationError } from 'src/core/erros/revgas/revgas.errors';
+import { RevgasValidationError } from 'src/core/errors/revgas/revgas.errors';
 import {
   REVGAS_CLIENT,
   REVGAS_SIMULATED,

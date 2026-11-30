@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { LlmRateLimitedError, LlmUnavailableError } from '../../core/erros/llm/llm.errors';
+import { LlmRateLimitedError, LlmUnavailableError } from '../../core/errors/llm/llm.errors';
 import { FakeEmbeddingClient } from '../../integrations/llm/embedding/fake-embedding.client';
 import { FakeLlmClient } from '../../integrations/llm/fake-llm.client';
 import { AnswerGateway } from './answer/answer.gateway';

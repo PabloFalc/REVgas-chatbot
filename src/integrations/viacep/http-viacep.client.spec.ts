@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ViacepError } from '../../core/erros/viacep/viacep.errors';
+import { ViacepError } from '../../core/errors/viacep/viacep.errors';
 import { HttpViacepClient } from './http-viacep.client';
 
 const body = {

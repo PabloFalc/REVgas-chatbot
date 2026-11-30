@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { LlmError } from '../../core/erros/llm/llm.errors';
+import { LlmError } from '../../core/errors/llm/llm.errors';
 import { LLM_CLIENT, type LlmClient } from '../../integrations/llm/llm.client';
 import { sanitizeForLlm } from '../../utils/personal-data/pii';
 import { buildSystemPrompt, NAME_INSTRUCTIONS } from './assistant.prompts';

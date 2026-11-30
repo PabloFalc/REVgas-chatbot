@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ViacepError } from '../../core/erros/viacep/viacep.errors';
+import { ViacepError } from '../../core/errors/viacep/viacep.errors';
 import { sendWithTimeout } from '../shared/http-outcome';
 import type { ViacepAddress, ViacepClient } from './viacep.client';
 

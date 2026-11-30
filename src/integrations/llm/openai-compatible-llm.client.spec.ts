@@ -7,7 +7,7 @@ import {
   LlmResponseError,
   LlmUnauthorizedError,
   LlmUnavailableError,
-} from '../../core/erros/llm/llm.errors';
+} from '../../core/errors/llm/llm.errors';
 import type { LlmObjectRequest, LlmTextRequest } from './llm.schemas';
 import { OpenAiCompatibleLlmClient } from './openai-compatible-llm.client';
 import { completion, providerError } from './testing/llm.testing';

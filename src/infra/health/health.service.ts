@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { HealthCheckError } from 'src/core/erros/health.error';
+import { HealthCheckError } from 'src/core/errors/health.error';
 import { publicHealth } from './health.public';
 import type { HealthCheckResult, HealthResult } from './schemas/health.schemas';
 import { HealthRegistryService } from './services/registry.service';

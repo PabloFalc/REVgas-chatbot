@@ -90,7 +90,7 @@ Existe um único estabelecimento (id 2580). Por isso o modo padrão com chave é
 
 ## Erros
 
-Ficam em `src/core/erros/revgas/revgas.errors.ts` (com `mapRevgasError` e `isRetryableStatus`).
+Ficam em `src/core/errors/revgas/revgas.errors.ts` (com `mapRevgasError` e `isRetryableStatus`).
 Todos estendem `RevgasError` (campos `kind` e `status`).
 
 | Erro | `kind` | Quando aparece |

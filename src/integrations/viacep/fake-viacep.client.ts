@@ -1,4 +1,4 @@
-import { ViacepError } from '../../core/erros/viacep/viacep.errors';
+import { ViacepError } from '../../core/errors/viacep/viacep.errors';
 import { FailureQueue } from '../testing/failure-queue';
 import type { ViacepAddress, ViacepClient } from './viacep.client';
 

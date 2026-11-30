@@ -1,4 +1,7 @@
-import { RevgasUnavailableError, RevgasValidationError } from 'src/core/erros/revgas/revgas.errors';
+import {
+  RevgasUnavailableError,
+  RevgasValidationError,
+} from 'src/core/errors/revgas/revgas.errors';
 import type { RevgasClient } from 'src/integrations/revgas/revgas.client';
 import { SalesHttp } from 'src/integrations/revgas/sales/sales.http';
 import type { RevgasSale } from 'src/integrations/revgas/sales/sales.schemas';

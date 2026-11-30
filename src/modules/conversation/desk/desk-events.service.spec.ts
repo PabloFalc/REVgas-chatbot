@@ -1,5 +1,5 @@
 import type { PinoLogger } from 'nestjs-pino';
-import { WhatsappRejectedError } from 'src/core/erros/whatsapp/whatsapp.errors';
+import { WhatsappRejectedError } from 'src/core/errors/whatsapp/whatsapp.errors';
 import { FakeWhatsappClient } from 'src/integrations/whatsapp/fake-whatsapp.client';
 import type { DeskEvent, HandoffState } from 'src/modules/handoff/contracts/handoff.types';
 import { DeskGateway } from 'src/modules/handoff/desk/desk.gateway';

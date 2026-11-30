@@ -1,7 +1,7 @@
 import type { CallHandler, ExecutionContext } from '@nestjs/common';
 import { firstValueFrom, of } from 'rxjs';
 import { z } from 'zod';
-import { BadRequestError } from '../erros/http.errors';
+import { BadRequestError } from '../errors/http.errors';
 import { ZodResponseInterceptor } from './zod-response.interceptor';
 
 describe('ZodResponseInterceptor', () => {

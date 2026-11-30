@@ -131,7 +131,7 @@ Limitações conhecidas (aceitas por enquanto):
   antes com 500.
 - **Dependência do domínio na integração:** o `ConversationService` importa os tipos de evento de
   `integrations/whatsapp/webhook/webhook.schemas` (só tipos) e o `WhatsappError` de
-  `src/core/erros/whatsapp`. Se outro canal entrar, mover a tradução dos eventos para
+  `src/core/errors/whatsapp`. Se outro canal entrar, mover a tradução dos eventos para
   `contracts/` e um gateway.
 
 ## Limites das mensagens
@@ -148,7 +148,7 @@ Validados com Zod antes de chamar a API (`WhatsappInvalidMessageError`, nada é 
 
 ## Erros
 
-Ficam em `src/core/erros/whatsapp/whatsapp.errors.ts` (com `mapWhatsappError` e
+Ficam em `src/core/errors/whatsapp/whatsapp.errors.ts` (com `mapWhatsappError` e
 `graphErrorDetails`). Todos estendem `WhatsappError` (campos `kind`, `status` e `code`).
 
 | Erro (`kind`) | Quando |

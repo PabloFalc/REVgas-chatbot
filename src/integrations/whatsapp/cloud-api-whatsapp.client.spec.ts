@@ -7,7 +7,7 @@ import {
   WhatsappUnauthorizedError,
   WhatsappUnavailableError,
   WhatsappUnknownOutcomeError,
-} from '../../core/erros/whatsapp/whatsapp.errors';
+} from '../../core/errors/whatsapp/whatsapp.errors';
 import { CloudApiWhatsappClient } from './cloud-api-whatsapp.client';
 
 const TOKEN = 'EAAG-token-secreto';

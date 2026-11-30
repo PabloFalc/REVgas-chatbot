@@ -7,7 +7,7 @@ import {
 import type { FastifyReply } from 'fastify';
 import { map, type Observable } from 'rxjs';
 import { ZodError, type ZodType } from 'zod';
-import { BadRequestError } from '../erros/http.errors';
+import { BadRequestError } from '../errors/http.errors';
 
 @Injectable()
 export class ZodResponseInterceptor implements NestInterceptor {

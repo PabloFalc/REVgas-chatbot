@@ -76,7 +76,7 @@ O arquivo fica ao lado da unidade testada (`*.spec.ts` dentro de `src/`).
 
 ## Falha injetada nos fakes de integração
 
-Todo fake de integração (`FakeRevgasClient` e seus sub-fakes, `FakeViacepClient`, `FakeWhatsappClient`, `FakeChatwootClient`) tem `failNext(kind, times = 1)` e `clearFailures()`. A falha vale só para as próximas `times` chamadas, na ordem em que foram pedidas, e o fake volta ao normal depois. O erro lançado é o mesmo que o cliente HTTP real lançaria (`src/core/erros/*`), então o fluxo inteiro encontra o erro como ele chega da integração. Prefira isso a um mock que lança `Error` num `createSale` ou `createCustomer`.
+Todo fake de integração (`FakeRevgasClient` e seus sub-fakes, `FakeViacepClient`, `FakeWhatsappClient`, `FakeChatwootClient`) tem `failNext(kind, times = 1)` e `clearFailures()`. A falha vale só para as próximas `times` chamadas, na ordem em que foram pedidas, e o fake volta ao normal depois. O erro lançado é o mesmo que o cliente HTTP real lançaria (`src/core/errors/*`), então o fluxo inteiro encontra o erro como ele chega da integração. Prefira isso a um mock que lança `Error` num `createSale` ou `createCustomer`.
 
 | Fake | `kind` aceitos |
 | --- | --- |

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
-import { WhatsappError } from 'src/core/erros/whatsapp/whatsapp.errors';
+import { WhatsappError } from 'src/core/errors/whatsapp/whatsapp.errors';
 import type { DeskEvent } from 'src/modules/handoff/contracts/handoff.types';
 import { HandoffService } from 'src/modules/handoff/handoff.service';
 import { errorName } from 'src/utils/error-name';

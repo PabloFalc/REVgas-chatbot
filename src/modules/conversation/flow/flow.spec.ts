@@ -1,4 +1,4 @@
-import { RevgasUnauthorizedError } from 'src/core/erros/revgas/revgas.errors';
+import { RevgasUnauthorizedError } from 'src/core/errors/revgas/revgas.errors';
 import {
   CpfTakenError,
   CustomerRejectedError,

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { createLogger } from '../../../config/plugins/pino.config';
-import { KnowledgeIngestError } from '../../../core/erros/knowledge.errors';
+import { KnowledgeIngestError } from '../../../core/errors/knowledge.errors';
 import { KNOWLEDGE_VECTOR_DIMENSIONS } from '../../../infra/database/schemas/knowledge/knowledge-chunks.table';
 import type { KnowledgeDocument, StoredChunk } from '../contracts/knowledge.types';
 import { KnowledgeRepository } from '../search/knowledge.repository';

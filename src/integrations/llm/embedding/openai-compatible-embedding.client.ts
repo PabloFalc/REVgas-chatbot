@@ -3,7 +3,7 @@ import {
   LlmResponseError,
   LlmUnavailableError,
   mapLlmError,
-} from '../../../core/erros/llm/llm.errors';
+} from '../../../core/errors/llm/llm.errors';
 import type { LlmLogger } from '../llm.client';
 import { postJson } from '../shared/llm-http';
 import type { EmbeddingClient } from './embedding.client';

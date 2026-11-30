@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { LlmError } from '../../core/erros/llm/llm.errors';
-import { ViacepError } from '../../core/erros/viacep/viacep.errors';
+import { LlmError } from '../../core/errors/llm/llm.errors';
+import { ViacepError } from '../../core/errors/viacep/viacep.errors';
 import { LLM_CLIENT, type LlmClient } from '../../integrations/llm/llm.client';
 import {
   VIACEP_CLIENT,

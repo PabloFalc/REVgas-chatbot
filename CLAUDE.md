@@ -32,7 +32,7 @@ Package manager is **pnpm** — use it for everything.
 ```
 src/
   config/       env.ts (dotenv + Zod, imported directly — no ConfigService) and Fastify plugins
-  core/         global guards, filters, pipes, interceptors, decorators; erros/ (app errors at the
+  core/         global guards, filters, pipes, interceptors, decorators; errors/ (app errors at the
                 root, one folder per integration: revgas/, whatsapp/, llm/, viacep/, chatwoot/)
   infra/        database (Drizzle + schemas), cache (Redis), health
   integrations/ revgas/, whatsapp/ (client + webhook), chatwoot/ (client + webhook), llm/, viacep/ —
@@ -72,7 +72,7 @@ Dependency rules:
 - Zod schemas live in the module that uses them (`*.schemas.ts`); in `modules/`, DTOs and domain
   types go in the module's `contracts/` folder. Drizzle tables live in `infra/database/schemas`.
 - Domain errors (`SaleRejectedError`, `CpfTakenError`…) also stay in `contracts/`, not in
-  `core/erros`, because the steps import them and may only import `contracts/`.
+  `core/errors`, because the steps import them and may only import `contracts/`.
 
 ### Conversation flow
 

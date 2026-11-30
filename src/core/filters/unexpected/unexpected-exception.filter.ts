@@ -3,7 +3,7 @@ import { APP_FILTER, BaseExceptionFilter } from '@nestjs/core';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
-import { InternalServerError } from 'src/core/erros/http.errors';
+import { InternalServerError } from 'src/core/errors/http.errors';
 
 @Catch()
 class UnexpectedExceptionFilter extends BaseExceptionFilter {

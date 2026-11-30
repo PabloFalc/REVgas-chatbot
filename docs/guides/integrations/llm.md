@@ -31,7 +31,7 @@ src/integrations/llm/
   llm.factory.ts                   createLlmClient e createEmbeddingClient
   llm.module.ts                    LlmModule (provê LLM_CLIENT e EMBEDDING_CLIENT)
 
-src/core/erros/llm/llm.errors.ts   LlmError + subclasses + mapLlmError(status, body)
+src/core/errors/llm/llm.errors.ts   LlmError + subclasses + mapLlmError(status, body)
 scripts/llm.live-check.spec.ts     pnpm llm:check
 ```
 
@@ -87,7 +87,7 @@ abaixo é ilustrativo e mais simples:
 ```ts
 import { Inject, Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { LlmError, LlmInvalidOutputError } from '../../core/erros/llm/llm.errors';
+import { LlmError, LlmInvalidOutputError } from '../../core/errors/llm/llm.errors';
 import { LLM_CLIENT, type LlmClient } from '../../integrations/llm/llm.client';
 
 const interpretacaoSchema = z.object({
@@ -141,7 +141,7 @@ preço e total continuam vindo do ERP, nunca dela.
 
 ## Erros
 
-Todos estendem `LlmError` (`kind` e `status?`), em `src/core/erros/llm/llm.errors.ts`.
+Todos estendem `LlmError` (`kind` e `status?`), em `src/core/errors/llm/llm.errors.ts`.
 
 | Classe | `kind` | Quando |
 | --- | --- | --- |

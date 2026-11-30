@@ -1,6 +1,6 @@
 import type { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
-import { RevgasUnknownOutcomeError } from 'src/core/erros/revgas/revgas.errors';
+import { RevgasUnknownOutcomeError } from 'src/core/errors/revgas/revgas.errors';
 import { mockOf } from 'src/testing/mock-of';
 import { describe, expect, it, vi } from 'vitest';
 import type { AddressService } from '../../address/address.service';

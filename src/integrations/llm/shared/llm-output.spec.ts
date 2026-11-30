@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { LlmInvalidOutputError, LlmRejectedError } from '../../../core/erros/llm/llm.errors';
+import { LlmInvalidOutputError, LlmRejectedError } from '../../../core/errors/llm/llm.errors';
 import { parseLlmObject, toResponseJsonSchema, validateLlmObject } from './llm-output';
 
 function catchError(fn: () => unknown): LlmInvalidOutputError {

@@ -32,7 +32,7 @@ src/integrations/chatwoot/
   chatwoot.factory.ts      createChatwootClient / createChatwootWebhook
   chatwoot.module.ts       ChatwootModule
 
-src/core/erros/chatwoot/   ChatwootError e mapChatwootError
+src/core/errors/chatwoot/   ChatwootError e mapChatwootError
 
 src/modules/handoff/
   handoff.service.ts       entrada do handoff: horário, rota, estado e delegação
@@ -275,7 +275,7 @@ Eventos tratados: `message_created` (mensagem do atendente) e `conversation_stat
 
 ## Erros
 
-`src/core/erros/chatwoot/chatwoot.errors.ts`. Todos estendem `ChatwootError` (`kind`, `status`).
+`src/core/errors/chatwoot/chatwoot.errors.ts`. Todos estendem `ChatwootError` (`kind`, `status`).
 
 | Erro (`kind`) | Quando |
 | --- | --- |

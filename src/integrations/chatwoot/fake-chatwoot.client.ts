@@ -1,4 +1,4 @@
-import { ChatwootError, mapChatwootError } from '../../core/erros/chatwoot/chatwoot.errors';
+import { ChatwootError, mapChatwootError } from '../../core/errors/chatwoot/chatwoot.errors';
 import { FailureQueue } from '../testing/failure-queue';
 import type {
   ChatwootClient,

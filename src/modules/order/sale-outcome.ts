@@ -2,7 +2,7 @@ import {
   RevgasError,
   type RevgasErrorKind,
   RevgasUnknownOutcomeError,
-} from 'src/core/erros/revgas/revgas.errors';
+} from 'src/core/errors/revgas/revgas.errors';
 import { type SaleAttemptOutcome, SaleRejectedError } from './contracts/order.types';
 
 const REVGAS_SALE_OUTCOME = {

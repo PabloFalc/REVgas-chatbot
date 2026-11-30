@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { WhatsappInvalidMessageError } from '../../../core/erros/whatsapp/whatsapp.errors';
+import { WhatsappInvalidMessageError } from '../../../core/errors/whatsapp/whatsapp.errors';
 import {
   type ButtonsMessage,
   buttonsMessageSchema,

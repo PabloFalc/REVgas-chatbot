@@ -1,4 +1,4 @@
-import { ChatwootError } from 'src/core/erros/chatwoot/chatwoot.errors';
+import { ChatwootError } from 'src/core/errors/chatwoot/chatwoot.errors';
 import { parseServiceHours } from 'src/utils/time/service-hours';
 import { describe, expect, it, vi } from 'vitest';
 import type { HandoffState } from './contracts/handoff.types';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { WhatsappError } from '../../core/erros/whatsapp/whatsapp.errors';
+import type { WhatsappError } from '../../core/errors/whatsapp/whatsapp.errors';
 import { CloudApiWhatsappClient } from './cloud-api-whatsapp.client';
 import { FakeWhatsappClient, type WhatsappFailureKind } from './fake-whatsapp.client';
 
