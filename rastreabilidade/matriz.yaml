@@ -15,7 +15,7 @@
       line: 37
       symbol: "function buildOrder(state: OrderState): SaleOrder | null {"
     - module: "src/modules/order/order.service.ts"
-      line: 72
+      line: 40
       symbol: "async createSale("
   verification:
     - type: "unit"
@@ -570,7 +570,7 @@
       line: 10
       symbol: "export const OFFERED_PAYMENT_TYPES = ["
     - module: "src/modules/order/order.service.ts"
-      line: 72
+      line: 40
       symbol: "async createSale("
   verification:
     - type: "unit"
@@ -784,7 +784,7 @@
       line: 10
       symbol: "export function sanitizeForLlm(text: string): string {"
     - module: "src/modules/assistant/assistant.gateway.ts"
-      line: 141
+      line: 62
       symbol: "async interpret(text: string, context: InterpretContext): Promise<Interpretation | null> {"
   verification:
     - type: "unit"
@@ -894,9 +894,9 @@
   description: "Dado confirmação válida, quando a venda vai ao ERP, então a tentativa `pending` é gravada antes do POST, e sem gravação não há POST"
   implementation:
     - module: "src/modules/order/order.service.ts"
-      line: 72
+      line: 40
       symbol: "async createSale("
-    - module: "src/modules/order/sale-attempts.repository.ts"
+    - module: "src/modules/order/sale-attempts/sale-attempts.repository.ts"
       line: 31
       symbol: "async begin(attempt: SaleAttemptInput): Promise<void> {"
   verification:
@@ -945,11 +945,11 @@
   use_case: "venda sem resposta conclusiva"
   description: "Dado POST sem resposta conclusiva (timeout, 429, resposta ilegível, erro de lock), quando a tentativa termina, então vira `uncertain`, o cliente vai a humano e não há retry"
   implementation:
+    - module: "src/modules/order/sale-outcome.ts"
+      line: 20
+      symbol: "export function saleOutcomeOf(error: unknown): SaleAttemptOutcome {"
     - module: "src/modules/order/order.service.ts"
-      line: 37
-      symbol: "function saleOutcomeOf(error: unknown): SaleAttemptOutcome {"
-    - module: "src/modules/order/order.service.ts"
-      line: 72
+      line: 40
       symbol: "async createSale("
     - module: "src/modules/conversation/flow/steps/summary.step.ts"
       line: 194
@@ -1011,9 +1011,9 @@
   use_case: "ERP recusa a venda (422)"
   description: "Dado recusa definitiva do ERP (422), quando ocorre, então o cliente vê motivo próprio, sem número de pedido"
   implementation:
-    - module: "src/modules/order/order.service.ts"
-      line: 37
-      symbol: "function saleOutcomeOf(error: unknown): SaleAttemptOutcome {"
+    - module: "src/modules/order/sale-outcome.ts"
+      line: 20
+      symbol: "export function saleOutcomeOf(error: unknown): SaleAttemptOutcome {"
     - module: "src/modules/conversation/flow/steps/summary.step.ts"
       line: 265
       symbol: "const handleSummary: HandleFn = async (state, input, tools) => {"
@@ -1097,10 +1097,10 @@
   use_case: "confirmação duplicada ou concorrente"
   description: "Dado confirmação duplicada ou concorrente no mesmo ciclo, então existe 1 venda e 1 número entregue"
   implementation:
-    - module: "src/modules/order/sale-attempts.repository.ts"
+    - module: "src/modules/order/sale-attempts/sale-attempts.repository.ts"
       line: 106
       symbol: ".onConflictDoNothing({ target: saleAttempts.cycleId })"
-    - module: "src/modules/order/sale-attempts.repository.ts"
+    - module: "src/modules/order/sale-attempts/sale-attempts.repository.ts"
       line: 31
       symbol: "async begin(attempt: SaleAttemptInput): Promise<void> {"
     - module: "src/modules/conversation/conversation.repository.ts"
@@ -1145,7 +1145,7 @@
     - module: "src/modules/conversation/conversation.repository.ts"
       line: 58
       symbol: "async claimMessage(messageId: string): Promise<boolean> {"
-    - module: "src/modules/order/sale-attempts.repository.ts"
+    - module: "src/modules/order/sale-attempts/sale-attempts.repository.ts"
       line: 106
       symbol: ".onConflictDoNothing({ target: saleAttempts.cycleId })"
   verification:
@@ -1184,22 +1184,22 @@
   use_case: "varrer tentativas pendentes"
   description: "Dado `pending` com 60 s ou mais, quando a varredura ou a próxima mensagem passa, então vira `uncertain` e bloqueia nova venda do mesmo cliente"
   implementation:
-    - module: "src/modules/order/sale-attempts.sweeper.ts"
+    - module: "src/modules/order/sale-attempts/sale-attempts.sweeper.ts"
       line: 40
       symbol: "async sweep(errorKind: 'restart' | 'stale' = 'restart'): Promise<void> {"
     - module: "src/modules/order/order.service.ts"
-      line: 139
+      line: 107
       symbol: "async markAttemptStale(cycleId: string | undefined, track: Track): Promise<void> {"
     - module: "src/modules/conversation/flow/steps/summary.step.ts"
       line: 194
       symbol: "export async function checkSaleAttempt(state: OrderState, tools: FlowTools): Promise<StepResult> {"
   verification:
     - type: "unit"
-      file: "src/modules/order/sale-attempts.sweeper.spec.ts"
+      file: "src/modules/order/sale-attempts/sale-attempts.sweeper.spec.ts"
       line: 41
       text: "it('varre 60 s depois do boot como restart', async () => {"
     - type: "unit"
-      file: "src/modules/order/sale-attempts.sweeper.spec.ts"
+      file: "src/modules/order/sale-attempts/sale-attempts.sweeper.spec.ts"
       line: 54
       text: "it('varre de novo a cada intervalo e para no destroy', async () => {"
     - type: "e2e"
@@ -1253,7 +1253,7 @@
       line: 499
       symbol: "private async keepSaleNotice(phone: string, notice: SaleNotice, log: object): Promise<void> {"
     - module: "src/modules/order/order.service.ts"
-      line: 148
+      line: 116
       symbol: "private async finishAttempt(cycleId: string, outcome: SaleAttemptOutcome): Promise<void> {"
   verification:
     - type: "unit"
@@ -1668,7 +1668,7 @@
   description: "Dado interpretação por IA, quando o modelo devolve ou o texto sugere um preço, então ele é ignorado e vale a cotação do catálogo"
   implementation:
     - module: "src/modules/assistant/assistant.gateway.ts"
-      line: 141
+      line: 62
       symbol: "async interpret(text: string, context: InterpretContext): Promise<Interpretation | null> {"
     - module: "src/modules/conversation/flow/steps/product.step.ts"
       line: 158
@@ -1702,7 +1702,7 @@
   description: "Dado LLM indisponível, quando o cliente compra por botões, então a compra completa funciona"
   implementation:
     - module: "src/modules/assistant/assistant.gateway.ts"
-      line: 141
+      line: 62
       symbol: "async interpret(text: string, context: InterpretContext): Promise<Interpretation | null> {"
     - module: "src/modules/conversation/flow/route.ts"
       line: 11
@@ -1893,7 +1893,7 @@
   description: "Dado produto, pagamento ou nome que a IA inventou e não está no texto ou no catálogo, então é descartado"
   implementation:
     - module: "src/modules/assistant/assistant.gateway.ts"
-      line: 141
+      line: 62
       symbol: "async interpret(text: string, context: InterpretContext): Promise<Interpretation | null> {"
     - module: "src/modules/conversation/flow/steps/customer.step.ts"
       line: 152
