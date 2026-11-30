@@ -10,7 +10,7 @@
     "implementation": [
       {
         "module": "src/modules/conversation/flow/steps/summary.step.ts",
-        "line": 382,
+        "line": 385,
         "symbol": "export const handlers: Partial<Record<Step, HandleFn>> = {"
       },
       {
@@ -87,7 +87,7 @@
       },
       {
         "module": "src/modules/conversation/flow/steps/summary.step.ts",
-        "line": 382,
+        "line": 385,
         "symbol": "export const handlers: Partial<Record<Step, HandleFn>> = {"
       }
     ],
@@ -582,7 +582,7 @@
     "implementation": [
       {
         "module": "src/modules/conversation/flow/steps/summary.step.ts",
-        "line": 382,
+        "line": 385,
         "symbol": "export const handlers: Partial<Record<Step, HandleFn>> = {"
       },
       {
@@ -692,7 +692,7 @@
       },
       {
         "module": "src/modules/conversation/flow/steps/summary.step.ts",
-        "line": 356,
+        "line": 365,
         "symbol": "const handleSaleFailed: HandleFn = async (state, input, tools) => {"
       }
     ],
@@ -1529,7 +1529,7 @@
     "implementation": [
       {
         "module": "src/modules/conversation/flow/steps/summary.step.ts",
-        "line": 356,
+        "line": 365,
         "symbol": "const handleSaleFailed: HandleFn = async (state, input, tools) => {"
       },
       {

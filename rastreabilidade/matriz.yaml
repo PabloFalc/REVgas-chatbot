@@ -9,7 +9,7 @@
   description: "Dado cliente novo, quando informa nome, CPF, endereço, produto, quantidade, pagamento e confirma, então 1 venda é criada com esse payload e o número é entregue"
   implementation:
     - module: "src/modules/conversation/flow/steps/summary.step.ts"
-      line: 382
+      line: 385
       symbol: "export const handlers: Partial<Record<Step, HandleFn>> = {"
     - module: "src/modules/conversation/flow/steps/summary.step.ts"
       line: 37
@@ -61,7 +61,7 @@
       line: 169
       symbol: "async markVerified(phone: string, customerId: number): Promise<void> {"
     - module: "src/modules/conversation/flow/steps/summary.step.ts"
-      line: 382
+      line: 385
       symbol: "export const handlers: Partial<Record<Step, HandleFn>> = {"
   verification:
     - type: "unit"
@@ -401,7 +401,7 @@
   description: "Dado resumo com revisão N, quando chega confirmação de outra revisão ou de outro ciclo, então nenhuma venda é criada e o cliente vê o resumo atual"
   implementation:
     - module: "src/modules/conversation/flow/steps/summary.step.ts"
-      line: 382
+      line: 385
       symbol: "export const handlers: Partial<Record<Step, HandleFn>> = {"
     - module: "src/modules/conversation/flow/steps/summary.step.ts"
       line: 265
@@ -476,7 +476,7 @@
       line: 265
       symbol: "const handleSummary: HandleFn = async (state, input, tools) => {"
     - module: "src/modules/conversation/flow/steps/summary.step.ts"
-      line: 356
+      line: 365
       symbol: "const handleSaleFailed: HandleFn = async (state, input, tools) => {"
   verification:
     - type: "unit"
@@ -1051,7 +1051,7 @@
   description: "Dado falha definitiva (403), quando o cliente tenta de novo, então o retry só confirma venda que existe no ERP, com o id dela, ou recota e cria uma"
   implementation:
     - module: "src/modules/conversation/flow/steps/summary.step.ts"
-      line: 356
+      line: 365
       symbol: "const handleSaleFailed: HandleFn = async (state, input, tools) => {"
     - module: "src/modules/conversation/flow/steps/summary.step.ts"
       line: 194
