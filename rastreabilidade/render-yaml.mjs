@@ -3,20 +3,26 @@ import { fileURLToPath } from 'node:url';
 
 const scalar = value => JSON.stringify(value);
 
-function lines(value, indent) {
+const isRecord = item => item !== null && typeof item === 'object' && !Array.isArray(item);
+
+function arrayLines(items, indent) {
   const pad = ' '.repeat(indent);
   const out = [];
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      if (item !== null && typeof item === 'object' && !Array.isArray(item)) {
-        const inner = lines(item, indent + 2);
-        out.push(`${pad}- ${inner[0].trimStart()}`, ...inner.slice(1));
-      } else {
-        out.push(`${pad}- ${scalar(item)}`);
-      }
+  for (const item of items) {
+    if (isRecord(item)) {
+      const inner = lines(item, indent + 2);
+      out.push(`${pad}- ${inner[0].trimStart()}`, ...inner.slice(1));
+    } else {
+      out.push(`${pad}- ${scalar(item)}`);
     }
-    return out;
   }
+  return out;
+}
+
+function lines(value, indent) {
+  if (Array.isArray(value)) return arrayLines(value, indent);
+  const pad = ' '.repeat(indent);
+  const out = [];
   for (const [key, item] of Object.entries(value)) {
     if (Array.isArray(item) && item.every(entry => entry === null || typeof entry !== 'object')) {
       out.push(`${pad}${key}: [${item.map(scalar).join(', ')}]`);

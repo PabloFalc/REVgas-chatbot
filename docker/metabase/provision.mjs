@@ -33,6 +33,15 @@ function report(kind, text) {
   console.log(`  ${LABELS[kind]}: ${text}`);
 }
 
+function failureMessage(text) {
+  try {
+    const parsed = JSON.parse(text);
+    return parsed.message ?? JSON.stringify(parsed.errors ?? parsed);
+  } catch {
+    return text;
+  }
+}
+
 function createClient(config) {
   const secrets = [config.apiKey, config.adminPassword, config.readerPassword];
   const headers = { 'content-type': 'application/json' };
@@ -56,13 +65,11 @@ function createClient(config) {
     }
     const text = await response.text();
     if (!response.ok && !(allow ?? []).includes(response.status)) {
-      let message = text;
-      try {
-        const parsed = JSON.parse(text);
-        message = parsed.message ?? JSON.stringify(parsed.errors ?? parsed);
-      } catch {}
       throw new Error(
-        redact(`${method} ${path} respondeu ${response.status}: ${message.slice(0, 300)}`, secrets),
+        redact(
+          `${method} ${path} respondeu ${response.status}: ${failureMessage(text).slice(0, 300)}`,
+          secrets,
+        ),
       );
     }
     return text ? JSON.parse(text) : null;

@@ -28,8 +28,31 @@
     "rules": {
       "preset": "recommended",
       "suspicious": { "noExplicitAny": "warn" },
-      "style": { "noNonNullAssertion": "warn", "useImportType": "off" }
+      "style": { "noNonNullAssertion": "warn", "useImportType": "off" },
+      "complexity": {
+        "noExcessiveCognitiveComplexity": {
+          "level": "error",
+          "options": { "maxAllowedComplexity": 15 }
+        },
+        "noExcessiveLinesPerFunction": {
+          "level": "error",
+          "options": { "maxLines": 40, "skipBlankLines": true }
+        }
+      }
     }
   },
+  "overrides": [
+    {
+      "includes": ["**/*.spec.ts", "tests/**"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveCognitiveComplexity": "off",
+            "noExcessiveLinesPerFunction": "off"
+          }
+        }
+      }
+    }
+  ],
   "assist": { "actions": { "source": { "organizeImports": "on" } } }
 }

@@ -62,33 +62,28 @@ export function parseSets(args) {
   return sets;
 }
 
-export function buildEnv({ template, source, existing = new Map(), sets = new Map(), random }) {
-  const known = new Set(template.map(entry => entry.key));
-  const unknown = [...sets.keys()].filter(key => !known.has(key));
-  if (unknown.length > 0) throw new Error(`--set com chave desconhecida: ${unknown.join(', ')}`);
+function resolveEntry(entry, { source, existing, sets, random }) {
+  let value = '';
+  let origin = entry.category;
+  if (entry.category === 'GERADA') {
+    const reused = existing.get(entry.key);
+    value = reused || generateValue(entry.flag, random);
+    origin = reused ? 'GERADA (reaproveitada)' : 'GERADA';
+  } else if (entry.category === 'ORIGEM') {
+    value = source.get(entry.key) ?? '';
+  } else {
+    const reused = REUSED_FIXED.has(entry.key) ? existing.get(entry.key) : undefined;
+    value = reused || entry.value;
+    if (reused) origin = 'FIXA (reaproveitada)';
+  }
+  if (sets.has(entry.key)) {
+    value = sets.get(entry.key);
+    origin = `${entry.category} (--set)`;
+  }
+  return { ...entry, value, origin };
+}
 
-  const warnings = [];
-  const entries = template.map(entry => {
-    let value = '';
-    let origin = entry.category;
-    if (entry.category === 'GERADA') {
-      const reused = existing.get(entry.key);
-      value = reused || generateValue(entry.flag, random);
-      origin = reused ? 'GERADA (reaproveitada)' : 'GERADA';
-    } else if (entry.category === 'ORIGEM') {
-      value = source.get(entry.key) ?? '';
-    } else {
-      const reused = REUSED_FIXED.has(entry.key) ? existing.get(entry.key) : undefined;
-      value = reused || entry.value;
-      if (reused) origin = 'FIXA (reaproveitada)';
-    }
-    if (sets.has(entry.key)) {
-      value = sets.get(entry.key);
-      origin = `${entry.category} (--set)`;
-    }
-    return { ...entry, value, origin };
-  });
-
+function reuseLlmKeyForEmbedding(entries, warnings) {
   const byKey = new Map(entries.map(entry => [entry.key, entry]));
   const embedding = byKey.get('EMBEDDING_API_KEY');
   const llm = byKey.get('LLM_API_KEY');
@@ -97,7 +92,9 @@ export function buildEnv({ template, source, existing = new Map(), sets = new Ma
     embedding.origin = 'ORIGEM (copiada de LLM_API_KEY)';
     warnings.push('EMBEDDING_API_KEY vazia: usando a chave de LLM_API_KEY');
   }
+}
 
+function assertValuesAllowed(entries) {
   const unsafe = entries.filter(entry => UNSAFE_VALUE.test(entry.value)).map(entry => entry.key);
   if (unsafe.length > 0) {
     throw new Error(
@@ -113,6 +110,17 @@ export function buildEnv({ template, source, existing = new Map(), sets = new Ma
       `valor com espaço seguido de # (o Dokploy grava sem aspas e o resto viraria comentário): ${commented.join(', ')}`,
     );
   }
+}
+
+export function buildEnv({ template, source, existing = new Map(), sets = new Map(), random }) {
+  const known = new Set(template.map(entry => entry.key));
+  const unknown = [...sets.keys()].filter(key => !known.has(key));
+  if (unknown.length > 0) throw new Error(`--set com chave desconhecida: ${unknown.join(', ')}`);
+
+  const warnings = [];
+  const entries = template.map(entry => resolveEntry(entry, { source, existing, sets, random }));
+  reuseLlmKeyForEmbedding(entries, warnings);
+  assertValuesAllowed(entries);
 
   const missing = entries
     .filter(entry => entry.flag !== 'opcional' && entry.value === '')
