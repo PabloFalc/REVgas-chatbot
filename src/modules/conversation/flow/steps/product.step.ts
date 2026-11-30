@@ -50,15 +50,9 @@ async function showProducts(
     const priceLabel = price
       ? `${price.varies ? 'a partir de ' : ''}${formatMoney(price.minPrice)}`
       : undefined;
-    return {
-      id: `product:${product.id}`,
-      title: product.name,
-      description: priceLabel
-        ? product.name.length > 24
-          ? `${product.name} · ${priceLabel}`
-          : priceLabel
-        : undefined,
-    };
+    const description =
+      priceLabel && product.name.length > 24 ? `${product.name} · ${priceLabel}` : priceLabel;
+    return { id: `product:${product.id}`, title: product.name, description };
   });
   const shown =
     withSearch && rows.length > LIST_LIMIT

@@ -190,7 +190,7 @@
   description: "Dado produto escolhido, quando a quantidade é inválida, zero, fracionária ou acima do estoque ou do limite, então o fluxo pede de novo ou oferece atendente e nunca grava quantidade inválida"
   implementation:
     - module: "src/modules/conversation/flow/steps/product.step.ts"
-      line: 205
+      line: 199
       symbol: "function setQuantity(state: OrderState, quantity: number, tools: FlowTools): Promise<StepResult> {"
     - module: "src/modules/conversation/flow/next-step.ts"
       line: 26
@@ -1671,7 +1671,7 @@
       line: 141
       symbol: "async interpret(text: string, context: InterpretContext): Promise<Interpretation | null> {"
     - module: "src/modules/conversation/flow/steps/product.step.ts"
-      line: 164
+      line: 158
       symbol: "const handlePickProduct: HandleFn = async (state, input, tools) => {"
     - module: "src/modules/catalog/catalog.repository.ts"
       line: 45

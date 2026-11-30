@@ -273,7 +273,7 @@
     "implementation": [
       {
         "module": "src/modules/conversation/flow/steps/product.step.ts",
-        "line": 205,
+        "line": 199,
         "symbol": "function setQuantity(state: OrderState, quantity: number, tools: FlowTools): Promise<StepResult> {"
       },
       {
@@ -2436,7 +2436,7 @@
       },
       {
         "module": "src/modules/conversation/flow/steps/product.step.ts",
-        "line": 164,
+        "line": 158,
         "symbol": "const handlePickProduct: HandleFn = async (state, input, tools) => {"
       },
       {
