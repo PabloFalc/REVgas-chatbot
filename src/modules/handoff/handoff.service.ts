@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
-import { isOpenAt, nextOpening, type ServiceWindow } from 'src/utils/service-hours';
+import { isOpenAt, nextOpening, type ServiceWindow } from 'src/utils/time/service-hours';
 import type {
   HandoffOutcome,
   HandoffRequest,
@@ -15,11 +15,17 @@ import { DeskMirrorService } from './desk/desk-mirror.service';
 import { DeskNoticesService, type EmergencyResult } from './desk/desk-notices.service';
 import { HandoffRepository } from './handoff.repository';
 import { HANDOFF_CLOCK, type HandoffClock, SERVICE_HOURS } from './handoff.tokens';
-import { HandoffActiveStateService } from './handoff-active-state.service';
-import { HandoffClosing } from './handoff-closing';
-import { emitHandoffEvent } from './handoff-metrics';
-import { HandoffOpening } from './handoff-opening';
-import { canLeave, isExpired, toActive, touchAgent, withQueueReply } from './handoff-state';
+import { HandoffActiveStateService } from './lifecycle/handoff-active-state.service';
+import { HandoffClosing } from './lifecycle/handoff-closing';
+import { emitHandoffEvent } from './lifecycle/handoff-metrics';
+import { HandoffOpening } from './lifecycle/handoff-opening';
+import {
+  canLeave,
+  isExpired,
+  toActive,
+  touchAgent,
+  withQueueReply,
+} from './lifecycle/handoff-state';
 
 export type { EmergencyResult };
 

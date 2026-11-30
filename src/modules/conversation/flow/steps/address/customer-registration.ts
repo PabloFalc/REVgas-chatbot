@@ -3,7 +3,7 @@ import {
   CpfTakenError,
   CustomerRejectedError,
 } from 'src/modules/customer/contracts/customer.types';
-import { onlyDigits } from 'src/utils/cpf';
+import { onlyDigits } from 'src/utils/personal-data/cpf';
 import { normalizeText } from 'src/utils/text';
 import {
   type FlowInput,
@@ -12,7 +12,7 @@ import {
   type StepResult,
   ToolError,
 } from '../../flow.types';
-import { handoffButton, identityHandoff, STEP_LABELS } from '../../handoff';
+import { handoffButton, identityHandoff, STEP_LABELS } from '../../human-handoff/handoff';
 import { msg } from '../../messages/messages';
 import { buttons, text } from '../../messages/replies';
 import { choiceOf } from '../../understanding/input';

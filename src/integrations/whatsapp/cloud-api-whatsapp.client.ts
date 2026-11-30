@@ -3,8 +3,8 @@ import {
   mapWhatsappError,
   WhatsappResponseError,
   WhatsappUnknownOutcomeError,
-} from '../../core/erros/whatsapp/whatsapp.errors';
-import { maskPhone } from '../../utils/mask';
+} from '../../core/errors/whatsapp/whatsapp.errors';
+import { maskPhone } from '../../utils/personal-data/mask';
 import { sendWithTimeout } from '../shared/http-outcome';
 import {
   buttonsPayload,

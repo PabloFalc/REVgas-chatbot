@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ChatwootError } from '../../core/erros/chatwoot/chatwoot.errors';
+import { ChatwootError } from '../../core/errors/chatwoot/chatwoot.errors';
 import { HttpChatwootClient } from './http-chatwoot.client';
 
 const jsonResponse = (data: unknown, status = 200) =>

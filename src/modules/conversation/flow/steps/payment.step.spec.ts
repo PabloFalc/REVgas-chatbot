@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { FlowInput, OrderState } from '../flow.types';
-import { HANDOFF_CHOICE, offer } from '../handoff';
+import { HANDOFF_CHOICE, offer } from '../human-handoff/handoff';
 import { msg } from '../messages/messages';
 import { text } from '../messages/replies';
 import { createFakeTools, FAKE_PHONE } from '../testing/fake-tools';

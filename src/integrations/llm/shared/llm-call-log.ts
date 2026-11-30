@@ -1,4 +1,4 @@
-import type { LlmError } from '../../../core/erros/llm/llm.errors';
+import type { LlmError } from '../../../core/errors/llm/llm.errors';
 import type { LlmLogger } from '../llm.client';
 import type { LlmUsage } from '../llm.schemas';
 

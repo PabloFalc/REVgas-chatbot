@@ -1,11 +1,11 @@
 import type { PinoLogger } from 'nestjs-pino';
-import { RevgasError } from 'src/core/erros/revgas/revgas.errors';
+import { RevgasError } from 'src/core/errors/revgas/revgas.errors';
 import {
   WhatsappRateLimitedError,
   WhatsappRejectedError,
   WhatsappUnavailableError,
   WhatsappUnknownOutcomeError,
-} from 'src/core/erros/whatsapp/whatsapp.errors';
+} from 'src/core/errors/whatsapp/whatsapp.errors';
 import { FakeWhatsappClient } from 'src/integrations/whatsapp/fake-whatsapp.client';
 import { textWebhook, webhookPayload } from 'src/integrations/whatsapp/testing/webhook.testing';
 import { parseWebhook } from 'src/integrations/whatsapp/webhook/webhook.parser';
@@ -21,7 +21,7 @@ import type { SaleNotice } from './contracts/conversation.types';
 import { ConversationService } from './conversation.service';
 import { runFlow } from './flow/flow';
 import { CPF_STEPS, type OrderState, ToolError } from './flow/flow.types';
-import { QUEUE_LEAVE_CHOICE, queueNotice } from './flow/handoff';
+import { QUEUE_LEAVE_CHOICE, queueNotice } from './flow/human-handoff/handoff';
 import { msg } from './flow/messages/messages';
 import { text } from './flow/messages/replies';
 import { createFakeTools } from './flow/testing/fake-tools';

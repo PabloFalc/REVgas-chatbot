@@ -54,7 +54,7 @@
   use_case: "comprar como cliente cadastrado e verificado"
   description: "Dado cliente cadastrado e verificado, quando compra, então reaproveita cadastro e endereço sem redigitar"
   implementation:
-    - module: "src/modules/conversation/flow/identity.ts"
+    - module: "src/modules/conversation/flow/identity/identity.ts"
       line: 23
       symbol: "export async function resolveIdentity(phone: string, tools: FlowTools): Promise<IdentityResult> {"
     - module: "src/modules/conversation/state/identity.repository.ts"
@@ -192,10 +192,10 @@
     - module: "src/modules/conversation/flow/steps/product/quantity.step.ts"
       line: 27
       symbol: "function setQuantity(state: OrderState, quantity: number, tools: FlowTools): Promise<StepResult> {"
-    - module: "src/modules/conversation/flow/next-step.ts"
+    - module: "src/modules/conversation/flow/routing/next-step.ts"
       line: 26
       symbol: "async function checkQuantity(state: OrderState, tools: FlowTools): Promise<StepResult | null> {"
-    - module: "src/modules/conversation/flow/next-step.ts"
+    - module: "src/modules/conversation/flow/routing/next-step.ts"
       line: 87
       symbol: "export async function nextStep(state: OrderState, tools: FlowTools): Promise<StepResult> {"
   verification:
@@ -220,15 +220,15 @@
       line: 258
       text: "it.each(['0', '-2', '1,5'])('%s é recusado', async raw => {"
     - type: "unit"
-      file: "src/modules/conversation/flow/next-step.spec.ts"
+      file: "src/modules/conversation/flow/routing/next-step.spec.ts"
       line: 53
       text: "it('quantidade acima do estoque avisa e volta à quantidade', async () => {"
     - type: "unit"
-      file: "src/modules/conversation/flow/next-step.spec.ts"
+      file: "src/modules/conversation/flow/routing/next-step.spec.ts"
       line: 71
       text: "it('preserva quantidade original acima do limite no handoff', async () => {"
     - type: "unit"
-      file: "src/modules/conversation/flow/next-step.spec.ts"
+      file: "src/modules/conversation/flow/routing/next-step.spec.ts"
       line: 97
       text: "it('quantidade acima do limite e do estoque abre handoff de limite', async () => {"
     - type: "golden"
@@ -285,7 +285,7 @@
       line: 260
       text: "it('troco 200 com total 220 é recusado', async () => {"
     - type: "unit"
-      file: "src/modules/conversation/flow/next-step.spec.ts"
+      file: "src/modules/conversation/flow/routing/next-step.spec.ts"
       line: 172
       text: "it('dinheiro sem troco informado pergunta o troco', async () => {"
     - type: "unit"
@@ -626,7 +626,7 @@
   use_case: "verificar identidade"
   description: "Dado telefone com cadastro, quando o cliente ainda não informou o CPF completo, então nome, endereço e pedidos não aparecem"
   implementation:
-    - module: "src/modules/conversation/flow/identity.ts"
+    - module: "src/modules/conversation/flow/identity/identity.ts"
       line: 23
       symbol: "export async function resolveIdentity(phone: string, tools: FlowTools): Promise<IdentityResult> {"
     - module: "src/modules/conversation/flow/global-commands/order-status.ts"
@@ -649,7 +649,7 @@
       line: 74
       text: "it('só libera histórico após CPF completo corresponder a um dos cadastros do telefone', async () => {"
     - type: "unit"
-      file: "src/modules/conversation/flow/identity.spec.ts"
+      file: "src/modules/conversation/flow/identity/identity.spec.ts"
       line: 66
       text: "it('CPF que confere grava o vínculo e emite verified', async () => {"
     - type: "property"
@@ -676,7 +676,7 @@
   use_case: "verificar identidade com CPF errado"
   description: "Dado pedido de CPF, quando o CPF não confere, então a resposta não revela o motivo, e o 3º erro bloqueia por 1 h e abre handoff"
   implementation:
-    - module: "src/modules/conversation/flow/identity.ts"
+    - module: "src/modules/conversation/flow/identity/identity.ts"
       line: 34
       symbol: "export async function checkCpf(phone: string, typed: string, tools: FlowTools): Promise<CpfCheck> {"
     - module: "src/modules/conversation/state/identity.repository.ts"
@@ -727,7 +727,7 @@
     - module: "src/modules/conversation/flow/steps/customer/customer.step.ts"
       line: 30
       symbol: "const OWNER_CHANGED_CHOICE = 'identity:owner-changed';"
-    - module: "src/modules/conversation/flow/identity.ts"
+    - module: "src/modules/conversation/flow/identity/identity.ts"
       line: 23
       symbol: "export async function resolveIdentity(phone: string, tools: FlowTools): Promise<IdentityResult> {"
   verification:
@@ -780,7 +780,7 @@
   use_case: "enviar texto à IA"
   description: "Dado texto com CPF, telefone ou e-mail, quando vai ao LLM, então chega mascarado, e nas etapas de CPF nem chega"
   implementation:
-    - module: "src/utils/pii.ts"
+    - module: "src/utils/personal-data/pii.ts"
       line: 10
       symbol: "export function sanitizeForLlm(text: string): string {"
     - module: "src/modules/assistant/assistant.gateway.ts"
@@ -804,11 +804,11 @@
       line: 102
       text: "it('never sends the cpf to the llm', async () => {"
     - type: "unit"
-      file: "src/utils/pii.spec.ts"
+      file: "src/utils/personal-data/pii.spec.ts"
       line: 5
       text: "it('mascara CPF com espaços, pontos e sem separador', () => {"
     - type: "unit"
-      file: "src/utils/pii.spec.ts"
+      file: "src/utils/personal-data/pii.spec.ts"
       line: 13
       text: "it('mascara telefone e e-mail', () => {"
     - type: "unit"
@@ -836,7 +836,7 @@
     - module: "src/config/plugins/log-redaction.ts"
       line: 110
       symbol: "export function redactPii<T>(value: T): T {"
-    - module: "src/utils/mask.ts"
+    - module: "src/utils/personal-data/mask.ts"
       line: 7
       symbol: "export function maskPhone(value: unknown): string {"
   verification:
@@ -869,12 +869,12 @@
       line: 521
       text: "it('respostas nunca repetem os dígitos digitados', async () => {"
     - type: "defect_repro"
-      file: "src/modules/conversation/conversation.repository.log-leak.spec.ts"
+      file: "src/modules/conversation/state/conversation.repository.log-leak.spec.ts"
       line: 46
       text: "it('QE-001 claimEmergencyNotice não leva o telefone completo ao log', async () => {"
       note: "QE-001 corrigido: claimEmergencyNotice não leva o telefone completo ao log"
     - type: "defect_repro"
-      file: "src/modules/conversation/conversation.repository.log-leak.spec.ts"
+      file: "src/modules/conversation/state/conversation.repository.log-leak.spec.ts"
       line: 56
       text: "it('QE-001 releaseEmergencyNotice não leva o telefone completo ao log', async () => {"
       note: "QE-001 corrigido: idem releaseEmergencyNotice"
@@ -1293,7 +1293,7 @@
   description: "Dado pedido de atendente, quando o handoff abre, então entra na fila com nota, conversa aberta e estado `queued`, uma vez só"
   implementation:
     - module: "src/modules/handoff/handoff.service.ts"
-      line: 70
+      line: 76
       symbol: "async requestHandoff(request: HandoffRequest): Promise<HandoffOutcome> {"
   verification:
     - type: "unit"
@@ -1327,7 +1327,7 @@
   description: "Dado handoff `queued` ou `agent`, quando o cliente escreve, então o bot não conduz venda, não manda lembrete e só avisa a espera"
   implementation:
     - module: "src/modules/handoff/handoff.service.ts"
-      line: 87
+      line: 93
       symbol: "async routeFor(phone: string): Promise<'bot' | 'queued' | 'agent'> {"
     - module: "src/modules/conversation/conversation.service.ts"
       line: 85
@@ -1384,12 +1384,12 @@
   description: "Dado atendente que assume, quando responde, então o bot fica em silêncio e volta quando a conversa é resolvida"
   implementation:
     - module: "src/modules/handoff/handoff.service.ts"
-      line: 110
+      line: 116
       symbol: "async markAgentMessage("
     - module: "src/modules/conversation/desk/desk-events.service.ts"
       line: 84
       symbol: "private async relayAgentMessage(phone: string, event: AgentMessage): Promise<void> {"
-    - module: "src/modules/handoff/handoff-closing.ts"
+    - module: "src/modules/handoff/lifecycle/handoff-closing.ts"
       line: 38
       symbol: "async endFromDesk(phone: string, conversationId: number): Promise<boolean> {"
   verification:
@@ -1431,17 +1431,17 @@
   use_case: "relatar vazamento de gás"
   description: "Dado emergência (vazamento de gás), quando chega em qualquer estado, inclusive na fila ou com atendente ativo, então tem prioridade, sem IA"
   implementation:
-    - module: "src/modules/conversation/flow/emergency.ts"
+    - module: "src/modules/conversation/flow/human-handoff/emergency.ts"
       line: 54
       symbol: "export function detectEmergency(text: string): boolean {"
-    - module: "src/modules/conversation/flow/route.ts"
+    - module: "src/modules/conversation/flow/routing/route.ts"
       line: 11
       symbol: "export async function routeOfText("
     - module: "src/modules/conversation/flow/global-commands/global-commands.ts"
       line: 116
       symbol: "export async function globalCommand("
     - module: "src/modules/handoff/handoff.service.ts"
-      line: 94
+      line: 100
       symbol: "flagEmergency(phone: string): Promise<EmergencyResult> {"
   verification:
     - type: "unit"
@@ -1453,7 +1453,7 @@
       line: 301
       text: "it('emergência vem antes de cancelar e de atendente', async () => {"
     - type: "unit"
-      file: "src/modules/conversation/flow/route.spec.ts"
+      file: "src/modules/conversation/flow/routing/route.spec.ts"
       line: 43
       text: "it('emergência vem antes de tudo, sem IA', async () => {"
     - type: "unit"
@@ -1488,7 +1488,7 @@
   description: "Dado Chatwoot indisponível, quando o handoff é pedido, então o sistema não afirma que abriu atendimento nem ticket"
   implementation:
     - module: "src/modules/handoff/handoff.service.ts"
-      line: 70
+      line: 76
       symbol: "async requestHandoff(request: HandoffRequest): Promise<HandoffOutcome> {"
   verification:
     - type: "unit"
@@ -1508,11 +1508,11 @@
       line: 125
       text: "it('trata indisponibilidade do Chatwoot sem afirmar ticket aberto', async () => {"
     - type: "unit"
-      file: "src/modules/conversation/flow/handoff.spec.ts"
+      file: "src/modules/conversation/flow/human-handoff/handoff.spec.ts"
       line: 86
       text: "it('CEN-FLOW-02: sem telefone da loja e sem Chatwoot responde neutro sem prometer ticket', async () => {"
     - type: "unit"
-      file: "src/modules/conversation/flow/handoff.spec.ts"
+      file: "src/modules/conversation/flow/human-handoff/handoff.spec.ts"
       line: 99
       text: "it('em modo sem Chatwoot não afirma que abriu atendimento', async () => {"
   evidence:
@@ -1573,23 +1573,23 @@
   use_case: "insistir em quantidade acima do limite"
   description: "Dado quantidade acima do limite, quando o cliente insiste, então o handoff preserva a quantidade original e nada é reduzido em silêncio"
   implementation:
-    - module: "src/modules/conversation/flow/next-step.ts"
+    - module: "src/modules/conversation/flow/routing/next-step.ts"
       line: 26
       symbol: "async function checkQuantity(state: OrderState, tools: FlowTools): Promise<StepResult | null> {"
     - module: "src/modules/handoff/handoff.service.ts"
-      line: 70
+      line: 76
       symbol: "async requestHandoff(request: HandoffRequest): Promise<HandoffOutcome> {"
   verification:
     - type: "unit"
-      file: "src/modules/conversation/flow/next-step.spec.ts"
+      file: "src/modules/conversation/flow/routing/next-step.spec.ts"
       line: 71
       text: "it('preserva quantidade original acima do limite no handoff', async () => {"
     - type: "unit"
-      file: "src/modules/conversation/flow/next-step.spec.ts"
+      file: "src/modules/conversation/flow/routing/next-step.spec.ts"
       line: 97
       text: "it('quantidade acima do limite e do estoque abre handoff de limite', async () => {"
     - type: "unit"
-      file: "src/modules/conversation/flow/next-step.spec.ts"
+      file: "src/modules/conversation/flow/routing/next-step.spec.ts"
       line: 113
       text: "it('não reduz silenciosamente quantidade maior que o limite', async () => {"
     - type: "unit"
@@ -1623,13 +1623,13 @@
   use_case: "encerrar handoff"
   description: "Dado handoff aberto, quando passam 24 h (ativo) ou 72 h (fila), ou o cliente sai da fila, então volta ao bot com nota e conversa resolvida; atendente que já assumiu não é removido"
   implementation:
-    - module: "src/modules/handoff/handoff-state.ts"
+    - module: "src/modules/handoff/lifecycle/handoff-state.ts"
       line: 8
       symbol: "export function isExpired(state: HandoffState, now: Date): boolean {"
-    - module: "src/modules/handoff/handoff-closing.ts"
+    - module: "src/modules/handoff/lifecycle/handoff-closing.ts"
       line: 11
       symbol: "async leaveQueue(phone: string): Promise<'left' | 'kept' | 'not_queued'> {"
-    - module: "src/modules/handoff/handoff-closing.ts"
+    - module: "src/modules/handoff/lifecycle/handoff-closing.ts"
       line: 38
       symbol: "async endFromDesk(phone: string, conversationId: number): Promise<boolean> {"
   verification:
@@ -1704,7 +1704,7 @@
     - module: "src/modules/assistant/assistant.gateway.ts"
       line: 62
       symbol: "async interpret(text: string, context: InterpretContext): Promise<Interpretation | null> {"
-    - module: "src/modules/conversation/flow/route.ts"
+    - module: "src/modules/conversation/flow/routing/route.ts"
       line: 11
       symbol: "export async function routeOfText("
   verification:
@@ -1739,7 +1739,7 @@
   use_case: "confirmar por botão ou informar CPF"
   description: "Dado botão de confirmação ou CPF, então nenhuma chamada de IA acontece"
   implementation:
-    - module: "src/modules/conversation/flow/route.ts"
+    - module: "src/modules/conversation/flow/routing/route.ts"
       line: 11
       symbol: "export async function routeOfText("
     - module: "src/modules/conversation/flow/steps/summary/summary.step.ts"
@@ -1751,11 +1751,11 @@
       line: 595
       text: "it('não usa IA para ação de botão de confirmação', async () => {"
     - type: "unit"
-      file: "src/modules/conversation/flow/route.spec.ts"
+      file: "src/modules/conversation/flow/routing/route.spec.ts"
       line: 43
       text: "it('emergência vem antes de tudo, sem IA', async () => {"
     - type: "unit"
-      file: "src/modules/conversation/flow/route.spec.ts"
+      file: "src/modules/conversation/flow/routing/route.spec.ts"
       line: 52
       text: "it('\"atendente\" digitado transfere direto, sem IA', async () => {"
     - type: "unit"
@@ -1781,7 +1781,7 @@
     - module: "src/modules/conversation/flow/steps/summary/summary.step.ts"
       line: 47
       symbol: "const handleSummary: HandleFn = async (state, input, tools) => {"
-    - module: "src/modules/conversation/flow/route.ts"
+    - module: "src/modules/conversation/flow/routing/route.ts"
       line: 11
       symbol: "export async function routeOfText("
   verification:
@@ -1866,12 +1866,12 @@
   use_case: "pedido de atendente detectado só pela IA"
   description: "Dado pedido de atendente detectado só pela IA, então o bot oferece o botão e não transfere sozinho"
   implementation:
-    - module: "src/modules/conversation/flow/route.ts"
+    - module: "src/modules/conversation/flow/routing/route.ts"
       line: 11
       symbol: "export async function routeOfText("
   verification:
     - type: "unit"
-      file: "src/modules/conversation/flow/route.spec.ts"
+      file: "src/modules/conversation/flow/routing/route.spec.ts"
       line: 70
       text: "it('pedido de atendente só pela IA vira oferta, nunca transferência', async () => {"
     - type: "unit"
@@ -2034,7 +2034,7 @@
   description: "Dado fila de handoff, então tamanho, idade do mais antigo e espera até a assunção são medidos"
   implementation:
     - module: "src/modules/handoff/handoff.service.ts"
-      line: 159
+      line: 165
       symbol: "async queueStats(): Promise<{ size: number; oldestAgeMs: number | null }> {"
     - module: "docs/guides/metrics/sql/supervisor-fila.sql"
       line: 7
@@ -2179,7 +2179,7 @@
     - module: "src/modules/conversation/reminder.scheduler.ts"
       line: 48
       symbol: "async tick(): Promise<void> {"
-    - module: "src/modules/conversation/flow/reminder.ts"
+    - module: "src/modules/conversation/flow/routing/reminder.ts"
       line: 10
       symbol: "export async function reminderFor(state: OrderState, tools: FlowTools): Promise<StepResult | null> {"
   verification:

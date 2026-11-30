@@ -1,4 +1,4 @@
-import { DAY_SECONDS, HOUR_SECONDS, MINUTE_SECONDS } from 'src/utils/duration';
+import { DAY_SECONDS, HOUR_SECONDS, MINUTE_SECONDS } from 'src/utils/time/duration';
 
 export const INBOUND_PREFIX = 'whatsapp:inbound';
 export const ORDER_PREFIX = 'conversation:order';

@@ -36,7 +36,7 @@ Detalhes em `docs/guides/conventions/environment.md`.
 
 - `null`: CEP com tamanho diferente de 8 dígitos (nem chama a rede), CEP inexistente
   (`{ "erro": true }`) e status 400/404 do ViaCEP.
-- `ViacepError` (`src/core/erros/viacep/viacep.errors.ts`): timeout, falha de rede, status 5xx ou
+- `ViacepError` (`src/core/errors/viacep/viacep.errors.ts`): timeout, falha de rede, status 5xx ou
   outro status inesperado, e resposta fora do formato. Não há retry. No fluxo, CEP sozinho com
   `ViacepError` pede o endereço por extenso; endereço por texto segue sem completar pelo CEP.
 

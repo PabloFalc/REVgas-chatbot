@@ -7,8 +7,8 @@ import { resolveEmbeddingConfig } from '../src/integrations/llm/shared/embedding
 import { resolveLlmConfig } from '../src/integrations/llm/shared/llm.config';
 import { AssistantGateway } from '../src/modules/assistant/assistant.gateway';
 import type { InterpretContext } from '../src/modules/assistant/contracts/assistant.types';
-import { detectEmergency } from '../src/modules/conversation/flow/emergency';
-import { routeOfText } from '../src/modules/conversation/flow/route';
+import { detectEmergency } from '../src/modules/conversation/flow/human-handoff/emergency';
+import { routeOfText } from '../src/modules/conversation/flow/routing/route';
 import { AnswerGateway } from '../src/modules/knowledge/answer/answer.gateway';
 import { assertSafeForEvaluation } from '../src/modules/knowledge/evaluation/evaluation-safety';
 import {

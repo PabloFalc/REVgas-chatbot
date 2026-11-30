@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Reply } from '../../contracts/conversation.types';
 import type { FlowInput, FlowTools, OrderState, Step } from '../flow.types';
-import { offer } from '../handoff';
+import { offer } from '../human-handoff/handoff';
 import { msg } from '../messages/messages';
 import { buttons, text } from '../messages/replies';
 import { createFakeTools, FAKE_PHONE } from '../testing/fake-tools';

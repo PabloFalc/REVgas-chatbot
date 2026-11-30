@@ -1,4 +1,4 @@
-import type { LlmError } from '../../../core/erros/llm/llm.errors';
+import type { LlmError } from '../../../core/errors/llm/llm.errors';
 import { normalizeText } from '../../../utils/text';
 import type { EmbeddingClient } from './embedding.client';
 import type { EmbeddingRequest, EmbeddingResult } from './embedding.schemas';

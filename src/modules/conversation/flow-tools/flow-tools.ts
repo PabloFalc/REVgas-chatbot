@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
 import { errorName } from 'src/utils/error-name';
-import { maskPhone } from 'src/utils/mask';
+import { maskPhone } from 'src/utils/personal-data/mask';
 import { AddressService } from '../../address/address.service';
 import { AiUsageRepository } from '../../assistant/ai-usage.repository';
 import { AssistantGateway } from '../../assistant/assistant.gateway';
@@ -15,16 +15,31 @@ import { BotEventsRepository } from '../../metrics/bot-events.repository';
 import type { MetricEvent } from '../../metrics/contracts/metrics.types';
 import { OrderService } from '../../order/order.service';
 import type { FlowTools, OrderState } from '../flow/flow.types';
-import { MAX_CPF_ATTEMPTS } from '../flow/flow.types';
-import { STUCK_AFTER } from '../flow/understanding/free-text';
-import { OFFENSE_AFTER } from '../flow/understanding/intent';
 import { ConversationRepository } from '../state/conversation.repository';
-import { resolvedOutcome, trackCustomerFailure } from './flow-tools-metrics';
+import { customerTools } from './flow-tools-customer';
+import { identityTools } from './flow-tools-identity';
+import { resolvedOutcome, type Track } from './flow-tools-metrics';
 
 const INTERPRET_COST = 1;
 const QUESTION_COST = 2;
 const ADDRESS_COST = 1;
 const NAME_COST = 1;
+
+type LookupTools = Pick<
+  FlowTools,
+  | 'addressFromCep'
+  | 'knowledgeTopics'
+  | 'basePrices'
+  | 'listProducts'
+  | 'listPaymentOptions'
+  | 'quote'
+>;
+type AiTools = Pick<FlowTools, 'addressFromText' | 'interpret' | 'readName' | 'answerQuestion'>;
+type OrderTools = Pick<
+  FlowTools,
+  'latestOrderStatus' | 'createSale' | 'saleAttemptStatus' | 'markAttemptStale' | 'findRecentSale'
+>;
+type HandoffTools = Pick<FlowTools, 'requestHandoff' | 'serviceHours'>;
 
 @Injectable()
 export class FlowToolsService {
@@ -54,43 +69,34 @@ export class FlowToolsService {
       phone,
       cycleId,
       track,
-      findCustomers: phone => this.customers.findAllByPhone(phone),
-      createCustomer: async input => {
-        try {
-          const created = await this.customers.create(input);
-          track({ name: 'customer_registration', outcome: 'created' });
-          return created;
-        } catch (error) {
-          trackCustomerFailure(this.logger, error, track);
-          throw error;
-        }
-      },
-      customerHistory: customerId => this.customers.history(customerId),
-      verifiedCustomer: phone => this.conversations.verifiedCustomer(phone),
-      markVerified: (phone, customerId) => this.conversations.markVerified(phone, customerId),
-      registerCpfMismatch: async phone => {
-        const amount = await this.conversations.registerCpfMismatch(phone);
-        track({ name: 'cpf', outcome: 'mismatch', amount });
-        if (amount >= MAX_CPF_ATTEMPTS) track({ name: 'cpf', outcome: 'blocked', amount });
-        return amount;
-      },
-      isBlocked: async phone => {
-        const blocked = await this.conversations.isBlocked(phone);
-        if (blocked) track({ name: 'cpf', outcome: 'blocked_hit', amount: MAX_CPF_ATTEMPTS });
-        return blocked;
-      },
-      registerMisunderstood: async () => {
-        const count = await this.conversations.registerMisunderstood(phone);
-        if (count >= STUCK_AFTER) track({ name: 'handoff_offered', reason: 'stuck' });
-        return count;
-      },
-      resetMisunderstood: () => this.conversations.resetMisunderstood(phone),
-      registerOffense: async () => {
-        const count = await this.conversations.registerOffense(phone);
-        if (count >= OFFENSE_AFTER) track({ name: 'handoff_offered', reason: 'offense' });
-        return count;
-      },
+      ...customerTools(this.customers, this.logger, track),
+      ...identityTools(this.conversations, phone, track),
+      ...this.lookupTools(),
+      ...this.aiTools(phone, cycleId, track),
+      ...this.orderTools(cycleId, track),
+      ...this.handoffTools(cycleId, track),
+      checkpoint: save,
+      storePhone: env.STORE_PHONE,
+      demo: this.orders.simulated,
+      mvpNotice: env.MVP_NOTICE,
+      now: () => new Date(),
+    };
+  }
+
+  private lookupTools(): LookupTools {
+    return {
       addressFromCep: cep => this.addresses.fromCep(cep),
+      knowledgeTopics: () => this.knowledge.topics(),
+      basePrices: customer => this.basePrices(customer),
+      listProducts: customer => this.catalog.listProducts(customer),
+      listPaymentOptions: () => this.catalog.listPaymentOptions(),
+      quote: (customer, productId, paymentType, quantity, options) =>
+        this.catalog.quote(customer, productId, paymentType, quantity, options),
+    };
+  }
+
+  private aiTools(phone: string, cycleId: string | undefined, track: Track): AiTools {
+    return {
       addressFromText: async text => {
         if (!(await this.withinLimit(phone, ADDRESS_COST, 'address', cycleId))) return null;
         return this.addresses.fromText(text);
@@ -116,12 +122,11 @@ export class FlowToolsService {
         });
         return answer;
       },
-      knowledgeTopics: () => this.knowledge.topics(),
-      basePrices: customer => this.basePrices(customer),
-      listProducts: customer => this.catalog.listProducts(customer),
-      listPaymentOptions: () => this.catalog.listPaymentOptions(),
-      quote: (customer, productId, paymentType, quantity, options) =>
-        this.catalog.quote(customer, productId, paymentType, quantity, options),
+    };
+  }
+
+  private orderTools(cycleId: string | undefined, track: Track): OrderTools {
+    return {
       latestOrderStatus: async (customerId, now) => {
         const status = await this.orders.latestOrderStatus(customerId, now);
         track({ name: 'order_status', outcome: status ? 'found' : 'none' });
@@ -132,17 +137,17 @@ export class FlowToolsService {
       saleAttemptStatus: () => this.orders.attemptStatus(cycleId),
       markAttemptStale: () => this.orders.markAttemptStale(cycleId, track),
       findRecentSale: (order, since) => this.orders.findRecentSale(order, since, track),
-      checkpoint: save,
+    };
+  }
+
+  private handoffTools(cycleId: string | undefined, track: Track): HandoffTools {
+    return {
       requestHandoff: async request => {
         const outcome = await this.handoff.requestHandoff({ ...request, cycleId });
         track({ name: 'handoff', reason: request.reason, outcome: outcome.status });
         return outcome;
       },
       serviceHours: async () => this.handoff.serviceHours(),
-      storePhone: env.STORE_PHONE,
-      demo: this.orders.simulated,
-      mvpNotice: env.MVP_NOTICE,
-      now: () => new Date(),
     };
   }
 

@@ -1,7 +1,7 @@
 import type { FlowTools, OrderState, StepResult } from '../../flow.types';
 import { msg } from '../../messages/messages';
 import { text } from '../../messages/replies';
-import { nextStep } from '../../next-step';
+import { nextStep } from '../../routing/next-step';
 import { keepOfferedProduct } from '../../understanding/free-text';
 import { offerOrNext } from '../repeat.step';
 

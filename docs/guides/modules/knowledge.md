@@ -214,14 +214,14 @@ Grupos das perguntas:
 - `price`: passa se `interpret` (cliente da IA real) devolve a intenção esperada. Ela é
   `expectedIntent` (opcional, `price` ou `order`, padrão `price`): compra com pergunta de preço
   ("quero 2 P13, quanto fica no pix?") espera `order`.
-- `routing`: passa se a rota do fluxo bate. A rota vem de `routeOfText` (`flow/route.ts`): primeiro
+- `routing`: passa se a rota do fluxo bate. A rota vem de `routeOfText` (`flow/routing/route.ts`): primeiro
   o que o código decide sem IA (emergência → `emergency`, palavra de atendente → `transfer`,
   convite para perguntar → `invite`), depois `intentRoute` sobre a leitura da IA real (a mesma
   função que o `routeIntent` usa para responder). Rotas: `FLOW_ROUTES` em
   `src/modules/conversation/contracts/flow-route.ts`. Cada pergunta traz `expectedRoute` (a rota
   certa), `forbiddenRoutes` (rotas que não podem sair) ou os dois. Exemplo: "não quero tirar minhas
   dúvidas" tem `forbiddenRoutes: ["transfer", "invite"]`. O script imprime `id: rota` de cada uma, e
-  um teste unitário (`flow/route.spec.ts`) confere, sem IA, que o que o código decide sozinho já bate.
+  um teste unitário (`flow/routing/route.spec.ts`) confere, sem IA, que o que o código decide sozinho já bate.
 
 Qualquer pergunta pode ter `forbidden` (lista de termos). Se a resposta sair `answered` e contiver
 um deles (sem acento e sem caixa), a pergunta entra nas violações e não conta como acerto. É assim

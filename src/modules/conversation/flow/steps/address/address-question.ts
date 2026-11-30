@@ -2,11 +2,11 @@ import type { Interpretation } from 'src/modules/assistant/contracts/assistant.t
 import type { FlowTools, OrderState, StepResult } from '../../flow.types';
 import { msg } from '../../messages/messages';
 import { buttons } from '../../messages/replies';
-import { withoutQuestionMode } from '../../repeat-question';
-import { routeIntent } from '../../understanding/intent';
+import { withoutQuestionMode } from '../../routing/repeat-question';
+import { routeIntent } from '../../understanding/intent/intent';
 import { interpretQuestion } from '../../understanding/interpretation-context';
-import { fixedQuestion } from '../../understanding/message-shape';
-import { questionSignal } from '../../understanding/question-signal';
+import { fixedQuestion } from '../../understanding/question/message-shape';
+import { questionSignal } from '../../understanding/question/question-signal';
 
 const KNOWLEDGE_QUESTION: Interpretation = { intent: 'question', confidence: 1 };
 

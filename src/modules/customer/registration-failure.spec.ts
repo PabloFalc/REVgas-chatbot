@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RevgasError, RevgasValidationError } from '../../core/erros/revgas/revgas.errors';
+import { RevgasError, RevgasValidationError } from '../../core/errors/revgas/revgas.errors';
 import { registrationFailureReason } from './registration-failure';
 
 describe('registrationFailureReason', () => {

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { env } from '../src/config/env';
-import { LlmUnauthorizedError } from '../src/core/erros/llm/llm.errors';
+import { LlmUnauthorizedError } from '../src/core/errors/llm/llm.errors';
 import type { LlmClient } from '../src/integrations/llm/llm.client';
 import { createLlmClient } from '../src/integrations/llm/llm.factory';
 import { type LlmConfig, resolveLlmConfig } from '../src/integrations/llm/shared/llm.config';

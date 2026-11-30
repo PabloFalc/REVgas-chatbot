@@ -4,7 +4,7 @@ import {
   CHATWOOT_CONFIG,
   type ChatwootConfig,
 } from 'src/integrations/chatwoot/shared/chatwoot.config';
-import { hideCpfs } from 'src/utils/cpf';
+import { hideCpfs } from 'src/utils/personal-data/cpf';
 import type { DeskContact, HandoffLabel, HandoffPriority } from '../contracts/handoff.types';
 
 @Injectable()

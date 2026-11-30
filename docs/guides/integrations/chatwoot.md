@@ -32,7 +32,7 @@ src/integrations/chatwoot/
   chatwoot.factory.ts      createChatwootClient / createChatwootWebhook
   chatwoot.module.ts       ChatwootModule
 
-src/core/erros/chatwoot/   ChatwootError e mapChatwootError
+src/core/errors/chatwoot/   ChatwootError e mapChatwootError
 
 src/modules/handoff/
   handoff.service.ts       entrada do handoff: horário, rota, estado e delegação
@@ -46,9 +46,9 @@ src/modules/handoff/
 src/modules/conversation/
   desk-webhook.controller.ts  POST /webhooks/chatwoot
   desk-events.service.ts      mensagem do atendente → WhatsApp; conversa resolvida → fim do handoff
-  flow/handoff.ts             resposta ao pedido de atendente (HANDOFF_CHOICE = 'handoff:request')
+  flow/human-handoff/handoff.ts             resposta ao pedido de atendente (HANDOFF_CHOICE = 'handoff:request')
 
-src/utils/service-hours.ts    parseServiceHours, isOpenAt, nextOpening (horário de atendimento)
+src/utils/time/service-hours.ts    parseServiceHours, isOpenAt, nextOpening (horário de atendimento)
 ```
 
 A rota do webhook do Chatwoot fica no `ConversationModule`; o `RoutesModule` continua importando só
@@ -191,7 +191,7 @@ O estado fica no Redis, por telefone, separado do pedido (que expira em 15 min).
 | `active` | Atendente (o bot só repassa ao Chatwoot) | 1ª mensagem humana | Conversa resolvida no Chatwoot → nenhum; 24 h sem mensagem do atendente → nenhum |
 
 - **Gatilhos:** o botão "Falar com atendente" (id `handoff:request`, comando global, vale em qualquer
-  etapa), as palavras de `asksForAgent` (`flow/handoff.ts`: `atendente`, `falar com alguem`,
+  etapa), as palavras de `asksForAgent` (`flow/human-handoff/handoff.ts`: `atendente`, `falar com alguem`,
   `humano`) e a etapa `saleFailed` ("Tentar de novo" ou "Falar com atendente"). Os guard rails usam
   o mesmo ponto de entrada (`FlowTools.requestHandoff`) com outros motivos. As exceções comerciais
   também abrem handoff: venda rejeitada (`sale_rejected`), quantidade acima de 10 (`quantity_limit`,
@@ -252,7 +252,7 @@ ao cliente. Há ainda dedup pelo id da mensagem.
 
 Dígitos de CPF **nunca** chegam ao Chatwoot. Nas etapas `askCpf`, `askCpfPrefix` e `confirmCpf` a mensagem
 do cliente vai como `[CPF ocultado]`; em qualquer etapa, trechos que casam com o padrão de CPF
-(`src/utils/cpf`) são trocados pelo mesmo texto. A nota de resumo não tem campo de CPF.
+(`src/utils/personal-data/cpf`) são trocados pelo mesmo texto. A nota de resumo não tem campo de CPF.
 
 ## Webhook
 
@@ -275,7 +275,7 @@ Eventos tratados: `message_created` (mensagem do atendente) e `conversation_stat
 
 ## Erros
 
-`src/core/erros/chatwoot/chatwoot.errors.ts`. Todos estendem `ChatwootError` (`kind`, `status`).
+`src/core/errors/chatwoot/chatwoot.errors.ts`. Todos estendem `ChatwootError` (`kind`, `status`).
 
 | Erro (`kind`) | Quando |
 | --- | --- |

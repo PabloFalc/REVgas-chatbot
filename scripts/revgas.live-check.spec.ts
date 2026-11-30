@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { env } from '../src/config/env';
-import { RevgasForbiddenError } from '../src/core/erros/revgas/revgas.errors';
+import { RevgasForbiddenError } from '../src/core/errors/revgas/revgas.errors';
 import { createHttpRevgasClient } from '../src/integrations/revgas/http-revgas.client';
 import type { RevgasClient } from '../src/integrations/revgas/revgas.client';
 import {

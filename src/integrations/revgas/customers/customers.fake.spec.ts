@@ -3,7 +3,7 @@ import {
   RevgasDuplicateError,
   RevgasNotFoundError,
   RevgasValidationError,
-} from '../../../core/erros/revgas/revgas.errors';
+} from '../../../core/errors/revgas/revgas.errors';
 import { FAKE_ID_START } from '../shared/fake';
 import { CustomersFake } from './customers.fake';
 import { FAKE_CUSTOMERS } from './customers.fixtures';

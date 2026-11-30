@@ -5,7 +5,7 @@ import {
   type RevgasErrorKind,
   RevgasResponseError,
   RevgasUnknownOutcomeError,
-} from 'src/core/erros/revgas/revgas.errors';
+} from 'src/core/errors/revgas/revgas.errors';
 import { describe, expect, it, vi } from 'vitest';
 import type { MetricEvent } from '../metrics/contracts/metrics.types';
 import {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WhatsappInvalidMessageError } from '../../../core/erros/whatsapp/whatsapp.errors';
+import { WhatsappInvalidMessageError } from '../../../core/errors/whatsapp/whatsapp.errors';
 import { buttonsPayload, listPayload, readPayload, textPayload } from './messages.payload';
 
 const to = '5586999990000';

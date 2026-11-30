@@ -1,6 +1,6 @@
 import type { z } from 'zod';
-import { RevgasResponseError } from '../../../core/erros/revgas/revgas.errors';
-import { sleep } from '../../../utils/sleep';
+import { RevgasResponseError } from '../../../core/errors/revgas/revgas.errors';
+import { sleep } from '../../../utils/time/sleep';
 import { type HttpOutcome, sendWithTimeout } from '../../shared/http-outcome';
 import { maskQuery } from './mask';
 import { failureError, isTransientFailure } from './revgas-failure';

@@ -7,7 +7,7 @@ import { handoffNote } from 'src/modules/handoff/contracts/handoff-note';
 import type { KnowledgeAnswer } from 'src/modules/knowledge/contracts/knowledge.types';
 import { describe, expect, it, vi } from 'vitest';
 import { type FlowInput, type OrderState, ToolError } from '../../flow.types';
-import { handoffButton } from '../../handoff';
+import { handoffButton } from '../../human-handoff/handoff';
 import { msg } from '../../messages/messages';
 import { buttons, text } from '../../messages/replies';
 import { createFakeTools, FAKE_NOW, FAKE_PHONE } from '../../testing/fake-tools';

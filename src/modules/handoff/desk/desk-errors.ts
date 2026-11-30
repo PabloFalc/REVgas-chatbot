@@ -1,6 +1,6 @@
 import type { PinoLogger } from 'nestjs-pino';
-import { ChatwootError } from 'src/core/erros/chatwoot/chatwoot.errors';
-import { maskPhone } from 'src/utils/mask';
+import { ChatwootError } from 'src/core/errors/chatwoot/chatwoot.errors';
+import { maskPhone } from 'src/utils/personal-data/mask';
 
 export function errorKind(error: unknown): string {
   if (error instanceof ChatwootError) return error.kind;

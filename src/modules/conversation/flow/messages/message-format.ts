@@ -2,8 +2,8 @@ import type { Address } from 'src/modules/address/contracts/address.types';
 import type { BasePrice } from 'src/modules/catalog/contracts/catalog.types';
 import type { OrderStatus } from 'src/modules/order/contracts/order.types';
 import { formatMoney } from 'src/utils/money';
-import { parseBrasiliaTimestamp } from 'src/utils/parse-brasilia-timestamp';
-import type { Opening, ServiceWindow } from 'src/utils/service-hours';
+import { parseBrasiliaTimestamp } from 'src/utils/time/parse-brasilia-timestamp';
+import type { Opening, ServiceWindow } from 'src/utils/time/service-hours';
 import type { OrderState } from '../flow.types';
 
 export function storeContact(phone?: string): string {

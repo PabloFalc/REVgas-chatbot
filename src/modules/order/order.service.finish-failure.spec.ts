@@ -1,5 +1,5 @@
 import type { PinoLogger } from 'nestjs-pino';
-import { RevgasUnknownOutcomeError } from 'src/core/erros/revgas/revgas.errors';
+import { RevgasUnknownOutcomeError } from 'src/core/errors/revgas/revgas.errors';
 import { describe, expect, it, vi } from 'vitest';
 import type { SaleOrder } from './contracts/order.types';
 import type { OrderRepository } from './order.repository';

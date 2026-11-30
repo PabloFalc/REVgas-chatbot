@@ -1,5 +1,5 @@
-import { RevgasError } from 'src/core/erros/revgas/revgas.errors';
-import { WhatsappError } from 'src/core/erros/whatsapp/whatsapp.errors';
+import { RevgasError } from 'src/core/errors/revgas/revgas.errors';
+import { WhatsappError } from 'src/core/errors/whatsapp/whatsapp.errors';
 import { errorName } from 'src/utils/error-name';
 
 export function errorInfo(error: unknown) {

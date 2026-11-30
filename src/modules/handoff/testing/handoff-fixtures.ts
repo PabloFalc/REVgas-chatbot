@@ -2,14 +2,14 @@ import type { PinoLogger } from 'nestjs-pino';
 import { FakeChatwootClient } from 'src/integrations/chatwoot/fake-chatwoot.client';
 import type { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
 import { mockOf } from 'src/testing/mock-of';
-import type { ServiceWindow } from 'src/utils/service-hours';
+import type { ServiceWindow } from 'src/utils/time/service-hours';
 import type { DeskContact, DeskThread, HandoffState } from '../contracts/handoff.types';
 import { DeskGateway } from '../desk/desk.gateway';
 import { DeskMirrorService, type TurnRecord } from '../desk/desk-mirror.service';
 import { DeskNoticesService } from '../desk/desk-notices.service';
 import type { HandoffRepository } from '../handoff.repository';
 import { HandoffService } from '../handoff.service';
-import { HandoffActiveStateService } from '../handoff-active-state.service';
+import { HandoffActiveStateService } from '../lifecycle/handoff-active-state.service';
 
 export const PHONE = '5585999990000';
 export const NOW = new Date('2026-11-09T10:00:00-03:00');
@@ -54,16 +54,22 @@ function memoryRepository() {
   return { repo, states, threads, contacts };
 }
 
-export function setup(options: { now?: Date; hours?: ServiceWindow[]; disabled?: boolean } = {}) {
+type LogEntry = { fields: unknown; message?: string };
+
+function deskWithFakeClient(disabled?: boolean) {
   const client = new FakeChatwootClient({ inboxId: 1 });
-  const desk = new DeskGateway(options.disabled ? null : client, {
-    mode: options.disabled ? 'off' : 'fake',
+  const desk = new DeskGateway(disabled ? null : client, {
+    mode: disabled ? 'off' : 'fake',
     baseUrl: '',
     timeoutMs: 1,
     inboxId: 1,
   });
-  const memory = memoryRepository();
-  const warnings: { fields: unknown; message?: string }[] = [];
+  return { client, desk };
+}
+
+function recordingLogger() {
+  const warnings: LogEntry[] = [];
+  const errors: LogEntry[] = [];
   const logger = mockOf<PinoLogger>()({
     setContext: () => undefined,
     warn: (fields: unknown, message?: string) => {
@@ -73,20 +79,39 @@ export function setup(options: { now?: Date; hours?: ServiceWindow[]; disabled?:
       errors.push({ fields, message });
     },
   });
-  const errors: { fields: unknown; message?: string }[] = [];
+  return { logger, warnings, errors };
+}
+
+function recordingEvents() {
   const recorded: Parameters<BotEventsRepository['record']>[0][] = [];
   let onRecord: (() => void) | undefined;
   const onEventRecorded = (hook: () => void) => {
     onRecord = hook;
   };
-  let current = options.now ?? NOW;
-  const clock = { now: () => current };
   const events = mockOf<BotEventsRepository>()({
     record: event => {
       onRecord?.();
       recorded.push(event);
     },
   });
+  return { events, recorded, onEventRecorded };
+}
+
+function manualClock(start: Date) {
+  let current = start;
+  const clock = { now: () => current };
+  const advance = (ms: number) => {
+    current = new Date(current.getTime() + ms);
+  };
+  return { clock, advance };
+}
+
+export function setup(options: { now?: Date; hours?: ServiceWindow[]; disabled?: boolean } = {}) {
+  const { client, desk } = deskWithFakeClient(options.disabled);
+  const memory = memoryRepository();
+  const { logger, warnings, errors } = recordingLogger();
+  const { events, recorded, onEventRecorded } = recordingEvents();
+  const { clock, advance } = manualClock(options.now ?? NOW);
   const active = new HandoffActiveStateService(memory.repo, desk, logger, clock, events);
   const mirror = new DeskMirrorService(memory.repo, desk, active, logger);
   const notices = new DeskNoticesService(memory.repo, desk, mirror, active, logger);
@@ -101,9 +126,6 @@ export function setup(options: { now?: Date; hours?: ServiceWindow[]; disabled?:
     options.hours ?? [],
     events,
   );
-  const advance = (ms: number) => {
-    current = new Date(current.getTime() + ms);
-  };
   return {
     service,
     mirror,

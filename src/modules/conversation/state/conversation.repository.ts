@@ -1,7 +1,7 @@
 import { Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { errorInfo, RedisService } from 'src/infra/cache/redis.service';
-import { maskPhone } from 'src/utils/mask';
+import { maskPhone } from 'src/utils/personal-data/mask';
 import type { SaleNotice } from '../contracts/conversation.types';
 import { MAX_CPF_ATTEMPTS, type OrderState } from '../flow/flow.types';
 import { IdentityRepository } from './identity.repository';

@@ -6,8 +6,8 @@ import type { RevgasDeal } from 'src/integrations/revgas/deals/deals.schemas';
 import type { RevgasEstablishment } from 'src/integrations/revgas/establishments/establishments.schemas';
 import type { RevgasProduct } from 'src/integrations/revgas/products/products.schemas';
 import { REVGAS_CLIENT, type RevgasClient } from 'src/integrations/revgas/revgas.client';
-import { DAY_SECONDS } from 'src/utils/duration';
 import { errorName } from 'src/utils/error-name';
+import { DAY_SECONDS } from 'src/utils/time/duration';
 import type {
   BasePrice,
   PaymentOption,

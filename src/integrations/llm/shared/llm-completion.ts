@@ -2,7 +2,7 @@ import {
   type LlmError,
   LlmRejectedError,
   LlmResponseError,
-} from '../../../core/erros/llm/llm.errors';
+} from '../../../core/errors/llm/llm.errors';
 import type { ChatCompletion } from '../llm.schemas';
 
 export type CompletionChoice = ChatCompletion['choices'][number];

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   RevgasResponseError,
   RevgasValidationError,
-} from '../../../core/erros/revgas/revgas.errors';
+} from '../../../core/errors/revgas/revgas.errors';
 import { pagination, setupHttp } from '../testing/http.testing';
 import { SalesHttp } from './sales.http';
 

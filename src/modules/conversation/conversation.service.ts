@@ -7,15 +7,15 @@ import type {
 } from 'src/integrations/whatsapp/webhook/webhook.schemas';
 import { DeskMirrorService } from 'src/modules/handoff/desk/desk-mirror.service';
 import { HandoffService } from 'src/modules/handoff/handoff.service';
-import { maskPhone } from 'src/utils/mask';
+import { maskPhone } from 'src/utils/personal-data/mask';
 import { BotEventsRepository } from '../metrics/bot-events.repository';
 import { ReplySender } from './delivery/reply-sender';
 import { type ConversationRoute, settleSaleNotice } from './delivery/sale-notice';
 import { WINDOW_CLOSED_CODE } from './desk/desk-events.service';
 import { DeskRelay } from './desk/desk-relay';
 import { errorInfo } from './error-info';
-import { detectEmergency } from './flow/emergency';
 import type { OrderState } from './flow/flow.types';
+import { detectEmergency } from './flow/human-handoff/emergency';
 import { msg } from './flow/messages/messages';
 import { text } from './flow/messages/replies';
 import { FlowToolsService } from './flow-tools/flow-tools';

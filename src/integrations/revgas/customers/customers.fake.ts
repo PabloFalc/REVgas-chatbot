@@ -2,7 +2,7 @@ import {
   RevgasDuplicateError,
   RevgasNotFoundError,
   RevgasValidationError,
-} from '../../../core/erros/revgas/revgas.errors';
+} from '../../../core/errors/revgas/revgas.errors';
 import { clone, FAKE_ID_START } from '../shared/fake';
 import { FailingFake } from '../testing/failure-queue';
 import type { CustomersApi } from './customers.api';

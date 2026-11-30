@@ -3,9 +3,9 @@ import type {
   InterpretContext,
 } from 'src/modules/assistant/contracts/assistant.types';
 import type { FlowTools, OrderState } from '../flow.types';
-import { STEP_LABELS } from '../handoff';
+import { STEP_LABELS } from '../human-handoff/handoff';
 import type { Catalog } from './apply-interpretation';
-import { isAnswerRoute } from './intent';
+import { isAnswerRoute } from './intent/intent';
 
 export const MIN_CONFIDENCE = 0.6;
 

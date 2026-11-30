@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
-import { HIDDEN_CPF, hideCpfs } from 'src/utils/cpf';
+import { HIDDEN_CPF, hideCpfs } from 'src/utils/personal-data/cpf';
 import type { DeskInbound } from '../contracts/handoff.types';
 import { HandoffRepository } from '../handoff.repository';
-import { HandoffActiveStateService } from '../handoff-active-state.service';
+import { HandoffActiveStateService } from '../lifecycle/handoff-active-state.service';
 import { DeskGateway } from './desk.gateway';
 import { isGone, warnDesk } from './desk-errors';
 

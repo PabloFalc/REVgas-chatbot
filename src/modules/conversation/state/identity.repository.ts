@@ -1,6 +1,6 @@
 import type { PinoLogger } from 'nestjs-pino';
 import type { RedisService } from 'src/infra/cache/redis.service';
-import { maskPhone } from 'src/utils/mask';
+import { maskPhone } from 'src/utils/personal-data/mask';
 import { MAX_CPF_ATTEMPTS } from '../flow/flow.types';
 import {
   BLOCK_TTL_SECONDS,

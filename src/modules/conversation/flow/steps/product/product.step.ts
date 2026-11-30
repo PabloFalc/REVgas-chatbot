@@ -1,13 +1,13 @@
 import type { Product } from 'src/modules/catalog/contracts/catalog.types';
 import { normalizeText } from 'src/utils/text';
 import type { AskFn, FlowTools, HandleFn, OrderState, Step, StepResult } from '../../flow.types';
-import { offer } from '../../handoff';
+import { offer } from '../../human-handoff/handoff';
 import { msg } from '../../messages/messages';
 import { list, text } from '../../messages/replies';
-import { nextStep } from '../../next-step';
+import { nextStep } from '../../routing/next-step';
 import { freeText, reaskAmbiguous } from '../../understanding/free-text';
 import { choiceOf, textOf } from '../../understanding/input';
-import { matchOption } from '../../understanding/option-match';
+import { matchOption } from '../../understanding/options/option-match';
 import {
   LIST_LIMIT,
   LIST_PRODUCT_LIMIT,

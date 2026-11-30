@@ -1,13 +1,13 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { env } from '../src/config/env';
-import { RevgasError } from '../src/core/erros/revgas/revgas.errors';
+import { RevgasError } from '../src/core/errors/revgas/revgas.errors';
 import type { RevgasCustomer } from '../src/integrations/revgas/customers/customers.schemas';
 import { createHttpRevgasClient } from '../src/integrations/revgas/http-revgas.client';
 import type { RevgasClient } from '../src/integrations/revgas/revgas.client';
 import { resolveRevgasConfig } from '../src/integrations/revgas/shared/revgas.config';
 import { RevgasHttp } from '../src/integrations/revgas/shared/revgas-http';
-import { isValidCpf } from '../src/utils/cpf';
+import { isValidCpf } from '../src/utils/personal-data/cpf';
 
 const DEFAULT_ESTABLISHMENT_ID = 2580;
 const WRITES = process.env.REVGAS_LIVE_WRITES === 'true';

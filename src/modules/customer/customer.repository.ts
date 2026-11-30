@@ -1,5 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { RevgasDuplicateError, RevgasValidationError } from '../../core/erros/revgas/revgas.errors';
+import {
+  RevgasDuplicateError,
+  RevgasValidationError,
+} from '../../core/errors/revgas/revgas.errors';
 import { REVGAS_CLIENT, type RevgasClient } from '../../integrations/revgas/revgas.client';
 import type { Address } from '../address/contracts/address.types';
 import {

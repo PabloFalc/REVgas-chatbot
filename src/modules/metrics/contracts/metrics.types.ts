@@ -1,5 +1,5 @@
-import type { RevgasErrorKind } from 'src/core/erros/revgas/revgas.errors';
-import type { WhatsappErrorKind } from 'src/core/erros/whatsapp/whatsapp.errors';
+import type { RevgasErrorKind } from 'src/core/errors/revgas/revgas.errors';
+import type { WhatsappErrorKind } from 'src/core/errors/whatsapp/whatsapp.errors';
 import type { Step } from 'src/modules/conversation/flow/flow.types';
 import type { HandoffReason, HandoffStatus } from 'src/modules/handoff/contracts/handoff.types';
 

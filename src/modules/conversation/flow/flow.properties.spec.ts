@@ -4,7 +4,7 @@ import type { Reply } from '../contracts/conversation.types';
 import { CPF_STEPS, MAX_QUANTITY, type OrderState } from './flow.types';
 import { mulberry32, randomSequence, type Sequence } from './testing/arbitraries';
 import { simulate, type Trace } from './testing/simulation';
-import { yesNo } from './understanding/typed-answers';
+import { yesNo } from './understanding/options/typed-answers';
 
 const BASE_SEED = Number(process.env.FLOW_PROPERTY_SEED ?? 20261129);
 const NUM_RUNS = Number(process.env.FLOW_PROPERTY_RUNS ?? 200);

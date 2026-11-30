@@ -2,7 +2,7 @@ import { type ArgumentsHost, Catch, type ExceptionFilter } from '@nestjs/common'
 import { APP_FILTER } from '@nestjs/core';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { PinoLogger } from 'nestjs-pino';
-import { AppError } from '../../erros/base-app.error';
+import { AppError } from '../../errors/base-app.error';
 
 @Catch(AppError)
 class AppExceptionFilter implements ExceptionFilter {

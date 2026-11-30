@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { RevgasDuplicateError, RevgasValidationError } from '../../core/erros/revgas/revgas.errors';
+import {
+  RevgasDuplicateError,
+  RevgasValidationError,
+} from '../../core/errors/revgas/revgas.errors';
 import { CustomersHttp } from '../../integrations/revgas/customers/customers.http';
 import type { RevgasCustomer } from '../../integrations/revgas/customers/customers.schemas';
 import { FakeRevgasClient } from '../../integrations/revgas/fake-revgas.client';

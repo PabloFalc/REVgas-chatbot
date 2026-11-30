@@ -10,11 +10,11 @@ import {
 } from '../flow.types';
 import { msg } from '../messages/messages';
 import { buttons } from '../messages/replies';
-import { nextStep } from '../next-step';
+import { nextStep } from '../routing/next-step';
 import { freeText } from '../understanding/free-text';
 import { choiceOf, textOf } from '../understanding/input';
-import { matchOption } from '../understanding/option-match';
-import { yesNo } from '../understanding/typed-answers';
+import { matchOption } from '../understanding/options/option-match';
+import { yesNo } from '../understanding/options/typed-answers';
 
 const ORDER_FIELDS = [
   'product',

@@ -6,10 +6,10 @@ import {
 import type { AskFn, FlowTools, HandleFn, OrderState, StepResult } from '../../flow.types';
 import { msg } from '../../messages/messages';
 import { text } from '../../messages/replies';
-import { nextStep } from '../../next-step';
+import { nextStep } from '../../routing/next-step';
 import { choiceOf, textOf } from '../../understanding/input';
-import { matchOption, wordsOf } from '../../understanding/option-match';
-import { yesNo } from '../../understanding/typed-answers';
+import { matchOption, wordsOf } from '../../understanding/options/option-match';
+import { yesNo } from '../../understanding/options/typed-answers';
 import { confirmWithFreshQuote } from './fresh-quote';
 import { buildOrder, saleCreated } from './sale-order';
 import { saleFailed, saleRejected, saleUncertain } from './sale-outcomes';

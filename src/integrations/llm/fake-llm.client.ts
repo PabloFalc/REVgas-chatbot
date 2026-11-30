@@ -1,4 +1,4 @@
-import { LlmError, LlmUnavailableError } from '../../core/erros/llm/llm.errors';
+import { LlmError, LlmUnavailableError } from '../../core/errors/llm/llm.errors';
 import type { LlmClient } from './llm.client';
 import type {
   LlmMessage,

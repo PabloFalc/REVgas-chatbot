@@ -1,5 +1,5 @@
 import type { PinoLogger } from 'nestjs-pino';
-import { sleep } from 'src/utils/sleep';
+import { sleep } from 'src/utils/time/sleep';
 import type { BotEventsRepository } from '../../metrics/bot-events.repository';
 import type { Reply } from '../contracts/conversation.types';
 import { errorInfo } from '../error-info';

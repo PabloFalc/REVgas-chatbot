@@ -1,4 +1,4 @@
-import { RevgasNotFoundError } from '../../../core/erros/revgas/revgas.errors';
+import { RevgasNotFoundError } from '../../../core/errors/revgas/revgas.errors';
 import type { CustomersFake } from '../customers/customers.fake';
 import { FAKE_ESTABLISHMENT } from '../establishments/establishments.fixtures';
 import { clone, FAKE_ID_START } from '../shared/fake';

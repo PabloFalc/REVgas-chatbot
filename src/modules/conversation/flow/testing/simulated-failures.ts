@@ -1,7 +1,7 @@
 import {
   RevgasUnauthorizedError,
   RevgasUnknownOutcomeError,
-} from 'src/core/erros/revgas/revgas.errors';
+} from 'src/core/errors/revgas/revgas.errors';
 import { SaleAttemptStoreError, SaleRejectedError } from 'src/modules/order/contracts/order.types';
 import type { FailableTool, FailureMode } from './arbitraries';
 

@@ -1,4 +1,4 @@
-import { maskPhone, maskPiiInText } from 'src/utils/mask';
+import { maskPhone, maskPiiInText } from 'src/utils/personal-data/mask';
 
 const SECRET_REDACT_PATHS = [
   'req.headers.authorization',

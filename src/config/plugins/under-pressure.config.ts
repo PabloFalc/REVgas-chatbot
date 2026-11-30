@@ -1,5 +1,5 @@
 import underPressure from '@fastify/under-pressure';
-import { ServiceUnavailableError } from 'src/core/erros/http.errors';
+import { ServiceUnavailableError } from 'src/core/errors/http.errors';
 import { env } from '../env';
 import type { AppSetup } from '../setup';
 

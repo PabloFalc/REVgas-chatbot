@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import scalarApiReference from '@scalar/fastify-api-reference';
 import { cleanupOpenApiDoc } from 'nestjs-zod';
@@ -10,15 +11,13 @@ const { version } = JSON.parse(readFileSync(join(process.cwd(), 'package.json'),
   version: string;
 };
 
-export const swagger: AppSetup = async app => {
-  if (env.NODE_ENV === 'production') {
-    return;
-  }
+type DocTokenHeader = string | string[] | undefined;
 
-  const docToken = env.DOC_TOKEN;
-  const isAuthorizedDocRequest = (header: string | string[] | undefined) =>
-    !docToken || header === docToken || (Array.isArray(header) && header.includes(docToken));
+function isAuthorizedDocRequest(docToken: string | undefined, header: DocTokenHeader): boolean {
+  return !docToken || header === docToken || (Array.isArray(header) && header.includes(docToken));
+}
 
+function protectDocsWithToken(app: NestFastifyApplication, docToken: string | undefined): void {
   app
     .getHttpAdapter()
     .getInstance()
@@ -26,7 +25,7 @@ export const swagger: AppSetup = async app => {
       if (
         docToken &&
         (req.url.startsWith('/docs') || req.url.startsWith('/openapi.json')) &&
-        !isAuthorizedDocRequest(req.headers['x-doc-token'])
+        !isAuthorizedDocRequest(docToken, req.headers['x-doc-token'])
       ) {
         void res.status(401).send({ message: 'Unauthorized' });
         return;
@@ -34,7 +33,9 @@ export const swagger: AppSetup = async app => {
 
       done();
     });
+}
 
+function buildOpenApiDocument(app: NestFastifyApplication) {
   const config = new DocumentBuilder()
     .setTitle('RevGás Chatbot API')
     .setDescription('API do chatbot de WhatsApp da RevGás')
@@ -42,20 +43,35 @@ export const swagger: AppSetup = async app => {
     .setVersion(version)
     .build();
 
-  const document = SwaggerModule.createDocument(app, config);
-  const cleaned = cleanupOpenApiDoc(document);
+  return cleanupOpenApiDoc(SwaggerModule.createDocument(app, config));
+}
 
+function serveOpenApiDocument(
+  app: NestFastifyApplication,
+  document: ReturnType<typeof buildOpenApiDocument>,
+  docToken: string | undefined,
+): void {
   app
     .getHttpAdapter()
     .getInstance()
     .get('/openapi.json', (req, res) => {
-      if (!isAuthorizedDocRequest(req.headers['x-doc-token'])) {
+      if (!isAuthorizedDocRequest(docToken, req.headers['x-doc-token'])) {
         return res.status(401).send({ message: 'Unauthorized' });
       }
 
-      res.send(cleaned);
+      res.send(document);
       return undefined;
     });
+}
+
+export const swagger: AppSetup = async app => {
+  if (env.NODE_ENV === 'production') {
+    return;
+  }
+
+  const docToken = env.DOC_TOKEN;
+  protectDocsWithToken(app, docToken);
+  serveOpenApiDocument(app, buildOpenApiDocument(app), docToken);
 
   await app.register(scalarApiReference, {
     routePrefix: '/docs',

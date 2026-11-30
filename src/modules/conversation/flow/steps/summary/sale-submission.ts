@@ -5,11 +5,11 @@ import {
   SaleRejectedError,
   SaleUncertainError,
 } from 'src/modules/order/contracts/order.types';
-import { customerSegmentOf } from '../../customer-segment';
 import { type FlowTools, type OrderState, type StepResult, ToolError } from '../../flow.types';
+import { customerSegmentOf } from '../../identity/customer-segment';
 import { msg } from '../../messages/messages';
 import { text } from '../../messages/replies';
-import { nextStep } from '../../next-step';
+import { nextStep } from '../../routing/next-step';
 import { buildOrder, saleCreated } from './sale-order';
 import { saleFailed, saleRejected, saleUncertain } from './sale-outcomes';
 

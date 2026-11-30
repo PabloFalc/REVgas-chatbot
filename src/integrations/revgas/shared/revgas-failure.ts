@@ -4,7 +4,7 @@ import {
   type RevgasError,
   RevgasUnavailableError,
   RevgasUnknownOutcomeError,
-} from '../../../core/erros/revgas/revgas.errors';
+} from '../../../core/errors/revgas/revgas.errors';
 import type { HttpOutcome } from '../../shared/http-outcome';
 
 export type RevgasFailure = Exclude<HttpOutcome, { kind: 'response'; ok: true }>;

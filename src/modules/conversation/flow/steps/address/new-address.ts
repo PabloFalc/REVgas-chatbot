@@ -9,7 +9,7 @@ import {
 } from '../../flow.types';
 import { msg } from '../../messages/messages';
 import { text } from '../../messages/replies';
-import { withoutQuestionMode } from '../../repeat-question';
+import { withoutQuestionMode } from '../../routing/repeat-question';
 import { choiceOf, textOf } from '../../understanding/input';
 import { continueDraft } from './address-draft';
 import { CEP_PATTERN } from './address-fields';

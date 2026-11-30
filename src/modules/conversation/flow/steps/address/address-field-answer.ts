@@ -1,9 +1,9 @@
 import type { AddressDraft, AddressField } from 'src/modules/address/contracts/address.types';
 import type { FlowTools, HandleFn, OrderState, StepResult } from '../../flow.types';
-import { withoutQuestionMode } from '../../repeat-question';
+import { withoutQuestionMode } from '../../routing/repeat-question';
 import { choiceOf, textOf } from '../../understanding/input';
-import { fixedQuestion } from '../../understanding/message-shape';
-import { questionSignal } from '../../understanding/question-signal';
+import { fixedQuestion } from '../../understanding/question/message-shape';
+import { questionSignal } from '../../understanding/question/question-signal';
 import { askField, confirmAddress, continueDraft, missingFieldOf } from './address-draft';
 import { applyField, splitNumber, unitOnly } from './address-fields';
 import { answerStoredQuestion, questionInAddress } from './address-question';

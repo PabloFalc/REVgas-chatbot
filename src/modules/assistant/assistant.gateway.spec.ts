@@ -1,4 +1,4 @@
-import { LlmUnavailableError } from 'src/core/erros/llm/llm.errors';
+import { LlmUnavailableError } from 'src/core/errors/llm/llm.errors';
 import { FakeLlmClient } from 'src/integrations/llm/fake-llm.client';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AssistantGateway } from './assistant.gateway';

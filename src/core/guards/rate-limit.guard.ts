@@ -6,7 +6,7 @@ import type Redis from 'ioredis';
 import { env } from 'src/config/env';
 import { CacheModule } from 'src/infra/cache/cache.module';
 import { REDIS } from 'src/infra/cache/redis.client';
-import { ThrottlerError } from '../erros/throttler.error';
+import { ThrottlerError } from '../errors/throttler.error';
 
 @Injectable()
 class RateLimitGuard extends ThrottlerGuard {

@@ -1,6 +1,6 @@
 import type { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
-import { RevgasUnknownOutcomeError } from 'src/core/erros/revgas/revgas.errors';
+import { RevgasUnknownOutcomeError } from 'src/core/errors/revgas/revgas.errors';
 import { mockOf } from 'src/testing/mock-of';
 import { describe, expect, it, vi } from 'vitest';
 import type { AddressService } from '../../address/address.service';
@@ -14,7 +14,7 @@ import type { KnowledgeService } from '../../knowledge/knowledge.service';
 import type { BotEventsRepository } from '../../metrics/bot-events.repository';
 import type { MetricEvent } from '../../metrics/contracts/metrics.types';
 import type { OrderService } from '../../order/order.service';
-import { customerSegmentOf } from '../flow/customer-segment';
+import { customerSegmentOf } from '../flow/identity/customer-segment';
 import type { ConversationRepository } from '../state/conversation.repository';
 import { FlowToolsService } from './flow-tools';
 

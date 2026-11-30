@@ -5,7 +5,7 @@ import {
   RevgasUnavailableError,
   RevgasUnknownOutcomeError,
   RevgasValidationError,
-} from '../../../core/erros/revgas/revgas.errors';
+} from '../../../core/errors/revgas/revgas.errors';
 import { CustomersFake } from '../customers/customers.fake';
 import { DealsFake } from '../deals/deals.fake';
 import { EstablishmentsFake } from '../establishments/establishments.fake';

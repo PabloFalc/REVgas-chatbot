@@ -1,9 +1,4 @@
-import {
-  type LlmError,
-  LlmResponseError,
-  LlmUnavailableError,
-  mapLlmError,
-} from '../../../core/erros/llm/llm.errors';
+import { type LlmError, LlmResponseError } from '../../../core/errors/llm/llm.errors';
 import type { LlmLogger } from '../llm.client';
 import { postJson } from '../shared/llm-http';
 import type { EmbeddingClient } from './embedding.client';
@@ -12,6 +7,12 @@ import {
   type EmbeddingResult,
   embeddingResponseSchema,
 } from './embedding.schemas';
+import {
+  acceptedResponse,
+  type EmbeddingLogContext,
+  type HttpResponse,
+} from './embedding-response';
+import { inIndexOrder, normalizeEmbedding } from './embedding-vectors';
 
 export type OpenAiCompatibleEmbeddingOptions = {
   baseUrl: string;
@@ -108,54 +109,43 @@ export class OpenAiCompatibleEmbeddingClient implements EmbeddingClient {
     const durationMs = this.now() - startedAt;
     const context = { component: 'llm', operation: request.operation, model: this.model };
 
-    if (outcome.kind === 'failure') {
-      const error = outcome.timedOut ? 'timeout' : 'network';
-      this.logger.warn({ ...context, durationMs, error }, 'llm request failed');
-      throw new LlmUnavailableError(
-        outcome.timedOut ? 'Chamada de embedding expirou' : 'Falha de rede na chamada de embedding',
-      );
-    }
+    const response = acceptedResponse(outcome, this.logger, context, durationMs);
+    return this.readBatch(response, input.length, context, durationMs);
+  }
 
-    if (!outcome.ok) {
-      const error = mapLlmError(outcome.status, outcome.body);
-      this.logger.warn(
-        { ...context, status: outcome.status, durationMs, error: error.kind },
-        'llm request failed',
-      );
-      throw error;
-    }
-
-    const envelope = embeddingResponseSchema.safeParse(outcome.body);
+  private readBatch(
+    response: HttpResponse,
+    inputCount: number,
+    context: EmbeddingLogContext,
+    durationMs: number,
+  ): Batch {
+    const envelope = embeddingResponseSchema.safeParse(response.body);
     if (!envelope.success) {
       throw this.responseFailure(
         context,
-        outcome.status,
+        response.status,
         durationMs,
         'Resposta de embedding fora do formato esperado',
       );
     }
 
     const data = envelope.data;
-    if (data.data.length !== input.length) {
+    if (data.data.length !== inputCount) {
       throw this.responseFailure(
         context,
-        outcome.status,
+        response.status,
         durationMs,
         'Quantidade de vetores diferente da de textos enviados',
       );
     }
 
-    const ordered = data.data
-      .map((item, position) => ({ index: item.index ?? position, embedding: item.embedding }))
-      .sort((a, b) => a.index - b.index);
-
     const vectors: number[][] = [];
-    for (const { embedding } of ordered) {
-      const vector = this.normalize(embedding);
+    for (const embedding of inIndexOrder(data.data)) {
+      const vector = normalizeEmbedding(embedding, this.dimensions);
       if (!vector) {
         throw this.responseFailure(
           context,
-          outcome.status,
+          response.status,
           durationMs,
           'Vetor de embedding inválido (dimensão menor que a esperada ou vetor nulo)',
         );
@@ -167,25 +157,12 @@ export class OpenAiCompatibleEmbeddingClient implements EmbeddingClient {
       vectors,
       model: data.model ?? this.model,
       inputTokens: data.usage?.prompt_tokens,
-      status: outcome.status,
+      status: response.status,
     };
   }
 
-  private normalize(embedding: number[]): number[] | undefined {
-    if (embedding.length < this.dimensions) {
-      return undefined;
-    }
-    const cut =
-      embedding.length > this.dimensions ? embedding.slice(0, this.dimensions) : embedding;
-    const norm = Math.sqrt(cut.reduce((sum, x) => sum + x * x, 0));
-    if (!Number.isFinite(norm) || norm === 0) {
-      return undefined;
-    }
-    return cut.map(x => x / norm);
-  }
-
   private responseFailure(
-    context: { component: string; operation: string; model: string },
+    context: EmbeddingLogContext,
     status: number,
     durationMs: number,
     message: string,

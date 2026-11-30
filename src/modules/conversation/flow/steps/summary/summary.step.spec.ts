@@ -1,7 +1,7 @@
 import {
   RevgasUnauthorizedError,
   RevgasUnavailableError,
-} from 'src/core/erros/revgas/revgas.errors';
+} from 'src/core/errors/revgas/revgas.errors';
 import type { Interpretation } from 'src/modules/assistant/contracts/assistant.types';
 import type { HandoffRequest } from 'src/modules/handoff/contracts/handoff.types';
 import { handoffNote } from 'src/modules/handoff/contracts/handoff-note';

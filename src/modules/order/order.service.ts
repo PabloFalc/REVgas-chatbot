@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
-import { RevgasError } from 'src/core/erros/revgas/revgas.errors';
+import { RevgasError } from 'src/core/errors/revgas/revgas.errors';
 import { errorName } from 'src/utils/error-name';
 import { toCents } from 'src/utils/money';
 import type { MetricEvent } from '../metrics/contracts/metrics.types';

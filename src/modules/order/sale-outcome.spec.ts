@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RevgasError } from '../../core/erros/revgas/revgas.errors';
+import { RevgasError } from '../../core/errors/revgas/revgas.errors';
 import { SaleRejectedError } from './contracts/order.types';
 import { saleOutcomeOf, unknownReason } from './sale-outcome';
 

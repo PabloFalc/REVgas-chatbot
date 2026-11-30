@@ -62,7 +62,7 @@ O CPF é pedido em `askCpf`, mas o cliente só é criado na RevGás quando confi
 
 ### Limite de quantidade
 
-A quantidade vai de 1 a 10 (`MAX_QUANTITY`) e nunca passa do estoque do produto. A checagem fica num ponto só, em `nextStep` (`flow/next-step.ts`), então vale para botão, texto digitado, texto livre da IA e repetir pedido. Acima do estoque, o bot informa o limite e volta a `chooseQuantity`. Acima de 10, avisa que pedidos maiores são atendidos por um atendente e abre handoff com motivo `quantity_limit`; a quantidade pedida fica em `requestedQuantity` e vai na nota, sem reduzir nem vender. Sem canal humano, manda o telefone da revenda e volta a `chooseQuantity`. Decisão de 2026-11-23, revista na T-HAND-06.
+A quantidade vai de 1 a 10 (`MAX_QUANTITY`) e nunca passa do estoque do produto. A checagem fica num ponto só, em `nextStep` (`flow/routing/next-step.ts`), então vale para botão, texto digitado, texto livre da IA e repetir pedido. Acima do estoque, o bot informa o limite e volta a `chooseQuantity`. Acima de 10, avisa que pedidos maiores são atendidos por um atendente e abre handoff com motivo `quantity_limit`; a quantidade pedida fica em `requestedQuantity` e vai na nota, sem reduzir nem vender. Sem canal humano, manda o telefone da revenda e volta a `chooseQuantity`. Decisão de 2026-11-23, revista na T-HAND-06.
 
 ### Mensagens simultâneas e trava por telefone
 
@@ -113,7 +113,7 @@ abreviações comuns ("fds"); os testes cobrem nomes e ruas reais com pedaços d
 
 ## Emergência de gás
 
-Mensagem que fala de vazamento ou cheiro de gás (`flow/emergency.ts`, `detectEmergency`) é tratada
+Mensagem que fala de vazamento ou cheiro de gás (`flow/human-handoff/emergency.ts`, `detectEmergency`) é tratada
 **antes de qualquer outro comando e sem IA**, em qualquer etapa e também sem pedido em andamento,
 **exceto com o atendente no controle** (handoff `active`, ver abaixo).
 
@@ -126,7 +126,7 @@ Mensagem que fala de vazamento ou cheiro de gás (`flow/emergency.ts`, `detectEm
 ## Verificação de identidade
 
 Cliente que o telefone já identifica na RevGás precisa digitar o CPF completo antes de ver
-endereços ou pedidos (`confirmCpf`, em `flow/steps/customer/customer.step.ts`; regras em `flow/identity.ts`).
+endereços ou pedidos (`confirmCpf`, em `flow/steps/customer/customer.step.ts`; regras em `flow/identity/identity.ts`).
 O início do pedido e a consulta de status usam a mesma verificação. O telefone pode ter mudado de
 dono e pode ter mais de um cadastro: o CPF digitado é comparado com todos os cadastros do telefone,
 e o bot nunca escolhe um deles pela última venda.
@@ -167,7 +167,7 @@ oferece repetir o último (`offerRepeat`, em `flow/steps/repeat.step.ts`) com os
 ## Lembrete de pedido parado
 
 Se o cliente some no meio do pedido, o bot manda um lembrete aos 10 min sem mensagem dele
-(`flow/reminder.ts`, enviado pelo `ReminderScheduler`).
+(`flow/routing/reminder.ts`, enviado pelo `ReminderScheduler`).
 
 - Uma vez por período parado; nova mensagem do cliente abre um novo período.
 - Nunca durante `creatingSale`.
@@ -187,7 +187,7 @@ telefone, separado do pedido (que expira em 15 min).
 | `queued` | Ninguém responde ainda; o bot só avisa que está na fila | Pedido de atendente ou falha da venda | 1ª mensagem humana → `active`; conversa resolvida no Chatwoot ou 72 h → nenhum |
 | `active` | Atendente; o bot só repassa ao Chatwoot | 1ª mensagem humana | Conversa resolvida no Chatwoot ou 24 h sem mensagem do atendente → nenhum |
 
-- **Quem entra na fila direto:** só pedido claro. As palavras `atendente`, `humano` e `falar com alguem` (`asksForAgent` em `flow/handoff.ts`), o toque no botão "Falar com atendente" (`handoff:request`, inclusive o da etapa `saleFailed`), a emergência de gás e as exceções comerciais: venda rejeitada pela RevGás (`sale_rejected`), quantidade acima de 10 (`quantity_limit`) e pedido de cancelamento sem rascunho (`sale_cancellation`). Quando **só a IA** acha que o cliente pediu atendente (intenção `handoff`), o bot **não** transfere: oferece o botão e repete a pergunta da etapa, sem mudar o estado. Decisão do usuário (2026-11-15), depois que "não quero tirar minhas dúvidas" em `askNeedsChange` foi lido como pedido de atendente e o cliente entrou na fila.
+- **Quem entra na fila direto:** só pedido claro. As palavras `atendente`, `humano` e `falar com alguem` (`asksForAgent` em `flow/human-handoff/handoff.ts`), o toque no botão "Falar com atendente" (`handoff:request`, inclusive o da etapa `saleFailed`), a emergência de gás e as exceções comerciais: venda rejeitada pela RevGás (`sale_rejected`), quantidade acima de 10 (`quantity_limit`) e pedido de cancelamento sem rascunho (`sale_cancellation`). Quando **só a IA** acha que o cliente pediu atendente (intenção `handoff`), o bot **não** transfere: oferece o botão e repete a pergunta da etapa, sem mudar o estado. Decisão do usuário (2026-11-15), depois que "não quero tirar minhas dúvidas" em `askNeedsChange` foi lido como pedido de atendente e o cliente entrou na fila.
 - **Entrada na fila:** nota interna com o resumo (motivo, etapa, produto, quantidade, endereço, pagamento, total, nome; nunca CPF). Antes da verificação de identidade a nota não leva nome, endereço nem pedido. A resposta ao cliente é só o texto do handoff ("Você está na fila de atendimento...", "Seu atendimento já está na fila..."); fora do horário (`SERVICE_HOURS`) o bot diz quando abre e que a conversa já ficou na fila: a entrada na fila não depende do horário e o "oi" não faz nada especial (cai na regra de `queued` abaixo).
 - **Em `queued`** o bot não segue o fluxo do pedido: não lê nem altera o pedido, não chama a IA e não cria venda. Qualquer mensagem (texto, botão ou não suportada) recebe só o aviso de fila, e é espelhada no Chatwoot. A exceção é o aviso de uma venda já criada que não chegou ao cliente (`conversation:sale-notice`): ele sai antes do aviso de fila, para o número da venda não se perder se o handoff expirar sem dono. Se a mensagem for de emergência, a instrução de segurança sai antes do aviso da venda. Com o atendente já na conversa (`active`), o bot não envia o aviso: grava uma nota privada para o atendente informar o número. Os avisos de fila de motivo `customer_request`, `quantity_limit` e `sale_failed` trazem o botão "Voltar ao pedido" (`queue:leave`); o botão ou as frases exatas "voltar", "voltar ao pedido", "sair da fila", "cancelar atendimento" e "quero pedir" chamam `leaveQueue`: nota privada no ticket, conversa `resolved`, estado e thread limpos, evento `handoff_left`, e o bot retoma o pedido salvo ou recomeça no mesmo turno. Venda incerta, rejeitada, cancelamento, falha de identidade e emergência não oferecem a saída (o ticket precisa de um humano); só `queued` sai, com `active` a mensagem segue ao atendente; quem pede atendente de novo recebe "Seu atendimento já está na fila", sem outro ticket nem nota. O lembrete de 10 min também não é enviado em `queued` nem em `active`. A emergência de gás continua valendo (ver [Emergência de gás](#emergência-de-gás)).
 - **Em `active`** o pedido e o lembrete são apagados; mensagens do cliente vão só ao Chatwoot (não suportadas viram `[cliente enviou áudio]`); as do atendente chegam como `*Maria (atendente):* ...`. Mensagem de vazamento não recebe o texto de segurança: vai ao atendente com uma nota interna de emergência (ver [Emergência de gás](#emergência-de-gás)).
@@ -198,7 +198,7 @@ telefone, separado do pedido (que expira em 15 min).
 
 A IA (`interpret`) só é chamada quando a etapa não entendeu a mensagem. Botões, listas e
 palavras-chave funcionam sem IA, e os comandos globais (inclusive a emergência) vêm antes de tudo.
-Código em `flow/understanding/free-text.ts` e `flow/understanding/intent.ts`; o serviço de IA fica em `src/modules/assistant/`.
+Código em `flow/understanding/free-text.ts` e `flow/understanding/intent/intent.ts`; o serviço de IA fica em `src/modules/assistant/`.
 
 | Situação | Comportamento |
 | --- | --- |
@@ -231,7 +231,7 @@ O que a IA devolve e como vira pedido:
 
 ### Dúvidas, preço e guard rails
 
-`routeIntent` (`flow/understanding/intent.ts`) responde pela intenção. Com pedido em andamento, a resposta a uma
+`routeIntent` (`flow/understanding/intent/intent.ts`) responde pela intenção. Com pedido em andamento, a resposta a uma
 **dúvida** (`invite`, `capabilities`, `hours`, `payments`, `general`, `price`, `delivery_fee`) sai
 sozinha com o botão "Continuar pedido" (id `order:start`), sem a pergunta da etapa, e o pedido entra no
 [modo dúvida](#modo-dúvida); se a resposta oferece atendente, os botões são "Falar com atendente" e
@@ -248,8 +248,8 @@ preços longa), ela vai em texto e os botões seguem numa mensagem curta ("Quer 
 | --- | --- | --- |
 | `question`, assunto `hours` | "Nosso horário de atendimento: ..." + "Estamos abertos agora." ou "Estamos fechados agora." Sem `SERVICE_HOURS`: "Não tenho o horário..." + oferta de atendente | Código (`SERVICE_HOURS`), nunca a IA nem a base |
 | `question`, assunto `payments` | "Aceitamos: Dinheiro, Pix, Cartão de débito e Cartão de crédito." (formas ativas na RevGás) | Código |
-| `question`, assunto `invite` (o cliente só avisa que tem uma dúvida: "tenho dúvidas", "posso perguntar uma coisa?", "quero que você tire dúvidas comigo") | "Claro! Pode perguntar. Consigo te ajudar com horário, entrega, formas de pagamento, vale-gás, troca de botijão e segurança." Não busca na base nem oferece atendente | Texto fixo. Detectado pelo código (`flow/understanding/question-invite.ts`, frase inteira, sem IA; aceita interjeição antes, como "mano," ou "meu deus,", as formas "tira/tire/tirar" e até 1 erro de digitação nas palavras-chave) ou pela IA (`topic: 'invite'`) |
-| `question`, assunto `capabilities` (o cliente pergunta o que o bot sabe responder: "quais dúvidas posso tirar?", "me resume o que você sabe") | "Posso tirar dúvidas sobre:" + uma linha por assunto + "É só perguntar." Os assuntos são os que o código responde (Horário de atendimento, Formas de pagamento, Preços dos produtos) e os títulos das seções da base (`KnowledgeService.topics()`), que mudam junto com a base depois do `pnpm kb:ingest`. Não passa pela busca nem pelo corte de relevância | Código + títulos da base. Detectado pelo código (`flow/understanding/capabilities.ts`, sem IA, com até 1 erro de digitação nas palavras-chave: "Quias dúbidas...") ou pela IA (`topic: 'capabilities'`) |
+| `question`, assunto `invite` (o cliente só avisa que tem uma dúvida: "tenho dúvidas", "posso perguntar uma coisa?", "quero que você tire dúvidas comigo") | "Claro! Pode perguntar. Consigo te ajudar com horário, entrega, formas de pagamento, vale-gás, troca de botijão e segurança." Não busca na base nem oferece atendente | Texto fixo. Detectado pelo código (`flow/understanding/question/question-invite.ts`, frase inteira, sem IA; aceita interjeição antes, como "mano," ou "meu deus,", as formas "tira/tire/tirar" e até 1 erro de digitação nas palavras-chave) ou pela IA (`topic: 'invite'`) |
+| `question`, assunto `capabilities` (o cliente pergunta o que o bot sabe responder: "quais dúvidas posso tirar?", "me resume o que você sabe") | "Posso tirar dúvidas sobre:" + uma linha por assunto + "É só perguntar." Os assuntos são os que o código responde (Horário de atendimento, Formas de pagamento, Preços dos produtos) e os títulos das seções da base (`KnowledgeService.topics()`), que mudam junto com a base depois do `pnpm kb:ingest`. Não passa pela busca nem pelo corte de relevância | Código + títulos da base. Detectado pelo código (`flow/understanding/question/capabilities.ts`, sem IA, com até 1 erro de digitação nas palavras-chave: "Quias dúbidas...") ou pela IA (`topic: 'capabilities'`) |
 | `question`, assunto `general` | Resposta a partir da base de conhecimento ([knowledge.md](../guides/modules/knowledge.md)), no formato que o cliente pedir: lista, resumo, tópicos, passo a passo, comparação ("diferença entre P13 e P45"), juntando várias seções ("o que preciso saber antes de pedir?"); pedido de lista ou resumo pode ter até 1200 caracteres, o resto até 600. Sem resposta: "Não tenho essa informação. Quer falar com um atendente?" + botão "Falar com atendente" | Base + IA, com checagens de saída |
 | `price` | "Preços de hoje:" + uma linha por produto (`- P13: R$ 110,00` ou `- P13: a partir de R$ 105,00`) + "O total aparece no resumo do pedido." Se o cliente citou produtos do catálogo, só eles. Sem preço: "Não consegui consultar os preços agora..." + oferta | Código, só acordo base da RevGás (nunca o acordo do cliente); a IA só classifica |
 | `price`, assunto `delivery_fee` (taxa de entrega, frete, valor da entrega) | "Não tenho o valor da entrega por aqui. O resumo do pedido mostra o total antes de você confirmar. Quer falar com um atendente?" + botão "Falar com atendente". A cotação da RevGás (`Quote`: preço unitário e total) não tem taxa de entrega, então o bot não informa valor | Texto fixo; a IA só classifica |
@@ -269,7 +269,7 @@ preços longa), ela vai em texto e os botões seguem numa mensagem curta ("Quer 
 
 O pedido fica guardado (`questionModeSince` no estado do Redis) enquanto o cliente tira dúvidas; o bot
 não pede dados da etapa até o cliente retomar ou ficar 2 min 30 s em silêncio. Detecção em
-`flow/understanding/question-signal.ts`, sem IA (INV-10, ADR 0022).
+`flow/understanding/question/question-signal.ts`, sem IA (INV-10, ADR 0022).
 
 - **Entra** quando o bot responde uma dúvida com pedido aberto, quando o cliente toca "É uma dúvida" ou
   com uma frase de pausa como mensagem inteira: "vamos voltar", "voltar", "volta", "pera", "peraí",

@@ -3,6 +3,8 @@ import { CpfTakenError, CustomerRejectedError } from '../../customer/contracts/c
 import { registrationFailureReason } from '../../customer/registration-failure';
 import type { MetricEvent } from '../../metrics/contracts/metrics.types';
 
+export type Track = (event: MetricEvent) => void;
+
 export function resolvedOutcome(event: MetricEvent): 'registered' | 'cancelled' | null {
   if (event.name === 'order_cancelled') return 'cancelled';
   if (event.name === 'sale' && event.outcome === 'created') return 'registered';

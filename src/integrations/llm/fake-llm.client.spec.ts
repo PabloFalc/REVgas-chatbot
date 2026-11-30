@@ -5,7 +5,7 @@ import {
   LlmRateLimitedError,
   LlmRejectedError,
   LlmUnavailableError,
-} from '../../core/erros/llm/llm.errors';
+} from '../../core/errors/llm/llm.errors';
 import { FakeLlmClient } from './fake-llm.client';
 import type { LlmMessage } from './llm.schemas';
 

@@ -3,7 +3,7 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { eq, inArray } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type Redis from 'ioredis';
-import { RevgasUnknownOutcomeError } from 'src/core/erros/revgas/revgas.errors';
+import { RevgasUnknownOutcomeError } from 'src/core/errors/revgas/revgas.errors';
 import { REDIS } from 'src/infra/cache/redis.client';
 import { RedisService } from 'src/infra/cache/redis.service';
 import { DRIZZLE } from 'src/infra/database/drizzle-client';

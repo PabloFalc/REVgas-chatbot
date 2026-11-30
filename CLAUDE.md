@@ -32,7 +32,7 @@ Package manager is **pnpm** — use it for everything.
 ```
 src/
   config/       env.ts (dotenv + Zod, imported directly — no ConfigService) and Fastify plugins
-  core/         global guards, filters, pipes, interceptors, decorators; erros/ (app errors at the
+  core/         global guards, filters, pipes, interceptors, decorators; errors/ (app errors at the
                 root, one folder per integration: revgas/, whatsapp/, llm/, viacep/, chatwoot/)
   infra/        database (Drizzle + schemas), cache (Redis), health
   integrations/ revgas/, whatsapp/ (client + webhook), chatwoot/ (client + webhook), llm/, viacep/ —
@@ -72,7 +72,7 @@ Dependency rules:
 - Zod schemas live in the module that uses them (`*.schemas.ts`); in `modules/`, DTOs and domain
   types go in the module's `contracts/` folder. Drizzle tables live in `infra/database/schemas`.
 - Domain errors (`SaleRejectedError`, `CpfTakenError`…) also stay in `contracts/`, not in
-  `core/erros`, because the steps import them and may only import `contracts/`.
+  `core/errors`, because the steps import them and may only import `contracts/`.
 
 ### Conversation flow
 
@@ -93,7 +93,7 @@ Dependency rules:
 - **Secrets** (`REVGAS_API_KEY`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`, `LLM_API_KEY`,
   `EMBEDDING_API_KEY`, `CHATWOOT_API_TOKEN`, `CHATWOOT_BOT_TOKEN`, `CHATWOOT_WEBHOOK_SECRET`)
   stay server-side — never in responses, logs or AI prompts.
-- **LGPD:** mask customer CPF, phone and address in logs with `src/utils/mask`. CPF digits never
+- **LGPD:** mask customer CPF, phone and address in logs with `src/utils/personal-data/mask`. CPF digits never
   go to logs, replies, AI prompts or Chatwoot (`[CPF ocultado]`).
 - **DTOs** are Zod schemas via `createZodDto`. Routes document and validate their output with
   `@ApiDoc(doc)` (`docs/guides/conventions/api-doc.md`).

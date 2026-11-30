@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LlmRateLimitedError } from '../../../core/erros/llm/llm.errors';
+import { LlmRateLimitedError } from '../../../core/errors/llm/llm.errors';
 import { FakeEmbeddingClient } from './fake-embedding.client';
 
 const norm = (v: number[]) => Math.sqrt(v.reduce((sum, x) => sum + x * x, 0));

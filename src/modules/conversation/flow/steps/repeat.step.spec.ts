@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { type FlowInput, type OrderState, ToolError } from '../flow.types';
 import { msg } from '../messages/messages';
 import { buttons, text } from '../messages/replies';
-import { nextStep } from '../next-step';
+import { nextStep } from '../routing/next-step';
 import { createFakeTools, FAKE_PHONE } from '../testing/fake-tools';
 import { handlers } from './index';
 import { offerOrNext } from './repeat.step';

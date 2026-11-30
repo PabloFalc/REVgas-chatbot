@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   RevgasNotFoundError,
   RevgasValidationError,
-} from '../../../core/erros/revgas/revgas.errors';
+} from '../../../core/errors/revgas/revgas.errors';
 import { CustomersFake } from '../customers/customers.fake';
 import { FAKE_CUSTOMERS } from '../customers/customers.fixtures';
 import { FAKE_PRODUCTS } from '../products/products.fixtures';

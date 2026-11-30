@@ -2,12 +2,12 @@ import type { Address } from 'src/modules/address/contracts/address.types';
 import type { AskFn, FlowTools, HandleFn, OrderState, Step, StepResult } from '../../flow.types';
 import { msg } from '../../messages/messages';
 import { buttons, list } from '../../messages/replies';
-import { nextStep } from '../../next-step';
+import { nextStep } from '../../routing/next-step';
 import { freeText, reaskAmbiguous } from '../../understanding/free-text';
 import { choiceOf, textOf } from '../../understanding/input';
-import { matchOption } from '../../understanding/option-match';
-import { isOwnAddressAnswer, mentionsOwnAddress } from '../../understanding/own-address';
-import { yesNo } from '../../understanding/typed-answers';
+import { matchOption } from '../../understanding/options/option-match';
+import { isOwnAddressAnswer, mentionsOwnAddress } from '../../understanding/options/own-address';
+import { yesNo } from '../../understanding/options/typed-answers';
 import { askNewAddress } from './new-address';
 
 const BUTTON_LIMIT = 2;

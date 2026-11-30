@@ -1,4 +1,4 @@
-import { ChatwootError } from '../../../core/erros/chatwoot/chatwoot.errors';
+import { ChatwootError } from '../../../core/errors/chatwoot/chatwoot.errors';
 
 export type ChatwootMethod = 'GET' | 'POST';
 
