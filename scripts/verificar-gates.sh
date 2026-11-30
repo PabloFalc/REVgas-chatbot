@@ -9,7 +9,6 @@ LIMITE_LINHAS=200
 
 # Arquivos que já passavam de 200 linhas quando o gate entrou, cada um com teto próprio (arquivo:linhas). Arquivo novo não entra aqui sem decisão; crescer além do teto reprova.
 EXCECOES_TAMANHO="
-src/cli/metrics-seed-demo.data.ts:400
 src/modules/handoff/handoff.service.ts:336
 src/integrations/llm/openai-compatible-llm.client.ts:238
 src/config/env.ts:227

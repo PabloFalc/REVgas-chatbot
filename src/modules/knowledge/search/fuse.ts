@@ -1,4 +1,4 @@
-import type { Candidate, FuseOptions, RankedChunk } from './contracts/knowledge.types';
+import type { Candidate, FuseOptions, RankedChunk } from '../contracts/knowledge.types';
 
 export const RRF_K = 60;
 export const CANDIDATES_PER_LIST = 10;

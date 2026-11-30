@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { SaleOrder } from './contracts/order.types';
 import type { OrderRepository } from './order.repository';
 import { OrderService } from './order.service';
-import type { SaleAttemptsRepository } from './sale-attempts.repository';
+import type { SaleAttemptsRepository } from './sale-attempts/sale-attempts.repository';
 
 const CYCLE = '6f1c2b8e-4a1d-4c8e-9f3a-2b7d5e0c1a90';
 

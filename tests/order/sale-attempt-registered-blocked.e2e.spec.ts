@@ -10,7 +10,7 @@ import { saleAttempts } from 'src/infra/database/schemas';
 import type { SaleOrder } from 'src/modules/order/contracts/order.types';
 import type { OrderRepository } from 'src/modules/order/order.repository';
 import { OrderService } from 'src/modules/order/order.service';
-import { SaleAttemptsRepository } from 'src/modules/order/sale-attempts.repository';
+import { SaleAttemptsRepository } from 'src/modules/order/sale-attempts/sale-attempts.repository';
 
 const CUSTOMER_ID = 800_555_002;
 

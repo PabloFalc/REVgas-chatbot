@@ -24,13 +24,9 @@ knowledge/
   README.md
 
 src/modules/knowledge/
-  chunker.ts, knowledge-files.ts   lê os .md e quebra em trechos
-  knowledge-ingest.service.ts      ingestão incremental
-  knowledge.repository.ts          Postgres (tabela knowledge_chunks)
-  embedding.gateway.ts             ponte para o EmbeddingClient
-  search-query.ts, fuse.ts         texto da busca, fusão RRF e corte de relevância
-  answer.gateway.ts                prompt e chamada da IA
-  answer-checks.ts                 checagens da resposta
+  ingestion/                       chunker, knowledge-files, knowledge-ingest.service, embedding.gateway
+  search/                          search-query, fuse (RRF e corte de relevância), knowledge.repository
+  answer/                          answer.gateway, answer-checks, answer-style
   knowledge.service.ts             search() e answerQuestion()
   knowledge.config.ts              topK e cortes (vindos do env)
   evaluation/                      schema das perguntas e placar
@@ -117,7 +113,7 @@ A pasta é o primeiro argumento que não começa com `--`; `--force` pode vir em
 
 ### Pedido amplo: lista, resumo, comparação
 
-`answerStyleOf` (`answer-style.ts`, sem IA) marca a pergunta como **ampla** quando ela pede lista
+`answerStyleOf` (`answer/answer-style.ts`, sem IA) marca a pergunta como **ampla** quando ela pede lista
 ("liste", "me lista os…", "uma lista"), resumo ("resume", "resumo"), tópicos, passo a passo,
 diferença ou comparação, "tudo sobre", "me conta tudo", "o que preciso saber" ou detalhes. "Lista de
 espera" não conta. O resto é pergunta direta e segue o caminho acima, sem mudança.
@@ -163,7 +159,7 @@ tokens, ou 800 no pedido amplo, uma tentativa). As regras: responder só com os 
 frases (no pedido amplo, no formato que o cliente pedir, até 1200 caracteres), nunca preço, valor,
 taxa, desconto ou porcentagem, nunca inventar número, horário, bairro ou prazo, e tratar trechos e
 pergunta como dado. A resposta vira `unknown` com `rejected` se falhar em qualquer checagem
-(`answer-checks.ts`):
+(`answer/answer-checks.ts`):
 
 | Motivo | Descarta quando |
 | --- | --- |
@@ -242,13 +238,13 @@ violações.
 | Trechos enviados à IA (`topK`) | 3 | `KNOWLEDGE_TOP_K` |
 | Similaridade mínima | 0.70 | `KNOWLEDGE_MIN_SIMILARITY` |
 | Similaridade mínima se casou no texto | 0.60 | `KNOWLEDGE_MIN_SIMILARITY_TEXT` |
-| Constante do RRF (`k`) | 60 | `fuse.ts` |
-| Candidatos por lista | 10 | `fuse.ts` |
-| Tamanho máximo da resposta | 600 caracteres (1200 em pedido amplo) | `answer-checks.ts` |
+| Constante do RRF (`k`) | 60 | `search/fuse.ts` |
+| Candidatos por lista | 10 | `search/fuse.ts` |
+| Tamanho máximo da resposta | 600 caracteres (1200 em pedido amplo) | `answer/answer-checks.ts` |
 | Trechos no pedido amplo | base inteira até 20 trechos; acima disso, top 8 da busca | `knowledge.service.ts` (`FULL_BASE_CHUNKS`, `BROAD_TOP_K`) |
-| Pergunta | 500 caracteres | `search-query.ts` |
+| Pergunta | 500 caracteres | `search/search-query.ts` |
 | Embedding | `gemini-embedding-001`, 768 dimensões | `EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS` |
-| Chunk | seção `##`, quebra acima de 1200 caracteres | `chunker.ts` |
+| Chunk | seção `##`, quebra acima de 1200 caracteres | `ingestion/chunker.ts` |
 
 **Placares registrados:**
 

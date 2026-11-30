@@ -6,7 +6,7 @@ import { DatabaseModule } from 'src/infra/database/database.module';
 import { DRIZZLE } from 'src/infra/database/drizzle-client';
 import type * as schema from 'src/infra/database/schemas';
 import { saleAttempts } from 'src/infra/database/schemas';
-import { SaleAttemptsRepository } from 'src/modules/order/sale-attempts.repository';
+import { SaleAttemptsRepository } from 'src/modules/order/sale-attempts/sale-attempts.repository';
 
 describe('Falha ao gravar o resultado da tentativa (e2e, INV-07)', () => {
   let moduleRef: TestingModule;

@@ -1,7 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { and, between, count, eq, inArray } from 'drizzle-orm';
-import { DEMO_ID_MAX, DEMO_ID_MIN, generateDemoData } from 'src/cli/metrics-seed-demo.data';
-import { clearDemo, replaceDemo } from 'src/cli/metrics-seed-demo.store';
+import {
+  DEMO_ID_MAX,
+  DEMO_ID_MIN,
+  generateDemoData,
+} from 'src/cli/metrics-seed-demo/metrics-seed-demo.data';
+import { clearDemo, replaceDemo } from 'src/cli/metrics-seed-demo/metrics-seed-demo.store';
 import { closeDatabasePool, db } from 'src/infra/database/drizzle-client';
 import { botEvents, saleAttempts } from 'src/infra/database/schemas';
 

@@ -1,81 +1,9 @@
-import { normalizeText } from '../../utils/text';
-import type { AnswerRejection, AnswerSource } from './contracts/knowledge.types';
+import { normalizeText } from '../../../utils/text';
+import type { AnswerRejection, AnswerSource } from '../contracts/knowledge.types';
+import { NUMBER_WORDS, PRICE_PREFIXES, PRICE_WORDS } from './answer-vocabulary';
 
 export const ANSWER_MAX_LENGTH = 600;
 export const BROAD_ANSWER_MAX_LENGTH = 1200;
-
-const NUMBER_WORDS = new Set([
-  'dois',
-  'duas',
-  'tres',
-  'quatro',
-  'cinco',
-  'seis',
-  'sete',
-  'oito',
-  'nove',
-  'dez',
-  'onze',
-  'doze',
-  'treze',
-  'catorze',
-  'quatorze',
-  'quinze',
-  'dezesseis',
-  'dezessete',
-  'dezoito',
-  'dezenove',
-  'vinte',
-  'trinta',
-  'quarenta',
-  'cinquenta',
-  'sessenta',
-  'setenta',
-  'oitenta',
-  'noventa',
-  'cem',
-  'cento',
-  'duzentos',
-  'trezentos',
-  'quatrocentos',
-  'quinhentos',
-  'seiscentos',
-  'setecentos',
-  'oitocentos',
-  'novecentos',
-  'mil',
-  'meia',
-  'meio',
-  'zero',
-  'primeiro',
-  'primeira',
-  'terceiro',
-  'terceira',
-  'segunda',
-  'terca',
-  'quarta',
-  'quinta',
-  'sexta',
-  'sabado',
-  'sabados',
-  'domingo',
-  'domingos',
-]);
-
-const PRICE_PREFIXES = [
-  'gratis',
-  'gratuit',
-  'desconto',
-  'promoc',
-  'preco',
-  'custa',
-  'custo',
-  'barat',
-  'valor',
-  'cobr',
-  'taxa',
-];
-const PRICE_WORDS = new Set(['caro', 'cara']);
 
 const MONEY_PATTERN = /r\$|\bre(al|ais)\b|\bcentavos?\b/i;
 const PERCENT_PATTERN = /%|\bpor ?cento\b/;

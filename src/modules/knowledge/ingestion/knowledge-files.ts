@@ -1,7 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join, sep } from 'node:path';
 import { KnowledgeIngestError } from 'src/core/erros/knowledge.errors';
-import type { KnowledgeDocument } from './contracts/knowledge.types';
+import type { KnowledgeDocument } from '../contracts/knowledge.types';
 
 export async function loadKnowledgeDocuments(dir: string): Promise<KnowledgeDocument[]> {
   let entries: string[];
