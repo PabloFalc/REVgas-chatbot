@@ -1,9 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { errorName } from 'src/utils/error-name';
 import { createLogger } from '../../config/plugins/pino.config';
-import { removeCpfMentions, removeCpfs, removeLongDigitRuns } from '../../utils/cpf';
-import { AnswerGateway } from './answer.gateway';
-import { ANSWER_MAX_LENGTH, BROAD_ANSWER_MAX_LENGTH, checkAnswer } from './answer-checks';
-import { answerStyleOf } from './answer-style';
+import { removeLongDigitRuns } from '../../utils/personal-data/cpf';
+import { PII_MARKER, sanitizeForLlm } from '../../utils/personal-data/pii';
+import { AnswerGateway } from './answer/answer.gateway';
+import { ANSWER_MAX_LENGTH, BROAD_ANSWER_MAX_LENGTH, checkAnswer } from './answer/answer-checks';
+import { answerStyleOf } from './answer/answer-style';
 import type {
   AnswerRejection,
   AnswerSource,
@@ -12,11 +14,11 @@ import type {
   KnowledgeAnswer,
   SearchOutcome,
 } from './contracts/knowledge.types';
-import { EmbeddingGateway } from './embedding.gateway';
-import { CANDIDATES_PER_LIST, fuseCandidates } from './fuse';
+import { EmbeddingGateway } from './ingestion/embedding.gateway';
 import { KNOWLEDGE_CONFIG, type KnowledgeConfig } from './knowledge.config';
-import { KnowledgeRepository } from './knowledge.repository';
-import { MAX_QUESTION_CHARS } from './search-query';
+import { CANDIDATES_PER_LIST, fuseCandidates } from './search/fuse';
+import { KnowledgeRepository } from './search/knowledge.repository';
+import { MAX_QUESTION_CHARS } from './search/search-query';
 
 export const FULL_BASE_CHUNKS = 20;
 export const BROAD_TOP_K = 8;
@@ -47,14 +49,8 @@ interface UnknownDetails {
 }
 
 function sanitizeQuestion(question: string): string | null {
-  const clean = removeLongDigitRuns(removeCpfMentions(removeCpfs(question)))
-    .trim()
-    .slice(0, MAX_QUESTION_CHARS);
-  return /[\p{L}\p{N}]/u.test(clean) ? clean : null;
-}
-
-function nameOf(error: unknown): string {
-  return error instanceof Error ? error.name : typeof error;
+  const clean = removeLongDigitRuns(sanitizeForLlm(question)).trim().slice(0, MAX_QUESTION_CHARS);
+  return /[\p{L}\p{N}]/u.test(clean.replace(PII_MARKER, '')) ? clean : null;
 }
 
 @Injectable()
@@ -91,7 +87,7 @@ export class KnowledgeService {
       return [...new Set(titles.map(title => title.replace(PART_SUFFIX, '')))];
     } catch (error) {
       this.logger.warn(
-        { component: 'knowledge', reason: 'unavailable', errorName: nameOf(error) },
+        { component: 'knowledge', reason: 'unavailable', errorName: errorName(error) },
         'Assuntos da base indisponíveis',
       );
       return [];
@@ -120,7 +116,7 @@ export class KnowledgeService {
     try {
       draft = await this.answers.draft(clean, sources, style);
     } catch (error) {
-      return this.unknown('unavailable', sources.length, { errorName: nameOf(error) });
+      return this.unknown('unavailable', sources.length, { errorName: errorName(error) });
     }
 
     if (draft.answer === null) return this.unknown('not_in_sources', sources.length);
@@ -154,7 +150,7 @@ export class KnowledgeService {
       if (all.length === 0) return { status: 'index_empty' };
       if (all.length <= FULL_BASE_CHUNKS) return { status: 'ok', chunks: all };
     } catch (error) {
-      return { status: 'unavailable', errorName: nameOf(error) };
+      return { status: 'unavailable', errorName: errorName(error) };
     }
     return this.searchSanitized(question, BROAD_TOP_K);
   }
@@ -171,7 +167,7 @@ export class KnowledgeService {
       if (byVector.length === 0) return { status: 'index_empty' };
       return { status: 'ok', chunks: fuseCandidates(byVector, byText, { ...this.config, topK }) };
     } catch (error) {
-      return { status: 'unavailable', errorName: nameOf(error) };
+      return { status: 'unavailable', errorName: errorName(error) };
     }
   }
 

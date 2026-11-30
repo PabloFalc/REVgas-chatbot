@@ -10,7 +10,7 @@ Ela oferece duas operações:
 A integração não conhece o domínio e nunca importa `src/modules/`. Prompts e regras de negócio da
 IA (`interpretar()`, FAQ, resumo de handoff) ficam no módulo que consome, não aqui.
 
-> **Estado atual:** dois módulos usam a camada. O `AssistantService` interpreta o texto livre e
+> **Estado atual:** dois módulos usam a camada. O `AssistantGateway` interpreta o texto livre e
 > classifica a intenção (`order`, `question`, `price`, `handoff`, `off_topic`, `offense`, `other`); o
 > `KnowledgeModule` redige respostas de dúvidas só com trechos da base
 > ([knowledge.md](../modules/knowledge.md)). A IA nunca decide preço, total nem cria venda, e o
@@ -19,21 +19,20 @@ IA (`interpretar()`, FAQ, resumo de handoff) ficam no módulo que consome, não 
 
 ## Estrutura
 
+Os auxiliares de teste ficam em `tests/support/integrations/llm/llm.testing.ts`.
+
 ```
 src/integrations/llm/
-  shared/        llm.config e embedding.config (modo e variáveis), llm-http (POST JSON com timeout), llm-output (tira cerca de código, JSON.parse, valida no schema)
-  testing/       llm.testing.ts (respostas HTTP prontas; só para testes, fora do build)
+  shared/        llm.config e embedding.config (modo e variáveis), llm-http (POST JSON com timeout), llm-output (tira cerca de código, JSON.parse, valida no schema), llm-completion (conteúdo da resposta ou erro), llm-call-log (log das chamadas)
   llm.client.ts                    interface LlmClient e token LLM_CLIENT
   llm.schemas.ts                   pedidos/resultados e o envelope da resposta (Zod)
   openai-compatible-llm.client.ts  cliente real (POST /chat/completions)
   fake-llm.client.ts               simulador em memória, programável
-  embedding.client.ts / embedding.schemas.ts   interface EmbeddingClient, token EMBEDDING_CLIENT, pedido/resultado e envelope
-  openai-compatible-embedding.client.ts        cliente real (POST /embeddings)
-  fake-embedding.client.ts                     simulador determinístico
+  embedding/                       embedding.client.ts / embedding.schemas.ts (interface EmbeddingClient, token EMBEDDING_CLIENT, pedido/resultado e envelope), openai-compatible-embedding.client.ts (cliente real, POST /embeddings), fake-embedding.client.ts (simulador determinístico)
   llm.factory.ts                   createLlmClient e createEmbeddingClient
   llm.module.ts                    LlmModule (provê LLM_CLIENT e EMBEDDING_CLIENT)
 
-src/core/erros/llm/llm.errors.ts   LlmError + subclasses + mapLlmError(status, body)
+src/core/errors/llm/llm.errors.ts   LlmError + subclasses + mapLlmError(status, body)
 scripts/llm.live-check.spec.ts     pnpm llm:check
 ```
 
@@ -81,15 +80,15 @@ chama volta para os botões.
 O módulo importa `LlmModule` e injeta `LLM_CLIENT` **num gateway próprio** (por exemplo
 `assistant/assistant.gateway.ts`), porque services não importam integrações direto (ver
 `CLAUDE.md`) e é no gateway que moram os prompts. O módulo não precisa saber se está em `live` ou
-`fake`, nem qual provedor está por trás. O consumidor real é o `AssistantService`
-(`src/modules/assistant/assistant.service.ts`), que interpreta o texto livre do pedido
+`fake`, nem qual provedor está por trás. O consumidor real é o `AssistantGateway`
+(`src/modules/assistant/assistant.gateway.ts`), que interpreta o texto livre do pedido
 (`interpret`, ligado ao fluxo em `flow-tools.ts`) e devolve `null` em qualquer falha. O exemplo
 abaixo é ilustrativo e mais simples:
 
 ```ts
 import { Inject, Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { LlmError, LlmInvalidOutputError } from '../../core/erros/llm/llm.errors';
+import { LlmError, LlmInvalidOutputError } from '../../core/errors/llm/llm.errors';
 import { LLM_CLIENT, type LlmClient } from '../../integrations/llm/llm.client';
 
 const interpretacaoSchema = z.object({
@@ -143,7 +142,7 @@ preço e total continuam vindo do ERP, nunca dela.
 
 ## Erros
 
-Todos estendem `LlmError` (`kind` e `status?`), em `src/core/erros/llm/llm.errors.ts`.
+Todos estendem `LlmError` (`kind` e `status?`), em `src/core/errors/llm/llm.errors.ts`.
 
 | Classe | `kind` | Quando |
 | --- | --- | --- |
@@ -182,7 +181,7 @@ llm.clear();
 - Em `generateText`, um `queueObject` volta serializado como JSON.
 - `calls` registra `operation`, `messages` e `schemaName`, para o teste conferir o que foi enviado.
 
-`src/integrations/llm/testing/llm.testing.ts` tem `completion()` e `providerError()` para montar
+`tests/support/integrations/llm/llm.testing.ts` tem `completion()` e `providerError()` para montar
 respostas HTTP nos testes do cliente real, com um `fetch` injetado.
 
 ## Trocar de provedor

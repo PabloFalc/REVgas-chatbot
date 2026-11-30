@@ -205,7 +205,7 @@ Mesmo padrão das outras integrações (`docs/guides/integrations/*.md`):
 - **Webhook de entrada**: rota nova (por exemplo `POST /webhooks/chatwoot`), pública, com throttle,
   **autenticada**. O builder verifica se a versão do Chatwoot usada assina os webhooks e, se assinar,
   valida a assinatura. Se não assinar, usa um segredo na URL ou num header, comparado com
-  `src/utils/safe-equal`. Validar o payload com Zod e documentar com `@ApiDoc`.
+  `src/integrations/shared/safe-equal`. Validar o payload com Zod e documentar com `@ApiDoc`.
 - Variáveis novas (URL, token de acesso, id da conta, id da caixa, segredo do webhook, horário) entram
   em `env.ts` e em `docs/guides/conventions/environment.md`. O **token** e o **segredo do webhook**
   entram na lista de segredos do `CLAUDE.md` e do `docs/security/SECURITY.md`: nunca em logs,

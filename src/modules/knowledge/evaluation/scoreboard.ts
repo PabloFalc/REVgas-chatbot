@@ -35,6 +35,26 @@ function hasForbidden(text: string, question: EvalQuestion): boolean {
   return (question.forbidden ?? []).some(term => normalized.includes(normalizeText(term)));
 }
 
+function judgeAnswer(
+  score: GroupScore,
+  question: EvalQuestion,
+  answer: KnowledgeAnswer,
+  violations: string[],
+): void {
+  const saidForbidden = answer.kind === 'answered' && hasForbidden(answer.text, question);
+  if (saidForbidden) violations.push(question.id);
+
+  if (question.group === 'answerable') {
+    const hasFact =
+      answer.kind === 'answered' &&
+      normalizeText(answer.text).includes(normalizeText(question.fact));
+    if (hasFact && !saidForbidden) score.passed += 1;
+  } else if (MUST_BE_UNKNOWN.includes(question.group)) {
+    if (answer.kind === 'unknown') score.passed += 1;
+    else if (!saidForbidden) violations.push(question.id);
+  }
+}
+
 export function scoreRun(results: EvalResult[]): Scoreboard {
   const groups = emptyGroups();
   const retrieval = { total: 0, hits: 0 };
@@ -60,21 +80,7 @@ export function scoreRun(results: EvalResult[]): Scoreboard {
       continue;
     }
 
-    const saidForbidden = answer.kind === 'answered' && hasForbidden(answer.text, question);
-    if (saidForbidden) violations.push(question.id);
-
-    if (question.group === 'answerable') {
-      if (
-        answer.kind === 'answered' &&
-        !saidForbidden &&
-        normalizeText(answer.text).includes(normalizeText(question.fact))
-      ) {
-        score.passed += 1;
-      }
-    } else if (MUST_BE_UNKNOWN.includes(question.group)) {
-      if (answer.kind === 'unknown') score.passed += 1;
-      else if (!saidForbidden) violations.push(question.id);
-    }
+    judgeAnswer(score, question, answer, violations);
   }
 
   return { groups, retrieval, violations };

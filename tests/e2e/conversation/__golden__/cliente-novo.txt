@@ -1,0 +1,124 @@
+{
+  "jornada": "cliente-novo",
+  "passos": [
+    {
+      "entrada": "texto: oi",
+      "respostas": [
+        {
+          "tipo": "text",
+          "texto": "Olá! Ainda não temos seu cadastro, então preciso de alguns dados para fazer seu pedido.\nQual é o seu nome completo?",
+          "opcoes": []
+        }
+      ]
+    },
+    {
+      "entrada": "texto: Joao Pereira Lima",
+      "respostas": [
+        {
+          "tipo": "text",
+          "texto": "Obrigado! Agora me passa seu CPF, só os números.",
+          "opcoes": []
+        }
+      ]
+    },
+    {
+      "entrada": "texto: 529.982.247-25",
+      "respostas": [
+        {
+          "tipo": "text",
+          "texto": "Qual o endereço de entrega? Mande o CEP ou o endereço completo.",
+          "opcoes": []
+        }
+      ]
+    },
+    {
+      "entrada": "texto: 64000000",
+      "respostas": [
+        {
+          "tipo": "text",
+          "texto": "Qual é o número? Se não tiver, mande S/N.",
+          "opcoes": []
+        }
+      ]
+    },
+    {
+      "entrada": "texto: 120",
+      "respostas": [
+        {
+          "tipo": "buttons",
+          "texto": "É esse o endereço?\nRua das Flores, 120 – Centro, Teresina/PI",
+          "opcoes": [
+            "address:ok | Está certo",
+            "address:retype | Corrigir"
+          ]
+        }
+      ]
+    },
+    {
+      "entrada": "escolha: address:ok",
+      "respostas": [
+        {
+          "tipo": "list",
+          "texto": "Qual gás você quer?",
+          "opcoes": [
+            "product:900000101 | GLP 13KG",
+            "product:900000102 | GLP 45KG"
+          ]
+        }
+      ]
+    },
+    {
+      "entrada": "escolha: product:900000101",
+      "respostas": [
+        {
+          "tipo": "buttons",
+          "texto": "Quantos GLP 13KG você quer?",
+          "opcoes": [
+            "qty:1 | 1",
+            "qty:2 | 2",
+            "qty:other | Outra"
+          ]
+        }
+      ]
+    },
+    {
+      "entrada": "escolha: qty:1",
+      "respostas": [
+        {
+          "tipo": "list",
+          "texto": "O pagamento é feito na entrega. Como você prefere pagar?",
+          "opcoes": [
+            "pay:MONEY | Dinheiro",
+            "pay:PIX | Pix",
+            "pay:CARTAO_DE_DEBITO | Cartão de débito",
+            "pay:CARTAO_DE_CREDITO | Cartão de crédito"
+          ]
+        }
+      ]
+    },
+    {
+      "entrada": "escolha: pay:PIX",
+      "respostas": [
+        {
+          "tipo": "buttons",
+          "texto": "Confira seu pedido:\n1× GLP 13KG\nRua das Flores, 120 – Centro\nPix\nTotal: R$ 125,00\nO pagamento é feito na entrega.",
+          "opcoes": [
+            "summary:confirm:1:<ciclo> | Confirmar",
+            "summary:fix | Corrigir",
+            "summary:cancel | Cancelar pedido"
+          ]
+        }
+      ]
+    },
+    {
+      "entrada": "escolha: summary:confirm:1:<ciclo>",
+      "respostas": [
+        {
+          "tipo": "text",
+          "texto": "Pedido de demonstração nº <pedido>. Total: R$ 125,00.\nEste é um ambiente de demonstração do MVP da RevGás. O pedido é só um teste: nada é registrado, entregue ou cobrado.",
+          "opcoes": []
+        }
+      ]
+    }
+  ]
+}

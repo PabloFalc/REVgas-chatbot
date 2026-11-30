@@ -10,23 +10,25 @@ Projeto de Extensão 2026.2 (ICEV) para a **Flow**. Escopo, requisitos e fluxo e
 [`docs/project/`](./docs/project/specs.md).
 
 **Stack:** NestJS 11 (adapter **Fastify**, Node), **Drizzle ORM** (Postgres), **Redis**
-(ioredis — estado da conversa, rate limit, sessões), **nestjs-zod**/Zod (validação),
-**Better Auth** + **Resend** (login do painel por token Bearer — em **standby**), **Pino** (logs),
+(ioredis — estado da conversa, rate limit), **nestjs-zod**/Zod (validação), **Pino** (logs),
 **Biome** (lint/format), **Vitest** (unit + e2e).
 
-> **Status (2026-11-23):** o fluxo de pedido está completo e testado: conversa, cliente,
-> catálogo, pedido, endereço, assistente (IA), handoff e base de conhecimento, mais os clientes de
-> RevGás, WhatsApp, ViaCEP, Chatwoot e LLM. Cada cliente externo tem modo `fake`, então tudo roda
-> sem chaves. A auth do painel e o envio de email estão no código, mas em standby (ver
-> [auth.md](./docs/guides/modules/auth.md#status-standby)). Pendente: F05 (status do pedido),
-> painel da revenda e salvar vendas e conversas no Postgres (melhorias futuras, ver
-> [funcionalidades.md](./docs/project/funcionalidades.md)).
->
-> Limite conhecido: a chave RevGás disponível é só de leitura, então criar venda e cadastrar
-> cliente só foram exercitados contra o mock (`REVGAS_MODE=fake`).
+**Estado:** o fluxo de pedido, o handoff, a base de conhecimento e os clientes de RevGás,
+WhatsApp, ViaCEP, Chatwoot e LLM estão implementados. Cada cliente externo tem modo `fake`, então
+tudo roda sem chaves. A lista de funcionalidades entregues e das que ficaram como melhoria futura
+está em [funcionalidades.md](./docs/project/funcionalidades.md).
 
-Verificação atual: 1745 testes unitários (128 arquivos) e 60 e2e (8 arquivos). Teste de carga
-leve: 200 webhooks assinados, 10 concorrentes, p50 7 ms, p95 10 ms, 0 erros.
+Persistência: a conversa fica no Redis, com TTL. O Postgres guarda `bot_events` (métricas),
+`sale_attempts` (tentativas de venda) e `knowledge_chunks` (base de conhecimento).
+
+Modos do RevGás (`REVGAS_MODE`): `fake` (tudo simulado), `hybrid` (catálogo real, clientes e vendas
+simulados) e `live` (grava no ERP). O boot só aceita `live` com `REVGAS_ALLOW_LIVE_SALES=true`.
+Contra o ERP real foram exercitados apenas a leitura do catálogo e o pedido repetido de cliente
+já cadastrado; criar venda para cliente novo e cadastrar cliente passaram só em teste com mock.
+Permissões da chave: [revgas.md](./docs/guides/integrations/revgas.md).
+
+Para ver a contagem de testes de hoje, rode `pnpm test` (unitários) e `pnpm test:contract`
+(contrato de regressão).
 
 ---
 
@@ -94,7 +96,7 @@ Ao terminar, rode `pnpm metabase:stop`. Os volumes preservam a configuração.
 
 - **Node 24** e **pnpm 10.33.0** (o pnpm está fixado em `packageManager`).
 - **Docker** + Docker Compose (Postgres e Redis locais).
-- **Git** com os branches `develop`, `staging`, `main` (gitflow do projeto).
+- **Git**. O fluxo de branches (`develop`, `refactor`, `staging`, `main`) está em [ci-cd.md](./docs/guides/conventions/ci-cd.md).
 
 ---
 
@@ -108,8 +110,7 @@ pnpm db:migrate         # aplica as migrations Drizzle
 pnpm start:dev          # API em http://localhost:3100 — docs em /docs
 ```
 
-> O `.env` **não é versionado**. `BETTER_AUTH_SECRET` e as variáveis de email só são necessárias
-> ao ligar a auth (gere o secret com `openssl rand -base64 32`, mín. 32 chars). A `REVGAS_API_KEY` é solicitada ao suporte da RevGás e fica **só no servidor**.
+> O `.env` **não é versionado**. A `REVGAS_API_KEY` é solicitada ao suporte da RevGás e fica **só no servidor**.
 > Referência de cada variável:
 > [docs/guides/conventions/environment.md](./docs/guides/conventions/environment.md).
 
@@ -118,17 +119,26 @@ pnpm start:dev          # API em http://localhost:3100 — docs em /docs
 ## Imagem de produção
 
 O `Dockerfile` gera a imagem com o build, as dependências de produção (sem as de dev, então sem
-`drizzle-kit`), `drizzle/` e `knowledge/`. O contêiner sobe só a API (`node dist/main`); migrations e
-ingestão da base não rodam sozinhas. Rode cada uma uma vez, no contêiner, com as mesmas variáveis
-da API:
+`drizzle-kit`), `drizzle/` e `knowledge/`. O contêiner sobe a API (`node dist/main`) pelo
+`docker/entrypoint.sh`. Passos de um deploy:
 
-```bash
-node dist/cli/migrate.js     # aplica as migrations de drizzle/
-node dist/cli/kb-ingest.js   # indexa knowledge/base (precisa das migrations aplicadas)
-```
+1. **Migrations.** Suba o contêiner com `RUN_MIGRATIONS=true`: o entrypoint roda
+   `node dist/cli/migrate.js` antes da API e aborta o start se a migration falhar (o contêiner sai
+   com erro, sem subir a versão nova sobre um banco no meio do caminho). Sem a variável, nada roda.
+   Com mais de uma réplica, ligue a variável em uma só ou rode a migration à parte.
+2. **Ingestão da base de conhecimento (manual).** Não roda no entrypoint: chama a API de embedding
+   a cada start e, com `LLM_MODE=fake`, gravaria vetores simulados. Rode uma vez no contêiner, com as
+   mesmas variáveis da API, quando a base ou o modelo de embedding mudar (precisa das migrations):
 
-Rode as migrations antes de subir uma versão nova da API. A ingestão só é necessária quando a base
-ou o modelo de embedding mudar.
+   ```bash
+   node dist/cli/kb-ingest.js
+   ```
+
+3. **Conferir.** `GET /health` responde 200 com Postgres e Redis no ar e 503 se qualquer um cair. O
+   `HEALTHCHECK` da imagem usa essa rota.
+
+Em produção a validação de ambiente exige as variáveis da seção "Checklist de produção" de
+[environment.md](./docs/guides/conventions/environment.md).
 
 ---
 
@@ -142,8 +152,13 @@ ou o modelo de embedding mudar.
 | Produção | `pnpm start:prod` |
 | Lint · fix | `pnpm lint` · `pnpm lint:fix` |
 | Format | `pnpm format` |
+| Tipos | `pnpm exec tsc --noEmit --incremental false` |
+| Gates de código | `pnpm gates` (tamanho de arquivo, `any` e fronteiras de pasta; ver [AGENTS.md](./AGENTS.md#gates)) |
+| Verificação completa | `pnpm verify` (lint, tipos, gates e testes unitários; sem e2e) |
 | Testes unitários | `pnpm test` (não precisa de `.env`) |
-| Testes e2e | `pnpm test:e2e` (precisa de Postgres/Redis e de `BETTER_AUTH_SECRET`; ver [testing.md](./docs/guides/conventions/testing.md)) |
+| Contrato de regressão | `pnpm test:contract` (subconjunto dos unitários); com Postgres e Redis, `pnpm test:contract:e2e` |
+| Matriz de rastreabilidade | `pnpm matriz:sync` (reposiciona as linhas de `rastreabilidade/matriz.json`) |
+| Testes e2e | `pnpm test:e2e` (precisa de Postgres/Redis; ver [testing.md](./docs/guides/conventions/testing.md)) |
 | Simulador de chat | `pnpm chat` (ver [chat-simulator.md](./docs/guides/conventions/chat-simulator.md)) |
 | Indexar a base de conhecimento | `pnpm kb:ingest` (com `LLM_API_KEY` gera embeddings reais; sem ela usa vetores fake; ver [knowledge.md](./docs/guides/modules/knowledge.md)) |
 | Checagens com serviço real | `pnpm revgas:check` · `pnpm llm:check` · `pnpm rag:check` (usam chaves reais; `rag:check` só em dev) |
@@ -151,7 +166,8 @@ ou o modelo de embedding mudar.
 | Migrations no build (sem drizzle-kit) | `pnpm db:migrate:prod` (roda `node dist/cli/migrate.js`) |
 | Drizzle Studio | `pnpm db:studio` |
 | Infra local | `pnpm docker:init` / `pnpm docker:stop` |
-| Chatwoot local (handoff) | `pnpm chatwoot:prepare` (1ª vez) · `pnpm chatwoot:up` · `pnpm chatwoot:stop` (ver [chatwoot.md](./docs/guides/integrations/chatwoot.md)) |
+| Metabase local (métricas) | `pnpm metabase:up` · `pnpm metabase:provision` · `pnpm metabase:stop` (ver [metrics.md](./docs/guides/modules/metrics.md)) |
+| Chatwoot local (handoff) | `pnpm chatwoot:prepare` (1ª vez) · `pnpm chatwoot:up` · `pnpm chatwoot:setup` · `pnpm chatwoot:stop` (ver [chatwoot.md](./docs/guides/integrations/chatwoot.md)) |
 
 > **Commits:** `git commit` direto, seguindo conventional commits (`feat:`, `fix:`, `chore:`…).
 
@@ -162,15 +178,18 @@ ou o modelo de embedding mudar.
 ```
 src/
   config/         env (Zod), plugins (pino, swagger, cors, helmet, compress, under-pressure)
-  core/           cross-cutting: guards, filters, interceptors, pipes, errors, services/email (standby)
+  core/           cross-cutting: guards, filters, interceptors, pipes, errors
   infra/          database (Drizzle + schemas), cache (Redis), health
   integrations/   clientes externos, cada um com modo fake: revgas, whatsapp, chatwoot, llm, viacep
   modules/        domínio: conversation (fluxo e webhooks), customer, catalog, order, address,
-                  assistant (IA), handoff, knowledge (RAG); auth/ em standby
-  cli/            chat (simulador) e kb-ingest
+                  assistant (IA), handoff, knowledge (RAG)
+  cli/            chat (simulador), kb-ingest, migrate e metrics-seed-demo
   utils/          helpers (CPF, dinheiro, palavrões...)
 knowledge/        base de conhecimento (Markdown) e perguntas de avaliação
-scripts/          checagens com serviço real (revgas, llm, rag)
+scripts/          checagens com serviço real (revgas, llm, rag), gates de código e deploy/
+rastreabilidade/  matriz de requisitos (matriz.json) e o script que a sincroniza
+docker/           compose de produção, Chatwoot e Metabase
+drizzle/          migrations
 tests/            e2e (Vitest + supertest) e helpers
 ```
 
@@ -193,12 +212,8 @@ antes de mexer no código correspondente.
 
 ### Guias
 
-- **[auth.md](./docs/guides/modules/auth.md)** — autenticação do painel (Better Auth, só token
-  Bearer): status standby e como ligar, `AuthGuard`, fluxos de email e rotas.
 - **[chatwoot.md](./docs/guides/integrations/chatwoot.md)** — handoff para atendente via Chatwoot:
   Docker local, configuração da caixa e dos tokens, webhook, estados do handoff e limitações.
-- **[email-service.md](./docs/guides/services/email-service.md)** — `EmailService` (Resend),
-  standby, modo log-only em dev/test e templates.
 - **[api-doc.md](./docs/guides/conventions/api-doc.md)** — o decorator `@ApiDoc` (Swagger +
   validação da resposta com Zod).
 - **[environment.md](./docs/guides/conventions/environment.md)** — variáveis de ambiente e
@@ -207,6 +222,10 @@ antes de mexer no código correspondente.
   `deleteBy`/`signIn`/`signUpVerified`/`bearer` e armadilhas.
 - **[ci-cd.md](./docs/guides/conventions/ci-cd.md)** — workflows do `.github` e o gitflow
   develop/staging/main.
+- **[deploy.md](./docs/guides/conventions/deploy.md)** — deploy em produção (Dokploy) com os
+  scripts de `scripts/deploy/`.
+- **[AGENTS.md](./AGENTS.md)** — regras para quem altera o código (devs e IAs): comandos, gates e
+  o que não fazer.
 
 ### Segurança e arquitetura
 

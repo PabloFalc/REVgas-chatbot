@@ -6,6 +6,8 @@ import { env } from 'src/config/env';
 import { DRIZZLE } from 'src/infra/database/drizzle-client';
 import type * as schema from 'src/infra/database/schemas';
 import { botEvents } from 'src/infra/database/schemas/metrics/bot-events.table';
+import { REVGAS_SIMULATED } from 'src/integrations/revgas/revgas.client';
+import { errorName } from 'src/utils/error-name';
 import type { MetricEvent } from './contracts/metrics.types';
 
 @Injectable()
@@ -13,6 +15,7 @@ export class BotEventsRepository {
   constructor(
     @Inject(DRIZZLE) private readonly db: NodePgDatabase<typeof schema>,
     private readonly logger: PinoLogger,
+    @Inject(REVGAS_SIMULATED) private readonly isSimulated: boolean,
   ) {
     this.logger.setContext(BotEventsRepository.name);
   }
@@ -22,10 +25,10 @@ export class BotEventsRepository {
     try {
       void this.db
         .insert(botEvents)
-        .values({ ...event, occurredAt: new Date() })
-        .catch(() => this.warn());
-    } catch {
-      this.warn();
+        .values({ ...event, isSimulated: this.isSimulated, occurredAt: new Date() })
+        .catch((error: unknown) => this.warn(error));
+    } catch (error) {
+      this.warn(error);
     }
   }
 
@@ -38,7 +41,7 @@ export class BotEventsRepository {
       );
   }
 
-  private warn(): void {
-    this.logger.warn('Falha ao gravar métrica');
+  private warn(error: unknown): void {
+    this.logger.warn({ error: errorName(error) }, 'Falha ao gravar métrica');
   }
 }

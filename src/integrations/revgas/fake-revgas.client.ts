@@ -1,7 +1,6 @@
 import { CustomersFake } from './customers/customers.fake';
 import type { RevgasCustomer } from './customers/customers.schemas';
 import { DealsFake } from './deals/deals.fake';
-import type { RevgasDeal } from './deals/deals.schemas';
 import { EstablishmentsFake } from './establishments/establishments.fake';
 import { PaymentTypesFake } from './payment-types/payment-types.fake';
 import { ProductsFake } from './products/products.fake';
@@ -12,8 +11,8 @@ export { FAKE_ID_START } from './shared/fake';
 
 export type FakeRevgasOptions = {
   now?: () => number;
+  withoutTimestamps?: boolean;
   seedCustomers?: RevgasCustomer[];
-  dealsSource?: () => Promise<RevgasDeal[]>;
 };
 
 export class FakeRevgasClient implements RevgasClient {
@@ -28,9 +27,11 @@ export class FakeRevgasClient implements RevgasClient {
     this.establishments = new EstablishmentsFake();
     this.products = new ProductsFake();
     this.deals = new DealsFake();
-    this.paymentTypes = new PaymentTypesFake(options.dealsSource);
+    this.paymentTypes = new PaymentTypesFake();
     this.customers = new CustomersFake(options.seedCustomers);
-    this.sales = new SalesFake(this.customers, options.now);
+    this.sales = new SalesFake(this.customers, options.now, {
+      withoutTimestamps: options.withoutTimestamps,
+    });
   }
 
   ownsSale(id: number): boolean {

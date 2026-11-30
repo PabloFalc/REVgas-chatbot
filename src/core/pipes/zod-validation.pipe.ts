@@ -2,7 +2,7 @@ import { type ArgumentMetadata, Injectable, type PipeTransform } from '@nestjs/c
 import { APP_PIPE } from '@nestjs/core';
 import { isZodDto } from 'nestjs-zod/dto';
 import { ZodError } from 'zod';
-import { BadRequestError } from '../erros/http.errors';
+import { BadRequestError } from '../errors/http.errors';
 
 @Injectable()
 export class ZodValidationPipe implements PipeTransform {
@@ -20,6 +20,7 @@ export class ZodValidationPipe implements PipeTransform {
           details: error.issues,
         });
       }
+      throw error;
     }
   }
 }

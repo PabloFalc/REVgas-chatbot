@@ -1,4 +1,4 @@
-import { MASK, maskDocument, maskPhone } from '../../../utils/mask';
+import { MASK, maskDocument, maskPhone } from '../../../utils/personal-data/mask';
 
 export function maskQuery(query: Record<string, unknown>): Record<string, unknown> {
   const masked: Record<string, unknown> = {};

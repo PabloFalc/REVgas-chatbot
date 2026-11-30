@@ -20,32 +20,36 @@ Design: `docs/superpowers/specs/2026-11-09-handoff-chatwoot-design.md`.
 
 ## Estrutura
 
+Os auxiliares de teste ficam em `tests/support/integrations/chatwoot/webhook.testing.ts`.
+
 ```
 src/integrations/chatwoot/
   shared/          chatwoot.config (modo, variáveis e checagem do modo live)
   webhook/         webhook.schemas (Zod do payload), signature (HMAC + idade do timestamp),
                    chatwoot-webhook (assinatura, filtro de caixa/telefone, eco → DeskEvent)
-  testing/         webhook.testing.ts (payloads de exemplo; só para testes, fora do build)
   chatwoot.client.ts       interface ChatwootClient e token CHATWOOT_CLIENT
   http-chatwoot.client.ts  cliente real (API REST do Chatwoot, respostas validadas por Zod)
   fake-chatwoot.client.ts  simulador em memória
   chatwoot.factory.ts      createChatwootClient / createChatwootWebhook
   chatwoot.module.ts       ChatwootModule
 
-src/core/erros/chatwoot/   ChatwootError e mapChatwootError
+src/core/errors/chatwoot/   ChatwootError e mapChatwootError
 
 src/modules/handoff/
-  handoff.service.ts       fila, espelho, fim e expiração do handoff
+  handoff.service.ts       entrada do handoff: horário, rota, estado e delegação
+  handoff-opening.ts       pedido e abertura do ticket (opening antes do desk, queued depois)
+  handoff-closing.ts       saída da fila e fim vindo do desk
   handoff.repository.ts    estado, conversa atual, contato e dedup no Redis
-  desk.gateway.ts          saída para o Chatwoot (o serviço não importa integrations/)
+  desk/                    desk.gateway (saída para o Chatwoot; o serviço não importa integrations/),
+                           desk-mirror, desk-notices e desk-errors
   contracts/               tipos (HandoffReason, HandoffState…) e a nota de resumo (handoff-note.ts)
 
 src/modules/conversation/
   desk-webhook.controller.ts  POST /webhooks/chatwoot
   desk-events.service.ts      mensagem do atendente → WhatsApp; conversa resolvida → fim do handoff
-  flow/handoff.ts             resposta ao pedido de atendente (HANDOFF_CHOICE = 'handoff:request')
+  flow/human-handoff/handoff.ts             resposta ao pedido de atendente (HANDOFF_CHOICE = 'handoff:request')
 
-src/utils/service-hours.ts    parseServiceHours, isOpenAt, nextOpening (horário de atendimento)
+src/utils/time/service-hours.ts    parseServiceHours, isOpenAt, nextOpening (horário de atendimento)
 ```
 
 A rota do webhook do Chatwoot fica no `ConversationModule`; o `RoutesModule` continua importando só
@@ -60,7 +64,8 @@ ele.
 | `off` | Sem Chatwoot: o pedido de atendente responde com o telefone da revenda (`STORE_PHONE`), não há espelho e o webhook responde 401. |
 
 Padrão (variável vazia): `live` se houver `CHATWOOT_API_TOKEN`, senão `off`. Os testes e2e forçam
-`fake` em `vitest.config.e2e.ts`. Variáveis:
+`fake` em `vitest.config.e2e.ts`. Com `NODE_ENV=production`, o bot não sobe com `fake`, e `off` exige
+`STORE_PHONE`; sem Chatwoot live, o cliente precisa de um canal humano. Variáveis:
 [environment.md](../conventions/environment.md#chatwoot-handoff-para-atendente).
 
 ## Subir o Chatwoot local (Docker)
@@ -103,6 +108,53 @@ subir (migrações novas).
 
 ## Configurar o Chatwoot (primeira vez)
 
+O script `docker/chatwoot/setup.rb` faz toda a configuração e pode rodar quantas vezes for preciso
+(não duplica nada nem troca senha de usuário que já existe). Ele cria o administrador, a conta, a
+caixa de entrada API "WhatsApp Bot" (com o webhook e a atribuição automática desligada), o Agent Bot
+"RevGás Bot", os atendentes pedidos e remove a trava de onboarding da instalação, que senão
+redireciona o painel para `/installation/onboarding`.
+
+Do zero, com `docker/chatwoot.env` preenchido:
+
+```bash
+pnpm chatwoot:prepare
+pnpm chatwoot:up
+CW_ADMIN_PASSWORD='...' CW_AGENT_EMAILS='ana@revgas.local,bia@revgas.local' CW_AGENT_PASSWORD='...' pnpm chatwoot:setup
+```
+
+No fish, use `env CW_ADMIN_PASSWORD='...' ... pnpm chatwoot:setup`. Espere o Rails terminar de subir
+antes do `setup` (veja o passo 5 da subida). As senhas vêm do ambiente de quem chama, não ficam em
+argumento do comando `docker`.
+
+Variáveis do setup:
+
+| Variável | Padrão | Observação |
+| --- | --- | --- |
+| `CW_ADMIN_PASSWORD` | sem padrão | Obrigatória só se o administrador ainda não existe. |
+| `CW_ADMIN_EMAIL` | `admin@revgas.local` | |
+| `CW_ACCOUNT_NAME` | `RevGás Local` | |
+| `CW_WEBHOOK_URL` | `http://host.docker.internal:3100/webhooks/chatwoot` | Em produção, a URL pública do bot. |
+| `CW_AGENT_EMAILS` | vazio | Lista separada por vírgula. Cria cada atendente com papel `agent`, e-mail confirmado, e o adiciona à caixa. Vazio não cria ninguém. |
+| `CW_AGENT_PASSWORD` | sem padrão | Senha inicial dos atendentes novos; obrigatória se `CW_AGENT_EMAILS` não for vazia. |
+| `CW_API_TOKEN`, `CW_BOT_TOKEN`, `CW_WEBHOOK_SECRET` | sem padrão | Informe as três juntas para gravar esses valores como token do administrador, token do Agent Bot e segredo da caixa (mínimo de 20, 20 e 16 caracteres). Nesse modo o script não imprime segredos, só `CHATWOOT_ACCOUNT_ID` e `CHATWOOT_INBOX_ID`. Usado no deploy: [deploy.md](../conventions/deploy.md). |
+| `CW_EXPECT_ACCOUNT_ID`, `CW_EXPECT_INBOX_ID` | vazio | Opcionais, só no modo acima. Se o id real for outro, o script aborta e desfaz a transação. |
+
+O Chatwoot exige senha com maiúscula, minúscula, número e caractere especial. Atendente que já existe
+mantém a senha e o papel atuais. Peça para cada um trocar a senha no primeiro acesso.
+
+O script imprime linhas `OUT:CHAVE=valor`. Copie-as para o `.env` do bot sem o prefixo `OUT:`
+(`CHATWOOT_MODE`, `CHATWOOT_ACCOUNT_ID`, `CHATWOOT_INBOX_ID`, `CHATWOOT_API_TOKEN`,
+`CHATWOOT_BOT_TOKEN`, `CHATWOOT_WEBHOOK_SECRET`) e reinicie o bot. Elas têm tokens: não as cole em
+chat, issue nem log. Para filtrar só as linhas, adicione `| grep '^OUT:'` ao comando.
+
+Para um deploy, o compose de produção roda o mesmo script no serviço `chatwoot-setup`, com `CW_WEBHOOK_URL`
+apontando para o bot ([deploy.md](../conventions/deploy.md)). Depois de mudar `setup.rb`, rode
+`node scripts/deploy/sync-chatwoot-setup.mjs` para atualizar a cópia embutida em `docker/compose.prod.yaml`.
+
+### Configuração manual (alternativa)
+
+Sem o script, o equivalente pelo painel:
+
 1. Abra `http://localhost:3000`, crie o **administrador** e a **conta** (o cadastro público fica
    desligado: `ENABLE_ACCOUNT_SIGNUP=false`). Se o assistente de boas-vindas travar o painel, conclua
    ou pule as etapas dele.
@@ -140,9 +192,11 @@ O estado fica no Redis, por telefone, separado do pedido (que expira em 15 min).
 | `active` | Atendente (o bot só repassa ao Chatwoot) | 1ª mensagem humana | Conversa resolvida no Chatwoot → nenhum; 24 h sem mensagem do atendente → nenhum |
 
 - **Gatilhos:** o botão "Falar com atendente" (id `handoff:request`, comando global, vale em qualquer
-  etapa), as palavras de `asksForAgent` (`flow/handoff.ts`: `atendente`, `falar com alguem`,
+  etapa), as palavras de `asksForAgent` (`flow/human-handoff/handoff-intent.ts`: `atendente`, `falar com alguem`,
   `humano`) e a etapa `saleFailed` ("Tentar de novo" ou "Falar com atendente"). Os guard rails usam
-  o mesmo ponto de entrada (`FlowTools.requestHandoff`) com outros motivos. Quando só a IA entende
+  o mesmo ponto de entrada (`FlowTools.requestHandoff`) com outros motivos. As exceções comerciais
+  também abrem handoff: venda rejeitada (`sale_rejected`), quantidade acima de 10 (`quantity_limit`,
+  com a quantidade pedida na nota) e pedido de cancelamento sem rascunho (`sale_cancellation`). Quando só a IA entende
   que o cliente quer um atendente, o bot **não** transfere: oferece o botão (decisão de 2026-11-15,
   ver [fluxo.md](../../project/fluxo.md#handoff-para-atendente)).
 - **Entrada na fila:** o bot cria ou reaproveita o contato e a conversa, muda para `open` (sem
@@ -150,6 +204,11 @@ O estado fica no Redis, por telefone, separado do pedido (que expira em 15 min).
   pagamento, total, nome). Sem CPF. Se a identidade ainda não foi confirmada, a nota diz isso e não
   leva nome, endereço nem pedido. A resposta ao cliente é só o texto do handoff, sem repetir a
   pergunta da etapa.
+- **Etiqueta e prioridade:** depois de gravar `queued`, o bot aplica a etiqueta do motivo
+  (`POST /conversations/{id}/labels`, que sobrescreve as etiquetas da conversa) e a prioridade
+  (`POST /conversations/{id}/toggle_priority`, só `urgent` e `high`; `normal` não chama a API),
+  ambas com o token de API. Cada falha vira `warn` e o handoff continua na fila. Corpos conferidos
+  na documentação pública v4.19; ainda não exercitados contra uma instância real.
 - **Fora do horário** (`SERVICE_HOURS`, fuso fixo `America/Fortaleza`): o bot avisa que está
   fechado, diz quando abre e pede que o cliente mande "oi" quando abrir. Segue na fila.
 - **Ao virar `active`:** o pedido em andamento e o lembrete são apagados. As mensagens do cliente vão
@@ -157,14 +216,14 @@ O estado fica no Redis, por telefone, separado do pedido (que expira em 15 min).
   etc. Mensagem de vazamento ou cheiro de gás também não recebe resposta do bot (decisão do usuário,
   2026-11-10): ela é repassada e o bot deixa a nota interna "Emergência: cliente relatou possível
   vazamento de gás" (`HandoffService.flagEmergency`).
-- **Emergência em `queued`:** o cliente recebe o texto de segurança e "Você já está na fila...", e a
+- **Emergência em `queued`:** o cliente recebe o texto de segurança e "Seu atendimento já está na fila...", e a
   conversa ganha a mesma nota interna de emergência.
 - **Mensagem do atendente → WhatsApp:** `*Maria (atendente):* texto`. Notas internas não vão ao
   cliente. Se a Meta recusar por janela de 24 h (código 131047), o bot deixa uma nota avisando. A
   recusa chega tanto na resposta do envio quanto, de forma assíncrona, como status `failed` do
   webhook do WhatsApp; nos dois casos a nota vai para a conversa em `queued` ou `active`.
-- **Venda criada pelo bot em `queued`:** resolve a conversa com a nota "Venda #N criada pelo bot,
-  saiu da fila." e apaga o estado. "Cancelar" não tira o cliente da fila.
+- **Mensagem do cliente em `queued`:** o bot não segue o fluxo do pedido nem manda lembrete; só
+  responde que o cliente está na fila e espelha a mensagem. "Cancelar" não tira o cliente da fila.
 - **Expiração:** preguiçosa, conferida quando o cliente escreve ou o handoff é consultado (sem
   varredura). Ao expirar: nota "Handoff expirado, o bot voltou a atender.", conversa resolvida
   (melhor esforço) e estado apagado.
@@ -192,9 +251,9 @@ ao cliente. Há ainda dedup pelo id da mensagem.
 
 ### CPF
 
-Dígitos de CPF **nunca** chegam ao Chatwoot. Nas etapas `askCpf` e `askCpfPrefix` a mensagem do
-cliente vai como `[CPF ocultado]`; em qualquer etapa, trechos que casam com o padrão de CPF
-(`src/utils/cpf`) são trocados pelo mesmo texto. A nota de resumo não tem campo de CPF.
+Dígitos de CPF **nunca** chegam ao Chatwoot. Nas etapas `askCpf`, `askCpfPrefix` e `confirmCpf` a mensagem
+do cliente vai como `[CPF ocultado]`; em qualquer etapa, trechos que casam com o padrão de CPF
+(`src/utils/personal-data/cpf`) são trocados pelo mesmo texto. A nota de resumo não tem campo de CPF.
 
 ## Webhook
 
@@ -202,7 +261,7 @@ cliente vai como `[CPF ocultado]`; em qualquer etapa, trechos que casam com o pa
 
 1. Confere `X-Chatwoot-Signature: sha256=<hex>`: HMAC-SHA256 de `` `${timestamp}.${corpo cru}` ``
    com `CHATWOOT_WEBHOOK_SECRET`, em tempo constante. O corpo cru exige `rawBody: true` (já ligado
-   em `main.ts` e `tests/setup-e2e.ts`).
+   em `main.ts` e `tests/e2e/setup-e2e.ts`).
 2. O Chatwoot não confere a idade do `X-Chatwoot-Timestamp` (segundos Unix); **nós** recusamos
    diferença maior que **300 s**.
 3. Sem segredo configurado (ou modo `off`), recusa tudo: 401. Nunca aceita sem assinatura.
@@ -217,7 +276,7 @@ Eventos tratados: `message_created` (mensagem do atendente) e `conversation_stat
 
 ## Erros
 
-`src/core/erros/chatwoot/chatwoot.errors.ts`. Todos estendem `ChatwootError` (`kind`, `status`).
+`src/core/errors/chatwoot/chatwoot.errors.ts`. Todos estendem `ChatwootError` (`kind`, `status`).
 
 | Erro (`kind`) | Quando |
 | --- | --- |
@@ -235,7 +294,7 @@ fila, o cliente recebe a resposta antiga com o telefone da revenda.
 
 `pnpm test` e `pnpm test:e2e` usam `CHATWOOT_MODE=fake` e não precisam do Chatwoot. Para ver o que o
 bot enviou ao Chatwoot nos e2e, pegue o simulador com `app.get(CHATWOOT_CLIENT)`; exemplo em
-`tests/conversation/chatwoot-webhook.e2e.spec.ts`.
+`tests/e2e/conversation/chatwoot-webhook.e2e.spec.ts`.
 
 ## Limitações conhecidas
 
@@ -258,6 +317,11 @@ bot enviou ao Chatwoot nos e2e, pegue o simulador com `app.get(CHATWOOT_CLIENT)`
 
 ## Armadilhas
 
+- **Conversa apagada no painel:** o bot guarda o id da conversa no Redis (`handoff:thread`). Se a
+  conversa for apagada, a próxima chamada recebe 404 (`not_found`); o bot descarta estado, thread e
+  contato do telefone e abre uma conversa nova (log `Conversa não existe mais no Chatwoot; abrindo
+  outra`). No espelho e no pedido de atendente ele tenta de novo uma vez na conversa nova; numa
+  mensagem repassada a um atendente ativo, essa mensagem se perde e o cliente volta para o bot.
 - **Janela de 24 h da Meta:** o atendente só escreve até 24 h depois da última mensagem do cliente;
   por isso o bot pede que o cliente mande "oi" quando a revenda abrir.
 - **Atrás de Nginx**, ative `underscores_in_headers on;`, senão o header `api_access_token` das

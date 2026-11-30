@@ -1,6 +1,7 @@
 import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
+import { errorName } from 'src/utils/error-name';
 import { BotEventsRepository } from './bot-events.repository';
 
 const RETENTION_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -17,7 +18,7 @@ export class MetricsRetention implements OnModuleInit, OnModuleDestroy {
   }
 
   onModuleInit(): void {
-    if (env.NODE_ENV === 'test' || !env.METRICS_ENABLED) return;
+    if (!env.SCHEDULERS_ENABLED || !env.METRICS_ENABLED) return;
     void this.prune();
     this.timer = setInterval(() => void this.prune(), RETENTION_INTERVAL_MS);
     this.timer.unref();
@@ -30,8 +31,8 @@ export class MetricsRetention implements OnModuleInit, OnModuleDestroy {
   private async prune(): Promise<void> {
     try {
       await this.events.prune();
-    } catch {
-      this.logger.warn('Falha ao remover métricas vencidas');
+    } catch (error) {
+      this.logger.warn({ error: errorName(error) }, 'Falha ao remover métricas vencidas');
     }
   }
 }

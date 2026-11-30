@@ -1,0 +1,226 @@
+{
+  "jornada": "01-cliente-novo-compra-com-troco",
+  "cliente": "novo",
+  "entradas": [
+    "texto: oi",
+    "texto: Maria da Silva",
+    "texto: 529.982.247-25",
+    "texto: 64000-000",
+    "texto: 120",
+    "escolha: address:ok",
+    "escolha: product:1",
+    "escolha: qty:2",
+    "escolha: pay:MONEY",
+    "escolha: change:yes",
+    "texto: 250",
+    "confirmar revisão 1 (current)"
+  ],
+  "turnos": [
+    {
+      "entrada": "texto: oi",
+      "passo": "- -> askName",
+      "revisao": null,
+      "respostas": [
+        {
+          "text": "Olá! Ainda não temos seu cadastro, então preciso de alguns dados para fazer seu pedido.\nQual é o seu nome completo?"
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "texto: Maria da Silva",
+      "passo": "askName -> askCpf",
+      "revisao": null,
+      "respostas": [
+        {
+          "text": "Obrigado! Agora me passa seu CPF, só os números."
+        }
+      ],
+      "vendas": [],
+      "ia": [
+        "readName"
+      ],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "texto: 529.982.247-25",
+      "passo": "askCpf -> askNewAddress",
+      "revisao": null,
+      "respostas": [
+        {
+          "text": "Qual o endereço de entrega? Mande o CEP ou o endereço completo."
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "texto: 64000-000",
+      "passo": "askNewAddress -> askAddressField",
+      "revisao": null,
+      "respostas": [
+        {
+          "text": "Qual é o número? Se não tiver, mande S/N."
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "texto: 120",
+      "passo": "askAddressField -> confirmAddress",
+      "revisao": null,
+      "respostas": [
+        {
+          "body": "É esse o endereço?\nRua das Flores, 120 – Centro, Teresina/PI",
+          "buttons": [
+            "address:ok | Está certo",
+            "address:retype | Corrigir"
+          ]
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "escolha: address:ok",
+      "passo": "confirmAddress -> chooseProduct",
+      "revisao": null,
+      "respostas": [
+        {
+          "body": "Qual gás você quer?",
+          "buttonText": "Ver produtos",
+          "sections": [
+            {
+              "title": null,
+              "rows": [
+                "product:1 | Botijão P13 | ",
+                "product:2 | Botijão P45 | ",
+                "product:3 | Água mineral 20L | "
+              ]
+            }
+          ]
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "escolha: product:1",
+      "passo": "chooseProduct -> chooseQuantity",
+      "revisao": null,
+      "respostas": [
+        {
+          "body": "Quantos Botijão P13 você quer?",
+          "buttons": [
+            "qty:1 | 1",
+            "qty:2 | 2",
+            "qty:other | Outra"
+          ]
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "escolha: qty:2",
+      "passo": "chooseQuantity -> choosePayment",
+      "revisao": null,
+      "respostas": [
+        {
+          "body": "O pagamento é feito na entrega. Como você prefere pagar?",
+          "buttons": [
+            "pay:PIX | Pix",
+            "pay:MONEY | Dinheiro",
+            "pay:CARTAO_DE_CREDITO | Cartão de crédito"
+          ]
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "escolha: pay:MONEY",
+      "passo": "choosePayment -> askNeedsChange",
+      "revisao": null,
+      "respostas": [
+        {
+          "body": "Total: R$ 220,00. Vai precisar de troco?",
+          "buttons": [
+            "change:no | Não preciso",
+            "change:yes | Sim"
+          ]
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "escolha: change:yes",
+      "passo": "askNeedsChange -> askChangeAmount",
+      "revisao": null,
+      "respostas": [
+        {
+          "text": "Troco para quanto?"
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "texto: 250",
+      "passo": "askChangeAmount -> summary",
+      "revisao": 1,
+      "respostas": [
+        {
+          "body": "Confira seu pedido:\n2× Botijão P13\nRua das Flores, 120 – Centro\nDinheiro (troco para R$ 250,00)\nTotal: R$ 220,00\nO pagamento é feito na entrega.",
+          "buttons": [
+            "summary:confirm:1:00000001 | Confirmar",
+            "summary:fix | Corrigir",
+            "summary:cancel | Cancelar pedido"
+          ]
+        }
+      ],
+      "vendas": [],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    },
+    {
+      "entrada": "escolha: summary:confirm:1:00000001",
+      "passo": "summary -> -",
+      "revisao": null,
+      "respostas": [
+        {
+          "text": "Pedido nº 4500 registrado na revenda. Total: R$ 220,00.\nO pagamento é feito na entrega. Se precisar de algo, é só chamar."
+        }
+      ],
+      "vendas": [
+        "registered x2"
+      ],
+      "ia": [],
+      "handoff": [],
+      "erro": null
+    }
+  ]
+}

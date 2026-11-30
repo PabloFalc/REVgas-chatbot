@@ -1,6 +1,8 @@
 export interface InterpretContext {
   products: string[];
   payments: { type: string; label: string }[];
+  step?: string;
+  order?: { product?: string; quantity?: number; payment?: string };
 }
 
 export type InterpretationTopic =

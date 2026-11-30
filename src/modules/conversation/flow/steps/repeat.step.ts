@@ -1,4 +1,3 @@
-import { normalizeText } from 'src/utils/text';
 import {
   type AskFn,
   type FlowTools,
@@ -9,11 +8,13 @@ import {
   type StepResult,
   ToolError,
 } from '../flow.types';
-import { freeText } from '../free-text';
-import { choiceOf, textOf } from '../input';
-import { msg } from '../messages';
-import { nextStep } from '../next-step';
-import { buttons } from '../replies';
+import { msg } from '../messages/messages';
+import { buttons } from '../messages/replies';
+import { nextStep } from '../routing/next-step';
+import { freeText } from '../understanding/free-text';
+import { choiceOf, textOf } from '../understanding/input';
+import { matchOption } from '../understanding/options/option-match';
+import { yesNo } from '../understanding/options/typed-answers';
 
 const ORDER_FIELDS = [
   'product',
@@ -25,16 +26,19 @@ const ORDER_FIELDS = [
   'pendingAddressText',
 ] as const;
 
-const TYPED_CHOICES = new Map([
-  ['sim', 'yes'],
-  ['repetir', 'yes'],
-  ['novo', 'new'],
-  ['novo pedido', 'new'],
-  ['nao', 'new'],
-]);
+const REPEAT_LABELS = ['repetir', 'repete', 'mesmo pedido', 'o mesmo', 'igual'];
+const NEW_LABELS = ['novo', 'novo pedido', 'outro', 'outro pedido', 'diferente'];
 
 function typedChoice(raw: string | null): string | null {
-  return raw === null ? null : (TYPED_CHOICES.get(normalizeText(raw)) ?? null);
+  if (raw === null) return null;
+  const answer = yesNo(raw);
+  if (answer === 'yes') return 'yes';
+  if (answer === 'no') return 'new';
+  const found = matchOption(raw, [
+    { id: 'yes', labels: REPEAT_LABELS },
+    { id: 'new', labels: NEW_LABELS },
+  ]);
+  return found.kind === 'match' ? found.id : null;
 }
 
 async function findOffer(state: OrderState, tools: FlowTools): Promise<RepeatOffer | null> {

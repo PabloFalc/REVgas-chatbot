@@ -2,17 +2,22 @@ import {
   type FlowInput,
   type FlowTools,
   type OrderState,
+  type Step,
   type StepResult,
   ToolError,
 } from './flow.types';
-import { readFirstMessage } from './free-text';
-import { globalCommand } from './global-commands';
-import { textOf } from './input';
-import { msg } from './messages';
-import { text } from './replies';
+import { globalCommand } from './global-commands/global-commands';
+import { msg } from './messages/messages';
+import { text } from './messages/replies';
+import { nextStep } from './routing/next-step';
+import { withoutQuestionMode } from './routing/repeat-question';
 import { handlers, start } from './steps';
+import { readFirstMessage } from './understanding/first-message';
+import { textOf } from './understanding/input';
 
 export { ToolError };
+
+const ADDRESS_TYPING_STEPS: Step[] = ['askNewAddress', 'askAddressField'];
 
 function wrapTools(tools: FlowTools): FlowTools {
   const wrapped: Record<string, unknown> = {};
@@ -40,13 +45,29 @@ async function route(
   const global = await globalCommand(state, input, tools);
   if (global) return global;
   const handle = state ? handlers[state.step] : undefined;
-  if (state && handle) return handle(state, input, tools);
-  const raw = state ? null : textOf(input);
+  if (state && handle) {
+    const current = ADDRESS_TYPING_STEPS.includes(state.step) ? state : withoutQuestionMode(state);
+    return handle(current, input, tools);
+  }
+  return beginConversation(state ? null : textOf(input), input, tools);
+}
+
+async function beginConversation(
+  raw: string | null,
+  input: FlowInput,
+  tools: FlowTools,
+): Promise<StepResult> {
   const first = raw === null ? null : await readFirstMessage(raw, tools);
   if (first?.kind === 'routed') return first.result;
   const seed = first?.seed ?? { fields: {}, replies: [] };
   const started = await start(input, tools, seed.fields);
   const [greeting, ...rest] = started.replies;
+  const only = started.state?.addresses?.length === 1 ? started.state.addresses[0] : null;
+  if (seed.selfAddress && started.state?.step === 'chooseAddress' && only) {
+    const advanced = await nextStep({ ...started.state, address: only }, tools);
+    const replies = greeting ? [greeting, ...seed.replies, ...advanced.replies] : advanced.replies;
+    return { ...advanced, replies };
+  }
   const replies = greeting ? [greeting, ...seed.replies, ...rest] : seed.replies;
   return { ...started, replies };
 }
@@ -74,7 +95,7 @@ export async function runFlow(
   } catch (error) {
     if (error instanceof ToolError) {
       onToolError?.(error);
-      return { state, replies: [text(msg.unavailable)] };
+      return { state: error.state ?? state, replies: [text(msg.unavailable)] };
     }
     throw error;
   }

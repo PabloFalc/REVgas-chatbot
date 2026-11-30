@@ -2,7 +2,7 @@ import { FakeRevgasClient } from './fake-revgas.client';
 import { createHttpRevgasClient } from './http-revgas.client';
 import { HybridRevgasClient } from './hybrid-revgas.client';
 import type { RevgasClient } from './revgas.client';
-import type { RevgasConfig } from './shared/revgas.config';
+import { isSimulatedMode, type RevgasConfig } from './shared/revgas.config';
 import { RevgasHttp, type RevgasLogger } from './shared/revgas-http';
 
 export type CreateRevgasClientDeps = {
@@ -19,7 +19,7 @@ export function createRevgasClient(
 ): RevgasClient {
   const logger = deps.logger ?? noopLogger;
 
-  if (deps.nodeEnv === 'production' && config.mode !== 'live') {
+  if (deps.nodeEnv === 'production' && isSimulatedMode(config.mode)) {
     logger.warn(
       { mode: config.mode },
       `Cliente RevGás rodando simulado em produção (REVGAS_MODE=${config.mode})`,
@@ -44,8 +44,5 @@ export function createRevgasClient(
     return live;
   }
 
-  return new HybridRevgasClient(
-    live,
-    new FakeRevgasClient({ dealsSource: () => live.deals.listAll() }),
-  );
+  return new HybridRevgasClient(live, new FakeRevgasClient());
 }

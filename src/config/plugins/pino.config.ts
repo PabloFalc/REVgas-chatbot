@@ -3,46 +3,24 @@ import { Logger, LoggerModule, type Params, PinoLogger } from 'nestjs-pino';
 import { type LoggerOptions, stdSerializers } from 'pino';
 import { env } from 'src/config/env';
 import type { AppSetup } from '../setup';
+import { REDACT_PATHS, redactCensor, redactPii, redactUrl, sanitizeErr } from './log-redaction';
 import { createLogStream } from './log-stream';
+import { maskLogLine } from './mask-log-line';
 
 const isDev = env.NODE_ENV === 'development';
-const isProd = env.NODE_ENV === 'production';
-const isTest = env.NODE_ENV === 'test';
 
-const level = env.LOG_LEVEL ?? (isTest ? 'silent' : isDev ? 'debug' : 'info');
+const level = env.LOG_LEVEL ?? (isDev ? 'debug' : 'info');
 
 type PinoRequest = IncomingMessage & { id?: string | number };
 
-const SECRET_REDACT_PATHS = [
-  'req.headers.authorization',
-  'req.headers.cookie',
-  'res.headers["set-cookie"]',
-  'authorization',
-  '*.authorization',
-  '*.cookie',
-  'password',
-  '*.password',
-  'token',
-  '*.token',
-  'accessToken',
-  '*.accessToken',
-  'refreshToken',
-  '*.refreshToken',
-  'secret',
-  '*.secret',
-];
-
-const PII_REDACT_PATHS = ['email', '*.email', 'to', '*.to'];
-
-const REDACT_PATHS = isProd ? [...SECRET_REDACT_PATHS, ...PII_REDACT_PATHS] : SECRET_REDACT_PATHS;
+function normalizeLogArgs(args: unknown[]): unknown[] {
+  const [first, ...rest] = args;
+  return first instanceof Error
+    ? [{ err: first }, ...(typeof rest[0] === 'string' ? rest : [first.message, ...rest])]
+    : args;
+}
 
 const SILENCED_ROUTES = new Set(['/health']);
-
-const SECRET_QUERY_PARAMS = /([?&]hub\.verify_token=)[^&]*/g;
-
-export function redactUrl(url = ''): string {
-  return url.replace(SECRET_QUERY_PARAMS, '$1[REDACTED]');
-}
 
 export const pino: AppSetup = app => {
   app.useLogger(app.get(Logger));
@@ -56,9 +34,16 @@ const baseOptions: LoggerOptions = {
         service: process.env.npm_package_name ?? 'api',
         env: env.NODE_ENV,
       },
-  redact: { paths: REDACT_PATHS, censor: '[REDACTED]' },
+  redact: { paths: REDACT_PATHS, censor: redactCensor },
+  formatters: { log: object => redactPii(object) },
+  hooks: {
+    logMethod(args, method) {
+      method.apply(this, normalizeLogArgs(args) as Parameters<typeof method>);
+    },
+    streamWrite: line => maskLogLine(line, redactPii),
+  },
   serializers: {
-    err: stdSerializers.err,
+    err: (error: Error) => sanitizeErr(stdSerializers.err(error)),
     req: (req: PinoRequest) => ({ id: req.id, method: req.method, url: redactUrl(req.url) }),
     res: (res: ServerResponse) => ({ statusCode: res.statusCode }),
   },

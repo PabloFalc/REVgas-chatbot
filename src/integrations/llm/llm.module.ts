@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { env } from '../../config/env';
 import { createLogger } from '../../config/plugins/pino.config';
-import { EMBEDDING_CLIENT } from './embedding.client';
+import { EMBEDDING_CLIENT } from './embedding/embedding.client';
 import { LLM_CLIENT } from './llm.client';
 import { createEmbeddingClient, createLlmClient } from './llm.factory';
 import { resolveEmbeddingConfig } from './shared/embedding.config';
