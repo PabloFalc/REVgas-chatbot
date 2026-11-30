@@ -32,8 +32,9 @@ export function toOpening(input: {
   };
 }
 
-export function toQueued(state: HandoffState): HandoffState {
-  return { ...state, status: 'queued' };
+export function toQueued(state: HandoffState, reason?: HandoffReason): HandoffState {
+  const keep = !reason || state.reason === 'emergency';
+  return { ...state, status: 'queued', ...(keep ? {} : { reason }) };
 }
 
 export function touchAgent(state: HandoffState, now: Date): HandoffState {
