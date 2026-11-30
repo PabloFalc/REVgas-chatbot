@@ -3,7 +3,7 @@ import { env } from 'src/config/env';
 import type { RedisService } from 'src/infra/cache/redis.service';
 import { createFakeCache } from 'src/infra/cache/testing/fake-cache';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { DeskMirrorService } from '../handoff/desk-mirror.service';
+import type { DeskMirrorService } from '../handoff/desk/desk-mirror.service';
 import type { HandoffService } from '../handoff/handoff.service';
 import type { BotEventsRepository } from '../metrics/bot-events.repository';
 import type { OrderState } from './flow/flow.types';

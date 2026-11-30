@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { LlmUsage } from './llm.schemas';
+import type { LlmUsage } from '../llm.schemas';
 
 export interface EmbeddingRequest {
   operation: string;

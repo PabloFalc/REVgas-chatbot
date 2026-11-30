@@ -1,6 +1,6 @@
 # Variáveis de ambiente
 
-A configuração do app é **validada no boot** por um schema Zod em `src/config/env.ts` (a **fonte
+A configuração do app é **validada no boot** por um schema Zod em `src/config/env.ts`, montado a partir de `src/config/env-schema/` (a **fonte
 da verdade**). O `process.env` é parseado uma vez; se algo obrigatório faltar ou for inválido, a
 aplicação **não sobe** (fail-closed). Todo o código importa `env` desse módulo — nunca lê
 `process.env` direto.

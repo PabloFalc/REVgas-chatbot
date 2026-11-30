@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { FakeEmbeddingClient } from './fake-embedding.client';
+import { FakeEmbeddingClient } from './embedding/fake-embedding.client';
+import { OpenAiCompatibleEmbeddingClient } from './embedding/openai-compatible-embedding.client';
 import { FakeLlmClient } from './fake-llm.client';
 import { createEmbeddingClient, createLlmClient } from './llm.factory';
-import { OpenAiCompatibleEmbeddingClient } from './openai-compatible-embedding.client';
 import { OpenAiCompatibleLlmClient } from './openai-compatible-llm.client';
 import type { EmbeddingConfig } from './shared/embedding.config';
 import type { LlmConfig } from './shared/llm.config';

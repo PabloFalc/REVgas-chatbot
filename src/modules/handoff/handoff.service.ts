@@ -2,35 +2,24 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
-import { hideCpfs } from 'src/utils/cpf';
-import { maskPhone } from 'src/utils/mask';
 import { isOpenAt, nextOpening, type ServiceWindow } from 'src/utils/service-hours';
 import type {
   HandoffOutcome,
   HandoffRequest,
-  HandoffState,
   HandoffStatus,
   ServiceHoursInfo,
 } from './contracts/handoff.types';
-import { handoffNote, LEFT_NOTE } from './contracts/handoff-note';
-import { DeskGateway } from './desk.gateway';
-import { errorKind, isGone, isUnknownOutcome, warnDesk } from './desk-errors';
-import { DeskMirrorService } from './desk-mirror.service';
-import { DeskNoticesService, type EmergencyResult } from './desk-notices.service';
+import { DeskGateway } from './desk/desk.gateway';
+import { warnDesk } from './desk/desk-errors';
+import { DeskMirrorService } from './desk/desk-mirror.service';
+import { DeskNoticesService, type EmergencyResult } from './desk/desk-notices.service';
 import { HandoffRepository } from './handoff.repository';
 import { HANDOFF_CLOCK, type HandoffClock, SERVICE_HOURS } from './handoff.tokens';
 import { HandoffActiveStateService } from './handoff-active-state.service';
-import { emitHandoffEvent, resolveCycle } from './handoff-metrics';
-import {
-  canLeave,
-  isExpired,
-  toActive,
-  toOpening,
-  toQueued,
-  touchAgent,
-  withQueueReply,
-} from './handoff-state';
-import { ticketMetaFor } from './needs-human';
+import { HandoffClosing } from './handoff-closing';
+import { emitHandoffEvent } from './handoff-metrics';
+import { HandoffOpening } from './handoff-opening';
+import { canLeave, isExpired, toActive, touchAgent, withQueueReply } from './handoff-state';
 
 export type { EmergencyResult };
 
@@ -38,6 +27,8 @@ export type { EmergencyResult };
 export class HandoffService {
   private readonly clock: HandoffClock;
   private readonly hours: ServiceWindow[];
+  private readonly opening: HandoffOpening;
+  private readonly closing: HandoffClosing;
 
   constructor(
     private readonly repo: HandoffRepository,
@@ -53,6 +44,18 @@ export class HandoffService {
     this.clock = clock ?? { now: () => new Date() };
     this.hours = hours ?? [];
     this.logger.setContext(HandoffService.name);
+    const collaborators = {
+      repo,
+      desk,
+      mirror,
+      active,
+      notices,
+      logger,
+      clock: this.clock,
+      events,
+    };
+    this.opening = new HandoffOpening(collaborators);
+    this.closing = new HandoffClosing(collaborators);
   }
 
   serviceHours(): ServiceHoursInfo {
@@ -74,127 +77,10 @@ export class HandoffService {
     if (!this.desk.enabled) return outcome('unavailable');
     const { phone } = request;
     try {
-      return await this.mirror.retryIfGone(phone, () => this.handoff(request, outcome));
+      return await this.mirror.retryIfGone(phone, () => this.opening.run(request, outcome));
     } catch (error) {
       this.warn(phone, error, 'Falha ao transferir para o atendente');
       return outcome('unavailable');
-    }
-  }
-
-  private async handoff(
-    request: HandoffRequest,
-    outcome: (status: HandoffStatus) => HandoffOutcome,
-  ): Promise<HandoffOutcome> {
-    const { phone } = request;
-    const state = await this.active.load(phone);
-    if (state && request.reason === 'emergency') await this.notices.announceEmergency(phone, state);
-    if (state?.status === 'queued') return outcome('alreadyQueued');
-    if (state?.status === 'active') return outcome('active');
-    const reused = state?.status === 'opening';
-    const attempt = reused
-      ? await this.protectEmergency(phone, state, request)
-      : await this.startAttempt(phone, request);
-    const { conversationId } = attempt;
-    const opened = await this.openTicket(phone, conversationId, reused);
-    if (opened === 'refused') {
-      this.events?.record({ name: 'desk_forward_failed', reason: 'handoff' });
-      if (!reused) await this.dropState(phone);
-      return outcome('unavailable');
-    }
-    if (opened === 'uncertain') {
-      this.events?.record({ name: 'desk_forward_failed', reason: 'handoff_uncertain' });
-      return outcome('unavailable');
-    }
-    const queued = toQueued(attempt, request.reason);
-    const reason = queued.reason === 'emergency' ? 'emergency' : request.reason;
-    await this.repo.saveState(phone, queued);
-    try {
-      await this.desk.postNote(conversationId, hideCpfs(handoffNote(reason, request.summary)));
-    } catch (error) {
-      if (isGone(error)) throw error;
-      this.warn(phone, error, 'Falha ao anotar o ticket; handoff mantido na fila');
-    }
-    const { label, priority } = ticketMetaFor(reason);
-    await this.tag(phone, () => this.desk.setLabel(conversationId, label), 'a etiqueta');
-    await this.tag(phone, () => this.desk.setPriority(conversationId, priority), 'a prioridade');
-    return outcome('queued');
-  }
-
-  private async protectEmergency(
-    phone: string,
-    state: HandoffState,
-    request: HandoffRequest,
-  ): Promise<HandoffState> {
-    if (request.reason !== 'emergency' || state.reason === 'emergency') return state;
-    const protectedState = { ...state, reason: request.reason };
-    await this.repo.saveState(phone, protectedState);
-    return protectedState;
-  }
-
-  private async startAttempt(phone: string, request: HandoffRequest): Promise<HandoffState> {
-    const attempt = toOpening({
-      conversationId: await this.mirror.ensureThread(phone),
-      reason: request.reason,
-      now: this.clock.now(),
-      handoffId: randomUUID(),
-      cycleId: request.cycleId,
-    });
-    await this.repo.saveState(phone, attempt);
-    return attempt;
-  }
-
-  private async openTicket(
-    phone: string,
-    conversationId: number,
-    reused: boolean,
-  ): Promise<'opened' | 'refused' | 'uncertain'> {
-    try {
-      await this.desk.setStatus(conversationId, 'open');
-      return 'opened';
-    } catch (error) {
-      if (isGone(error)) throw error;
-      if (!isUnknownOutcome(error)) {
-        this.warn(
-          phone,
-          error,
-          reused
-            ? 'Falha ao abrir o ticket; a tentativa anterior segue pendente e o estado foi mantido'
-            : 'Falha ao abrir o ticket; o ticket não foi aberto para o atendente',
-        );
-        return 'refused';
-      }
-    }
-    try {
-      await this.desk.setStatus(conversationId, 'open');
-      return 'opened';
-    } catch (error) {
-      if (isGone(error)) throw error;
-      this.logger.error(
-        { component: 'handoff', from: maskPhone(phone), error: errorKind(error) },
-        'Resultado incerto ao abrir o ticket; fila não afirmada ao cliente',
-      );
-      return 'uncertain';
-    }
-  }
-
-  private async dropState(phone: string): Promise<void> {
-    try {
-      await this.repo.clearState(phone);
-    } catch (error) {
-      this.logger.error(
-        { component: 'handoff', from: maskPhone(phone), error: errorKind(error) },
-        'Falha ao limpar o estado da fila; estado pode ter ficado opening sem ticket aberto',
-      );
-      this.events?.record({ name: 'desk_forward_failed', reason: 'handoff_cleanup' });
-    }
-  }
-
-  private async tag(phone: string, apply: () => Promise<void>, what: string): Promise<void> {
-    try {
-      await apply();
-    } catch (error) {
-      if (isGone(error)) throw error;
-      this.warn(phone, error, `Falha ao aplicar ${what} no ticket; handoff mantido na fila`);
     }
   }
 
@@ -262,53 +148,12 @@ export class HandoffService {
     return state?.status === 'queued' && canLeave(state);
   }
 
-  async leaveQueue(phone: string): Promise<'left' | 'kept' | 'not_queued'> {
-    const state = await this.active.load(phone);
-    if (state?.status !== 'queued') return 'not_queued';
-    if (!canLeave(state)) return 'kept';
-    const now = this.clock.now();
-    if (this.desk.enabled) {
-      try {
-        await this.desk.postNote(state.conversationId, LEFT_NOTE);
-        await this.desk.setStatus(state.conversationId, 'resolved');
-      } catch (error) {
-        await this.mirror.forgetIfGone(phone, error);
-        this.warn(phone, error, 'Falha ao resolver o ticket de quem saiu da fila');
-      }
-    }
-    await this.repo.clearState(phone);
-    await this.repo.clearThread(phone);
-    emitHandoffEvent(
-      this.events,
-      'handoff_left',
-      state,
-      state.handoffId ?? randomUUID(),
-      now.getTime() - Date.parse(state.requestedAt ?? state.since),
-    );
-    return 'left';
+  leaveQueue(phone: string): Promise<'left' | 'kept' | 'not_queued'> {
+    return this.closing.leaveQueue(phone);
   }
 
-  async endFromDesk(phone: string, conversationId: number): Promise<boolean> {
-    const state = await this.repo.getState(phone);
-    const matched = state?.conversationId === conversationId;
-    if (state && matched) {
-      if (state.status === 'active') {
-        const resolvedAt = this.clock.now();
-        const assumedAt = Date.parse(state.assumedAt ?? state.since);
-        emitHandoffEvent(
-          this.events,
-          'handoff_resolved',
-          state,
-          state.handoffId ?? randomUUID(),
-          resolvedAt.getTime() - assumedAt,
-        );
-      }
-      resolveCycle(this.events, state, 'human_resolved');
-      await this.repo.clearState(phone);
-    }
-    const thread = await this.repo.getThread(phone);
-    if (thread?.conversationId === conversationId) await this.repo.clearThread(phone);
-    return matched;
+  endFromDesk(phone: string, conversationId: number): Promise<boolean> {
+    return this.closing.endFromDesk(phone, conversationId);
   }
 
   async queueStats(): Promise<{ size: number; oldestAgeMs: number | null }> {

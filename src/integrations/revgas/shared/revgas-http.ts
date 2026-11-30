@@ -1,14 +1,9 @@
 import type { z } from 'zod';
-import {
-  isRetryableStatus,
-  mapRevgasError,
-  RevgasResponseError,
-  RevgasUnavailableError,
-  RevgasUnknownOutcomeError,
-} from '../../../core/erros/revgas/revgas.errors';
+import { RevgasResponseError } from '../../../core/erros/revgas/revgas.errors';
 import { sleep } from '../../../utils/sleep';
 import { type HttpOutcome, sendWithTimeout } from '../../shared/http-outcome';
 import { maskQuery } from './mask';
+import { failureError, isTransientFailure } from './revgas-failure';
 
 export type RevgasLogger = {
   info(obj: object, msg: string): void;
@@ -74,39 +69,13 @@ export class RevgasHttp {
     for (let attempt = 1; ; attempt++) {
       const outcome = await this.attempt(req, attempt, body);
 
-      if (outcome.kind === 'response') {
-        if (outcome.ok) {
-          return this.parse(req.schema, outcome.body, outcome.status);
-        }
-        if (!retryable && outcome.status >= 500) {
-          throw new RevgasUnknownOutcomeError(
-            'RevGás server error on a write; the operation outcome is unknown',
-            'server_error',
-          );
-        }
-        const error = mapRevgasError(outcome.status, outcome.body);
-        if (retryable && attempt < maxAttempts && isRetryableStatus(outcome.status, outcome.body)) {
-          await this.sleep(BACKOFF_BASE_MS * 2 ** (attempt - 1));
-          continue;
-        }
-        throw error;
+      if (outcome.kind === 'response' && outcome.ok) {
+        return this.parse(req.schema, outcome.body, outcome.status);
       }
-
-      if (!retryable) {
-        throw new RevgasUnknownOutcomeError(
-          outcome.timedOut
-            ? 'RevGás request timed out; the operation outcome is unknown'
-            : 'RevGás network error; the operation outcome is unknown',
-          outcome.timedOut ? 'timeout' : 'network',
-        );
+      if (!retryable || attempt >= maxAttempts || !isTransientFailure(outcome)) {
+        throw failureError(outcome, retryable);
       }
-      if (attempt < maxAttempts) {
-        await this.sleep(BACKOFF_BASE_MS * 2 ** (attempt - 1));
-        continue;
-      }
-      throw new RevgasUnavailableError(
-        outcome.timedOut ? 'RevGás request timed out' : 'RevGás network error',
-      );
+      await this.sleep(BACKOFF_BASE_MS * 2 ** (attempt - 1));
     }
   }
 

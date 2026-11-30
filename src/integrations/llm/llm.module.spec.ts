@@ -1,6 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
-import { EMBEDDING_CLIENT, type EmbeddingClient } from './embedding.client';
+import { EMBEDDING_CLIENT, type EmbeddingClient } from './embedding/embedding.client';
 import { LLM_CLIENT, type LlmClient } from './llm.client';
 import { LlmModule } from './llm.module';
 

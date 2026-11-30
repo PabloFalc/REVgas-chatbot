@@ -3,7 +3,7 @@ import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/com
 import { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
 import { maskPhone } from 'src/utils/mask';
-import { DeskMirrorService } from '../handoff/desk-mirror.service';
+import { DeskMirrorService } from '../handoff/desk/desk-mirror.service';
 import { HandoffService } from '../handoff/handoff.service';
 import { BotEventsRepository } from '../metrics/bot-events.repository';
 import { errorInfo } from './error-info';

@@ -833,8 +833,8 @@
   use_case: "registrar log, nota e espelho"
   description: "Dado CPF ou telefone cru, quando o sistema loga, anota no atendimento ou espelha no Chatwoot, então saem mascarados"
   implementation:
-    - module: "src/config/plugins/pino.config.ts"
-      line: 123
+    - module: "src/config/plugins/log-redaction.ts"
+      line: 110
       symbol: "export function redactPii<T>(value: T): T {"
     - module: "src/utils/mask.ts"
       line: 7
@@ -845,20 +845,20 @@
       line: 431
       text: "it('oculta CPF no nome e no endereço da nota', async () => {"
     - type: "unit"
-      file: "src/modules/handoff/desk.gateway.spec.ts"
+      file: "src/modules/handoff/desk/desk.gateway.spec.ts"
       line: 25
       text: "it('oculta CPF no nome do contato', async () => {"
     - type: "unit"
       file: "src/modules/conversation/conversation.service.spec.ts"
-      line: 546
+      line: 549
       text: "it('nunca loga o telefone cru', async () => {"
     - type: "unit"
       file: "src/modules/conversation/conversation.service.spec.ts"
-      line: 1306
+      line: 1309
       text: "it('pedido em askCpf marca o turno como sensível e não é ciclo novo', async () => {"
     - type: "unit"
       file: "src/modules/conversation/conversation.service.spec.ts"
-      line: 1344
+      line: 1347
       text: "it.each(['123', '123.456.789-09'])("
     - type: "unit"
       file: "src/modules/conversation/state/conversation.repository.spec.ts"
@@ -1151,7 +1151,7 @@
   verification:
     - type: "unit"
       file: "src/modules/conversation/conversation.service.spec.ts"
-      line: 401
+      line: 404
       text: "it('não responde duas vezes a mesma mensagem reenviada pela Meta', async () => {"
     - type: "e2e"
       file: "tests/conversation/whatsapp-webhook.e2e.spec.ts"
@@ -1258,15 +1258,15 @@
   verification:
     - type: "unit"
       file: "src/modules/conversation/conversation.service.spec.ts"
-      line: 603
+      line: 606
       text: "it('venda criada é confirmada ao cliente mesmo se cancelar o lembrete falhar', async () => {"
     - type: "unit"
       file: "src/modules/conversation/conversation.service.spec.ts"
-      line: 669
+      line: 672
       text: "it('venda criada é confirmada mesmo se apagar o pedido falhar', async () => {"
     - type: "unit"
       file: "src/modules/conversation/conversation.service.spec.ts"
-      line: 1519
+      line: 1522
       text: "it('venda criada com envio perdido entrega o número na próxima mensagem', async () => {"
     - type: "unit"
       file: "src/modules/order/order.service.spec.ts"
@@ -1293,7 +1293,7 @@
   description: "Dado pedido de atendente, quando o handoff abre, então entra na fila com nota, conversa aberta e estado `queued`, uma vez só"
   implementation:
     - module: "src/modules/handoff/handoff.service.ts"
-      line: 67
+      line: 70
       symbol: "async requestHandoff(request: HandoffRequest): Promise<HandoffOutcome> {"
   verification:
     - type: "unit"
@@ -1327,7 +1327,7 @@
   description: "Dado handoff `queued` ou `agent`, quando o cliente escreve, então o bot não conduz venda, não manda lembrete e só avisa a espera"
   implementation:
     - module: "src/modules/handoff/handoff.service.ts"
-      line: 201
+      line: 87
       symbol: "async routeFor(phone: string): Promise<'bot' | 'queued' | 'agent'> {"
     - module: "src/modules/conversation/conversation.service.ts"
       line: 85
@@ -1338,15 +1338,15 @@
   verification:
     - type: "unit"
       file: "src/modules/conversation/conversation.service.spec.ts"
-      line: 749
+      line: 752
       text: "it('não roteia para o fluxo comercial enquanto o handoff está na fila', async () => {"
     - type: "unit"
       file: "src/modules/conversation/conversation.service.spec.ts"
-      line: 765
+      line: 768
       text: "it('responde apenas a mensagem de espera durante handoff queued', async () => {"
     - type: "unit"
       file: "src/modules/conversation/conversation.service.spec.ts"
-      line: 958
+      line: 961
       text: "it('rota agent: repassa ao atendente sem fluxo, pedido, lembrete nem resposta', async () => {"
     - type: "unit"
       file: "src/modules/conversation/reminder.scheduler.spec.ts"
@@ -1384,13 +1384,13 @@
   description: "Dado atendente que assume, quando responde, então o bot fica em silêncio e volta quando a conversa é resolvida"
   implementation:
     - module: "src/modules/handoff/handoff.service.ts"
-      line: 224
+      line: 110
       symbol: "async markAgentMessage("
     - module: "src/modules/conversation/desk/desk-events.service.ts"
       line: 84
       symbol: "private async relayAgentMessage(phone: string, event: AgentMessage): Promise<void> {"
-    - module: "src/modules/handoff/handoff.service.ts"
-      line: 291
+    - module: "src/modules/handoff/handoff-closing.ts"
+      line: 38
       symbol: "async endFromDesk(phone: string, conversationId: number): Promise<boolean> {"
   verification:
     - type: "e2e"
@@ -1441,7 +1441,7 @@
       line: 116
       symbol: "export async function globalCommand("
     - module: "src/modules/handoff/handoff.service.ts"
-      line: 208
+      line: 94
       symbol: "flagEmergency(phone: string): Promise<EmergencyResult> {"
   verification:
     - type: "unit"
@@ -1458,15 +1458,15 @@
       text: "it('emergência vem antes de tudo, sem IA', async () => {"
     - type: "unit"
       file: "src/modules/conversation/conversation.service.spec.ts"
-      line: 818
+      line: 821
       text: "it('emergência na fila responde a instrução de segurança, deixa a nota e não chama o fluxo', async () => {"
     - type: "unit"
       file: "src/modules/conversation/conversation.service.spec.ts"
-      line: 978
+      line: 981
       text: "it('rota agent com vazamento envia a instrução de segurança e marca urgente', async () => {"
     - type: "unit"
       file: "src/modules/conversation/conversation.service.spec.ts"
-      line: 1958
+      line: 1961
       text: "it('emergência na fila continua com prioridade e não sai da fila', async () => {"
     - type: "golden"
       file: "src/modules/conversation/flow/flow.golden.spec.ts"
@@ -1488,7 +1488,7 @@
   description: "Dado Chatwoot indisponível, quando o handoff é pedido, então o sistema não afirma que abriu atendimento nem ticket"
   implementation:
     - module: "src/modules/handoff/handoff.service.ts"
-      line: 67
+      line: 70
       symbol: "async requestHandoff(request: HandoffRequest): Promise<HandoffOutcome> {"
   verification:
     - type: "unit"
@@ -1577,7 +1577,7 @@
       line: 26
       symbol: "async function checkQuantity(state: OrderState, tools: FlowTools): Promise<StepResult | null> {"
     - module: "src/modules/handoff/handoff.service.ts"
-      line: 67
+      line: 70
       symbol: "async requestHandoff(request: HandoffRequest): Promise<HandoffOutcome> {"
   verification:
     - type: "unit"
@@ -1626,11 +1626,11 @@
     - module: "src/modules/handoff/handoff-state.ts"
       line: 8
       symbol: "export function isExpired(state: HandoffState, now: Date): boolean {"
-    - module: "src/modules/handoff/handoff.service.ts"
-      line: 265
+    - module: "src/modules/handoff/handoff-closing.ts"
+      line: 11
       symbol: "async leaveQueue(phone: string): Promise<'left' | 'kept' | 'not_queued'> {"
-    - module: "src/modules/handoff/handoff.service.ts"
-      line: 291
+    - module: "src/modules/handoff/handoff-closing.ts"
+      line: 38
       symbol: "async endFromDesk(phone: string, conversationId: number): Promise<boolean> {"
   verification:
     - type: "unit"
@@ -2034,7 +2034,7 @@
   description: "Dado fila de handoff, então tamanho, idade do mais antigo e espera até a assunção são medidos"
   implementation:
     - module: "src/modules/handoff/handoff.service.ts"
-      line: 314
+      line: 159
       symbol: "async queueStats(): Promise<{ size: number; oldestAgeMs: number | null }> {"
     - module: "docs/guides/metrics/sql/supervisor-fila.sql"
       line: 7

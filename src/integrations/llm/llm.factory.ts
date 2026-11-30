@@ -1,8 +1,8 @@
-import type { EmbeddingClient } from './embedding.client';
-import { FakeEmbeddingClient } from './fake-embedding.client';
+import type { EmbeddingClient } from './embedding/embedding.client';
+import { FakeEmbeddingClient } from './embedding/fake-embedding.client';
+import { OpenAiCompatibleEmbeddingClient } from './embedding/openai-compatible-embedding.client';
 import { FakeLlmClient } from './fake-llm.client';
 import type { LlmClient, LlmLogger } from './llm.client';
-import { OpenAiCompatibleEmbeddingClient } from './openai-compatible-embedding.client';
 import { OpenAiCompatibleLlmClient } from './openai-compatible-llm.client';
 import type { EmbeddingConfig } from './shared/embedding.config';
 import type { LlmConfig } from './shared/llm.config';

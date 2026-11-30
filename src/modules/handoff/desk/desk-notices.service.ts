@@ -2,14 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { errorName } from 'src/utils/error-name';
 import { maskPhone } from 'src/utils/mask';
-import type { HandoffState } from './contracts/handoff.types';
-import { EMERGENCY_NOTE, pendingSaleNote, WINDOW_CLOSED_NOTE } from './contracts/handoff-note';
+import type { HandoffState } from '../contracts/handoff.types';
+import { EMERGENCY_NOTE, pendingSaleNote, WINDOW_CLOSED_NOTE } from '../contracts/handoff-note';
+import { HandoffRepository } from '../handoff.repository';
+import { HandoffActiveStateService } from '../handoff-active-state.service';
+import { canLeave } from '../handoff-state';
 import { DeskGateway } from './desk.gateway';
 import { errorKind, isGone, warnDesk } from './desk-errors';
 import { DeskMirrorService, type ForwardResult } from './desk-mirror.service';
-import { HandoffRepository } from './handoff.repository';
-import { HandoffActiveStateService } from './handoff-active-state.service';
-import { canLeave } from './handoff-state';
 
 export type EmergencyResult = ForwardResult;
 

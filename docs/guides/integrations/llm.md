@@ -21,15 +21,13 @@ IA (`interpretar()`, FAQ, resumo de handoff) ficam no módulo que consome, não 
 
 ```
 src/integrations/llm/
-  shared/        llm.config e embedding.config (modo e variáveis), llm-http (POST JSON com timeout), llm-output (tira cerca de código, JSON.parse, valida no schema)
+  shared/        llm.config e embedding.config (modo e variáveis), llm-http (POST JSON com timeout), llm-output (tira cerca de código, JSON.parse, valida no schema), llm-completion (conteúdo da resposta ou erro), llm-call-log (log das chamadas)
   testing/       llm.testing.ts (respostas HTTP prontas; só para testes, fora do build)
   llm.client.ts                    interface LlmClient e token LLM_CLIENT
   llm.schemas.ts                   pedidos/resultados e o envelope da resposta (Zod)
   openai-compatible-llm.client.ts  cliente real (POST /chat/completions)
   fake-llm.client.ts               simulador em memória, programável
-  embedding.client.ts / embedding.schemas.ts   interface EmbeddingClient, token EMBEDDING_CLIENT, pedido/resultado e envelope
-  openai-compatible-embedding.client.ts        cliente real (POST /embeddings)
-  fake-embedding.client.ts                     simulador determinístico
+  embedding/                       embedding.client.ts / embedding.schemas.ts (interface EmbeddingClient, token EMBEDDING_CLIENT, pedido/resultado e envelope), openai-compatible-embedding.client.ts (cliente real, POST /embeddings), fake-embedding.client.ts (simulador determinístico)
   llm.factory.ts                   createLlmClient e createEmbeddingClient
   llm.module.ts                    LlmModule (provê LLM_CLIENT e EMBEDDING_CLIENT)
 

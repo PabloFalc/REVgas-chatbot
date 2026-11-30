@@ -40,25 +40,34 @@ export class OpenApiSchemas {
       const line = lines[i];
       const indent = indentOf(line);
       if (indent === 8 && line.trimStart().startsWith('- ')) {
-        const ref = SCHEMA_REF.exec(line);
-        if (ref) {
-          for (const property of this.properties(ref[1], seen)) found.add(property);
-        }
+        for (const property of this.referencedProperties(line, seen)) found.add(property);
         itemIsObject = line.trim() === '- type: object';
         continue;
       }
       if (indent < 8) itemIsObject = false;
-      const isProperties = line.trim() === 'properties:';
-      const direct = isProperties && indent === 6;
-      const nested = isProperties && indent === 10 && itemIsObject;
-      if (!direct && !nested) continue;
-      for (let j = i + 1; j < lines.length && indentOf(lines[j]) > indent; j++) {
-        if (indentOf(lines[j]) === indent + 2) {
-          const key = /^\s+([A-Za-z0-9_]+):/.exec(lines[j]);
-          if (key) found.add(key[1]);
-        }
-      }
+      if (!isPropertiesHeader(line, indent, itemIsObject)) continue;
+      for (const key of keysUnder(lines, i, indent)) found.add(key);
     }
     return found;
   }
+
+  private referencedProperties(line: string, seen: Set<string>): Set<string> {
+    const ref = SCHEMA_REF.exec(line);
+    return ref ? this.properties(ref[1], seen) : new Set();
+  }
+}
+
+function isPropertiesHeader(line: string, indent: number, itemIsObject: boolean): boolean {
+  if (line.trim() !== 'properties:') return false;
+  return indent === 6 || (indent === 10 && itemIsObject);
+}
+
+function keysUnder(lines: string[], header: number, indent: number): string[] {
+  const keys: string[] = [];
+  for (let j = header + 1; j < lines.length && indentOf(lines[j]) > indent; j++) {
+    if (indentOf(lines[j]) !== indent + 2) continue;
+    const key = /^\s+([A-Za-z0-9_]+):/.exec(lines[j]);
+    if (key) keys.push(key[1]);
+  }
+  return keys;
 }
