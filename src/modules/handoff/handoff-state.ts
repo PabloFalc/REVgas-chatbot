@@ -1,7 +1,7 @@
+import { HOUR_MS } from 'src/utils/duration';
 import type { HandoffReason, HandoffState } from './contracts/handoff.types';
 import { isLeavableReason } from './contracts/queue-exit';
 
-const HOUR_MS = 3_600_000;
 export const ACTIVE_EXPIRY_MS = 24 * HOUR_MS;
 export const QUEUED_EXPIRY_MS = 72 * HOUR_MS;
 
