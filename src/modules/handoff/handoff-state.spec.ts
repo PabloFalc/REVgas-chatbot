@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { HandoffState } from './contracts/handoff.types';
-import { isExpired, toActive, toQueued, touchAgent, withQueueReply } from './handoff-state';
+import {
+  isExpired,
+  toActive,
+  toOpening,
+  toQueued,
+  touchAgent,
+  withQueueReply,
+} from './handoff-state';
 
 const HOUR_MS = 3_600_000;
 const NOW = new Date('2026-11-09T10:00:00.000Z');
@@ -35,18 +42,30 @@ describe('handoff-state', () => {
     });
   });
 
-  describe('toQueued', () => {
+  describe('toOpening', () => {
     it('grava requestedAt igual a since e inclui cycleId só quando existe', () => {
       const base = { conversationId: 20, reason: 'emergency', now: NOW, handoffId: HANDOFF_ID };
-      expect(toQueued({ ...base, reason: 'emergency' })).toEqual({
-        status: 'queued',
+      expect(toOpening({ ...base, reason: 'emergency' })).toEqual({
+        status: 'opening',
         conversationId: 20,
         reason: 'emergency',
         since: NOW.toISOString(),
         requestedAt: NOW.toISOString(),
         handoffId: HANDOFF_ID,
       });
-      expect(toQueued({ ...base, reason: 'emergency', cycleId: 'c1' }).cycleId).toBe('c1');
+      expect(toOpening({ ...base, reason: 'emergency', cycleId: 'c1' }).cycleId).toBe('c1');
+    });
+  });
+
+  describe('toQueued', () => {
+    it('promove a tentativa preservando os demais campos', () => {
+      const attempt = queued({ status: 'opening', handoffId: HANDOFF_ID });
+      expect(toQueued(attempt)).toEqual({ ...attempt, status: 'queued' });
+    });
+
+    it('tentativa de abertura expira como a fila', () => {
+      expect(isExpired(queued({ status: 'opening', since: hoursAgo(73) }), NOW)).toBe(true);
+      expect(isExpired(queued({ status: 'opening', since: hoursAgo(71) }), NOW)).toBe(false);
     });
   });
 

@@ -127,7 +127,7 @@ describe('HandoffService', () => {
       });
     });
 
-    it('resultado incerto persistente não afirma fila: erro, métrica própria e estado limpo', async () => {
+    it('resultado incerto persistente não afirma fila: erro, métrica própria e tentativa mantida', async () => {
       const { service, client, states, errors, recorded } = setup();
       vi.spyOn(client, 'setStatus').mockRejectedValue(
         new ChatwootError('unknown_outcome', 'Chamada ao Chatwoot expirou'),
@@ -139,7 +139,7 @@ describe('HandoffService', () => {
       });
       expect(outcome.status).toBe('unavailable');
       expect(client.setStatus).toHaveBeenCalledTimes(2);
-      expect(states.has(PHONE)).toBe(false);
+      expect(states.get(PHONE)).toMatchObject({ status: 'opening' });
       expect(errors).toContainEqual({
         fields: expect.objectContaining({ component: 'handoff', error: 'unknown_outcome' }),
         message: expect.stringContaining('incerto'),
@@ -161,7 +161,7 @@ describe('HandoffService', () => {
         summary: null,
       });
       expect(outcome.status).toBe('unavailable');
-      expect(states.get(PHONE)).toMatchObject({ status: 'queued' });
+      expect(states.get(PHONE)).toMatchObject({ status: 'opening' });
       expect(errors).toContainEqual({
         fields: expect.objectContaining({ component: 'handoff' }),
         message: expect.stringContaining('estado'),
@@ -268,7 +268,7 @@ describe('HandoffService', () => {
       expect(setPriority).not.toHaveBeenCalled();
     });
 
-    it('persiste queued antes de postar a nota e abrir a conversa', async () => {
+    it('persiste opening antes de abrir a conversa e queued só depois de confirmada', async () => {
       const { service, client, states } = setup();
       const seen: Array<string | undefined> = [];
       const postNote = client.createMessage.bind(client);
@@ -282,7 +282,7 @@ describe('HandoffService', () => {
         return setStatus(id, status);
       });
       await service.requestHandoff({ phone: PHONE, reason: 'customer_request', summary: null });
-      expect(seen).toEqual(['queued', 'queued']);
+      expect(seen).toEqual(['opening', 'queued']);
     });
 
     it('segunda chamada devolve alreadyQueued sem nota nova', async () => {

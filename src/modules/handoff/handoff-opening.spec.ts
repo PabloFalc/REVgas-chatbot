@@ -1,0 +1,125 @@
+import { ChatwootError } from 'src/core/erros/chatwoot/chatwoot.errors';
+import { describe, expect, it, vi } from 'vitest';
+import { PHONE, setup } from './testing/handoff-fixtures';
+
+const request = { phone: PHONE, reason: 'customer_request' as const, summary: null };
+
+function lostAfterApplying(client: ReturnType<typeof setup>['client']) {
+  const setStatus = client.setStatus.bind(client);
+  return vi.spyOn(client, 'setStatus').mockImplementationOnce(async (id, status) => {
+    await setStatus(id, status);
+    throw new ChatwootError('unknown_outcome', 'Chamada ao Chatwoot expirou');
+  });
+}
+
+describe('abertura do ticket de handoff', () => {
+  describe('resposta perdida nas duas tentativas', () => {
+    it('mantém a tentativa, não afirma fila e continua com o bot', async () => {
+      const { service, client, states, recorded } = setup();
+      lostAfterApplying(client).mockRejectedValueOnce(
+        new ChatwootError('unknown_outcome', 'Chamada ao Chatwoot expirou'),
+      );
+      const outcome = await service.requestHandoff(request);
+      const [conversation] = [...client.conversations.values()];
+      expect(outcome.status).toBe('unavailable');
+      expect(conversation.status).toBe('open');
+      expect(states.get(PHONE)).toMatchObject({
+        status: 'opening',
+        conversationId: conversation.id,
+      });
+      expect(await service.routeFor(PHONE)).toBe('bot');
+      expect(recorded).toContainEqual({ name: 'desk_forward_failed', reason: 'handoff_uncertain' });
+    });
+
+    it('aceita a mensagem do atendente e segue para atendimento ativo', async () => {
+      const { service, client, states } = setup();
+      lostAfterApplying(client).mockRejectedValueOnce(
+        new ChatwootError('unknown_outcome', 'Chamada ao Chatwoot expirou'),
+      );
+      await service.requestHandoff(request);
+      const [conversation] = [...client.conversations.values()];
+      const result = await service.markAgentMessage(PHONE, conversation.id);
+      expect(result).toEqual({ accepted: true, becameActive: true });
+      expect(states.get(PHONE)).toMatchObject({ status: 'active' });
+      expect(await service.routeFor(PHONE)).toBe('agent');
+    });
+
+    it('segunda falha com recusa também mantém a tentativa', async () => {
+      const { service, client, states } = setup();
+      lostAfterApplying(client).mockRejectedValueOnce(
+        new ChatwootError('unavailable', 'Chatwoot fora do ar'),
+      );
+      const outcome = await service.requestHandoff(request);
+      expect(outcome.status).toBe('unavailable');
+      expect(states.get(PHONE)).toMatchObject({ status: 'opening' });
+    });
+
+    it('nova solicitação reabre o mesmo ticket e só então confirma a fila', async () => {
+      const { service, client, states } = setup();
+      lostAfterApplying(client).mockRejectedValueOnce(
+        new ChatwootError('unknown_outcome', 'Chamada ao Chatwoot expirou'),
+      );
+      await service.requestHandoff(request);
+      const before = states.get(PHONE);
+      const outcome = await service.requestHandoff(request);
+      expect(outcome.status).toBe('queued');
+      expect(client.conversations.size).toBe(1);
+      expect(states.get(PHONE)).toMatchObject({
+        status: 'queued',
+        conversationId: before?.conversationId,
+        handoffId: before?.handoffId,
+      });
+    });
+  });
+
+  describe('recusa comprovada com falha ao limpar o estado', () => {
+    it('deixa opening, nunca queued', async () => {
+      const { service, client, repo, states } = setup();
+      vi.spyOn(client, 'setStatus').mockRejectedValueOnce(
+        new ChatwootError('unavailable', 'Chatwoot fora do ar'),
+      );
+      vi.spyOn(repo, 'clearState').mockRejectedValueOnce(new Error('redis fora'));
+      const outcome = await service.requestHandoff(request);
+      expect(outcome.status).toBe('unavailable');
+      expect(states.get(PHONE)).toMatchObject({ status: 'opening' });
+      expect(await service.routeFor(PHONE)).toBe('bot');
+    });
+
+    it('segunda solicitação tenta abrir de novo em vez de devolver alreadyQueued', async () => {
+      const { service, client, repo, states } = setup();
+      vi.spyOn(client, 'setStatus').mockRejectedValueOnce(
+        new ChatwootError('unavailable', 'Chatwoot fora do ar'),
+      );
+      vi.spyOn(repo, 'clearState').mockRejectedValueOnce(new Error('redis fora'));
+      await service.requestHandoff(request);
+      const outcome = await service.requestHandoff(request);
+      const [conversation] = [...client.conversations.values()];
+      expect(outcome.status).toBe('queued');
+      expect(conversation.status).toBe('open');
+      expect(states.get(PHONE)).toMatchObject({ status: 'queued' });
+    });
+
+    it('segunda solicitação que também é recusada não afirma fila', async () => {
+      const { service, client, repo } = setup();
+      vi.spyOn(client, 'setStatus').mockRejectedValue(
+        new ChatwootError('unavailable', 'Chatwoot fora do ar'),
+      );
+      vi.spyOn(repo, 'clearState').mockRejectedValueOnce(new Error('redis fora'));
+      await service.requestHandoff(request);
+      const outcome = await service.requestHandoff(request);
+      expect(outcome.status).toBe('unavailable');
+    });
+  });
+
+  it('estado opening não conta na fila nem permite sair dela', async () => {
+    const { service, states } = setup();
+    states.set(PHONE, {
+      status: 'opening',
+      conversationId: 1,
+      reason: 'customer_request',
+      since: new Date().toISOString(),
+    });
+    expect(await service.queueStats()).toEqual({ size: 0, oldestAgeMs: null });
+    expect(await service.leaveQueue(PHONE)).toBe('not_queued');
+  });
+});

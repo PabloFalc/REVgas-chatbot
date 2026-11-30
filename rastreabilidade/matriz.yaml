@@ -1293,7 +1293,7 @@
   description: "Dado pedido de atendente, quando o handoff abre, então entra na fila com nota, conversa aberta e estado `queued`, uma vez só"
   implementation:
     - module: "src/modules/handoff/handoff.service.ts"
-      line: 65
+      line: 67
       symbol: "async requestHandoff(request: HandoffRequest): Promise<HandoffOutcome> {"
   verification:
     - type: "unit"
@@ -1303,7 +1303,7 @@
     - type: "unit"
       file: "src/modules/handoff/handoff.service.spec.ts"
       line: 271
-      text: "it('persiste queued antes de postar a nota e abrir a conversa', async () => {"
+      text: "it('persiste opening antes de abrir a conversa e queued só depois de confirmada', async () => {"
     - type: "unit"
       file: "src/modules/handoff/handoff.service.spec.ts"
       line: 288
@@ -1327,7 +1327,7 @@
   description: "Dado handoff `queued` ou `agent`, quando o cliente escreve, então o bot não conduz venda, não manda lembrete e só avisa a espera"
   implementation:
     - module: "src/modules/handoff/handoff.service.ts"
-      line: 180
+      line: 185
       symbol: "async routeFor(phone: string): Promise<'bot' | 'queued' | 'agent'> {"
     - module: "src/modules/conversation/conversation.service.ts"
       line: 144
@@ -1384,13 +1384,13 @@
   description: "Dado atendente que assume, quando responde, então o bot fica em silêncio e volta quando a conversa é resolvida"
   implementation:
     - module: "src/modules/handoff/handoff.service.ts"
-      line: 202
+      line: 208
       symbol: "async markAgentMessage("
     - module: "src/modules/conversation/desk-events.service.ts"
       line: 83
       symbol: "private async relayAgentMessage(phone: string, event: AgentMessage): Promise<void> {"
     - module: "src/modules/handoff/handoff.service.ts"
-      line: 269
+      line: 275
       symbol: "async endFromDesk(phone: string, conversationId: number): Promise<boolean> {"
   verification:
     - type: "e2e"
@@ -1441,7 +1441,7 @@
       line: 33
       symbol: "export async function globalCommand("
     - module: "src/modules/handoff/handoff.service.ts"
-      line: 186
+      line: 192
       symbol: "flagEmergency(phone: string): Promise<EmergencyResult> {"
   verification:
     - type: "unit"
@@ -1488,7 +1488,7 @@
   description: "Dado Chatwoot indisponível, quando o handoff é pedido, então o sistema não afirma que abriu atendimento nem ticket"
   implementation:
     - module: "src/modules/handoff/handoff.service.ts"
-      line: 65
+      line: 67
       symbol: "async requestHandoff(request: HandoffRequest): Promise<HandoffOutcome> {"
   verification:
     - type: "unit"
@@ -1577,7 +1577,7 @@
       line: 26
       symbol: "async function checkQuantity(state: OrderState, tools: FlowTools): Promise<StepResult | null> {"
     - module: "src/modules/handoff/handoff.service.ts"
-      line: 65
+      line: 67
       symbol: "async requestHandoff(request: HandoffRequest): Promise<HandoffOutcome> {"
   verification:
     - type: "unit"
@@ -1627,10 +1627,10 @@
       line: 8
       symbol: "export function isExpired(state: HandoffState, now: Date): boolean {"
     - module: "src/modules/handoff/handoff.service.ts"
-      line: 243
+      line: 249
       symbol: "async leaveQueue(phone: string): Promise<'left' | 'kept' | 'not_queued'> {"
     - module: "src/modules/handoff/handoff.service.ts"
-      line: 269
+      line: 275
       symbol: "async endFromDesk(phone: string, conversationId: number): Promise<boolean> {"
   verification:
     - type: "unit"
@@ -2034,7 +2034,7 @@
   description: "Dado fila de handoff, então tamanho, idade do mais antigo e espera até a assunção são medidos"
   implementation:
     - module: "src/modules/handoff/handoff.service.ts"
-      line: 292
+      line: 298
       symbol: "async queueStats(): Promise<{ size: number; oldestAgeMs: number | null }> {"
     - module: "docs/guides/metrics/sql/supervisor-fila.sql"
       line: 7
