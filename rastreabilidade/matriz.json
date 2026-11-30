@@ -363,12 +363,12 @@
     "implementation": [
       {
         "module": "src/modules/conversation/flow/steps/payment.step.ts",
-        "line": 87,
+        "line": 61,
         "symbol": "const handleChoosePayment: HandleFn = async (state, input, tools) => {"
       },
       {
         "module": "src/modules/conversation/flow/steps/payment.step.ts",
-        "line": 146,
+        "line": 120,
         "symbol": "const handleAskChangeAmount: HandleFn = async (state, input, tools) => {"
       },
       {
@@ -1941,7 +1941,7 @@
       },
       {
         "module": "src/modules/conversation/processing/queue.ts",
-        "line": 61,
+        "line": 60,
         "symbol": "export async function waitInQueue(deps: TurnDeps, input: TurnInput, log: object): Promise<void> {"
       }
     ],
@@ -2201,13 +2201,13 @@
       {
         "type": "unit",
         "file": "src/modules/conversation/flow/human-handoff/handoff.spec.ts",
-        "line": 86,
+        "line": 85,
         "text": "it('CEN-FLOW-02: sem telefone da loja e sem Chatwoot responde neutro sem prometer ticket', async () => {"
       },
       {
         "type": "unit",
         "file": "src/modules/conversation/flow/human-handoff/handoff.spec.ts",
-        "line": 99,
+        "line": 98,
         "text": "it('em modo sem Chatwoot não afirma que abriu atendimento', async () => {"
       }
     ],

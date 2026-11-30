@@ -1,27 +1,5 @@
-import { vi } from 'vitest';
 import type { CacheGetParams, CacheSetParams, ICacheClient } from '../cache-client.interface';
-
-export type FakeClock = {
-  now(): number;
-  advance(ms: number): void | Promise<void>;
-};
-
-export function createManualClock(start = 0): FakeClock {
-  let current = start;
-  return {
-    now: () => current,
-    advance: ms => {
-      current += ms;
-    },
-  };
-}
-
-const timerClock: FakeClock = {
-  now: () => Date.now(),
-  advance: async ms => {
-    await vi.advanceTimersByTimeAsync(ms);
-  },
-};
+import { type FakeClock, timerClock } from './fake-clock';
 
 type Entry = { value: string; expiresAt: number | null };
 

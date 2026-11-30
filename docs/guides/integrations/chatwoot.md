@@ -191,7 +191,7 @@ O estado fica no Redis, por telefone, separado do pedido (que expira em 15 min).
 | `active` | Atendente (o bot só repassa ao Chatwoot) | 1ª mensagem humana | Conversa resolvida no Chatwoot → nenhum; 24 h sem mensagem do atendente → nenhum |
 
 - **Gatilhos:** o botão "Falar com atendente" (id `handoff:request`, comando global, vale em qualquer
-  etapa), as palavras de `asksForAgent` (`flow/human-handoff/handoff.ts`: `atendente`, `falar com alguem`,
+  etapa), as palavras de `asksForAgent` (`flow/human-handoff/handoff-intent.ts`: `atendente`, `falar com alguem`,
   `humano`) e a etapa `saleFailed` ("Tentar de novo" ou "Falar com atendente"). Os guard rails usam
   o mesmo ponto de entrada (`FlowTools.requestHandoff`) com outros motivos. As exceções comerciais
   também abrem handoff: venda rejeitada (`sale_rejected`), quantidade acima de 10 (`quantity_limit`,

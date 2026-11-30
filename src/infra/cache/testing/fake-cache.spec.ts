@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CACHE_BEHAVIORS } from './cache-behaviors';
-import { createFakeCache, createManualClock } from './fake-cache';
+import { createFakeCache } from './fake-cache';
+import { createManualClock } from './fake-clock';
 
 afterEach(() => {
   vi.useRealTimers();

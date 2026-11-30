@@ -3,7 +3,6 @@ import { normalizeText } from 'src/utils/text';
 import type { FlowInput, FlowTools, OrderState, StepResult } from '../flow.types';
 import { detectEmergency } from '../human-handoff/emergency';
 import {
-  asksForAgent,
   CANCELLATION_CHOICE,
   cancellationButton,
   HANDOFF_CHOICE,
@@ -15,6 +14,7 @@ import {
   requestReasonFor,
   resumeOrderButton,
 } from '../human-handoff/handoff';
+import { asksForAgent } from '../human-handoff/handoff-intent';
 import { msg } from '../messages/messages';
 import { buttons, text as textReply } from '../messages/replies';
 import { repeatQuestion, withoutQuestionMode } from '../routing/repeat-question';

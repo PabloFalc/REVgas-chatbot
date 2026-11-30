@@ -1,7 +1,7 @@
 import type { Interpretation } from 'src/modules/assistant/contracts/assistant.types';
 import type { FlowRoute } from '../../contracts/flow-route';
 import { detectEmergency } from '../human-handoff/emergency';
-import { asksForAgent } from '../human-handoff/handoff';
+import { asksForAgent } from '../human-handoff/handoff-intent';
 import { intentRoute } from '../understanding/intent/intent';
 import { MIN_CONFIDENCE } from '../understanding/interpretation-context';
 import { hasProfanity } from '../understanding/profanity';
