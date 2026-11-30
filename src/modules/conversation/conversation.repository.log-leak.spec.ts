@@ -43,7 +43,7 @@ function repositoryLoggingTo(lines: string[], failure: Error) {
 }
 
 describe('QE-001: erro do Redis no log da instrução de emergência', () => {
-  it.fails('QE-001 claimEmergencyNotice não leva o telefone completo ao log', async () => {
+  it('QE-001 claimEmergencyNotice não leva o telefone completo ao log', async () => {
     const lines: string[] = [];
     const repository = repositoryLoggingTo(lines, redisReplyError());
 
@@ -53,7 +53,7 @@ describe('QE-001: erro do Redis no log da instrução de emergência', () => {
     expect(lines[0]).not.toContain(PHONE);
   });
 
-  it.fails('QE-001 releaseEmergencyNotice não leva o telefone completo ao log', async () => {
+  it('QE-001 releaseEmergencyNotice não leva o telefone completo ao log', async () => {
     const lines: string[] = [];
     const repository = repositoryLoggingTo(lines, redisReplyError());
 
@@ -61,5 +61,16 @@ describe('QE-001: erro do Redis no log da instrução de emergência', () => {
 
     expect(lines).toHaveLength(1);
     expect(lines[0]).not.toContain(PHONE);
+  });
+
+  it('QE-001 o serializer de erro descarta o command do ioredis', () => {
+    const lines: string[] = [];
+    const logger = pino(productionPinoOptions(), { write: (line: string) => lines.push(line) });
+
+    logger.error({ err: redisReplyError() }, 'falha');
+
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).not.toContain(PHONE);
+    expect(lines[0]).toContain('OOM command not allowed');
   });
 });
