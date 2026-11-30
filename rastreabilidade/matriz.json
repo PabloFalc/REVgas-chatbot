@@ -2877,13 +2877,13 @@
       {
         "type": "e2e",
         "file": "tests/metrics/bot-events.e2e.spec.ts",
-        "line": 766,
+        "line": 767,
         "text": "it('inclui simulações somente quando o modo é pedido explicitamente', async () => {"
       },
       {
         "type": "e2e",
         "file": "tests/metrics/bot-events.e2e.spec.ts",
-        "line": 950,
+        "line": 951,
         "text": "it('consultas dos gráficos excluem simulados com nao e incluem com sim', async () => {"
       }
     ],
@@ -2937,7 +2937,7 @@
       {
         "type": "e2e",
         "file": "tests/metrics/bot-events.e2e.spec.ts",
-        "line": 1394,
+        "line": 1395,
         "text": "it('classifica 5 ciclos automáticos, 2 humanos, 2 abandonados e 1 pendente', async () => {"
       }
     ],
@@ -2984,7 +2984,7 @@
       {
         "type": "e2e",
         "file": "tests/metrics/bot-events.e2e.spec.ts",
-        "line": 1364,
+        "line": 1365,
         "text": "it('usa o snapshot mais recente como fila atual', async () => {"
       },
       {
@@ -3027,7 +3027,7 @@
       {
         "type": "e2e",
         "file": "tests/metrics/bot-events.e2e.spec.ts",
-        "line": 734,
+        "line": 735,
         "text": "it('não usa bot_events como fonte de vendas financeiras', async () => {"
       }
     ],
