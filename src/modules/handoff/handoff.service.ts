@@ -14,7 +14,7 @@ import { handoffNote, LEFT_NOTE } from './contracts/handoff-note';
 import { DeskGateway } from './desk.gateway';
 import { isGone, warnDesk } from './desk-errors';
 import { DeskMirrorService } from './desk-mirror.service';
-import { DeskNoticesService } from './desk-notices.service';
+import { DeskNoticesService, type EmergencyResult } from './desk-notices.service';
 import { HandoffRepository } from './handoff.repository';
 import { HANDOFF_CLOCK, type HandoffClock, SERVICE_HOURS } from './handoff.tokens';
 import { HandoffActiveStateService } from './handoff-active-state.service';
@@ -28,6 +28,8 @@ import {
   withQueueReply,
 } from './handoff-state';
 import { ticketMetaFor } from './needs-human';
+
+export type { EmergencyResult };
 
 @Injectable()
 export class HandoffService {
@@ -127,7 +129,7 @@ export class HandoffService {
     return state.status === 'active' ? 'agent' : 'queued';
   }
 
-  flagEmergency(phone: string): Promise<void> {
+  flagEmergency(phone: string): Promise<EmergencyResult> {
     return this.notices.flagEmergency(phone);
   }
 

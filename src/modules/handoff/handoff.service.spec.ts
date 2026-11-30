@@ -829,7 +829,7 @@ describe('HandoffService', () => {
         since: minutesAgo(10),
         lastAgentAt: minutesAgo(5),
       });
-      await service.flagEmergency(PHONE);
+      await expect(service.flagEmergency(PHONE)).resolves.toBe('delivered');
       const messages = client.conversations.get(id)?.messages ?? [];
       expect(messages).toHaveLength(1);
       expect(messages[0]).toMatchObject({
@@ -871,7 +871,7 @@ describe('HandoffService', () => {
       vi.spyOn(failing.client, 'setPriority').mockRejectedValueOnce(
         new ChatwootError('rejected', 'Prioridade recusada', 422),
       );
-      await expect(failing.service.flagEmergency(PHONE)).resolves.toBeUndefined();
+      await expect(failing.service.flagEmergency(PHONE)).resolves.toBe('delivered');
       expect(failing.client.conversations.get(created.id)?.messages).toHaveLength(1);
       expect(failing.warnings).toHaveLength(1);
       expect(JSON.stringify(failing.warnings)).not.toContain(PHONE);
@@ -881,7 +881,7 @@ describe('HandoffService', () => {
     it('sem handoff ou com o desk desativado não faz nada', async () => {
       const { service, client } = setup();
       const spy = vi.spyOn(client, 'createMessage');
-      await service.flagEmergency(PHONE);
+      await expect(service.flagEmergency(PHONE)).resolves.toBe('no_active_conversation');
       expect(spy).not.toHaveBeenCalled();
       const off = setup({ disabled: true });
       off.states.set(PHONE, {
@@ -890,7 +890,7 @@ describe('HandoffService', () => {
         reason: 'agent',
         since: minutesAgo(5),
       });
-      await expect(off.service.flagEmergency(PHONE)).resolves.toBeUndefined();
+      await expect(off.service.flagEmergency(PHONE)).resolves.toBe('desk_disabled');
     });
 
     it('falha do Chatwoot avisa sem o telefone e não lança', async () => {
@@ -908,7 +908,7 @@ describe('HandoffService', () => {
         lastAgentAt: minutesAgo(1),
       });
       client.failNext();
-      await expect(service.flagEmergency(PHONE)).resolves.toBeUndefined();
+      await expect(service.flagEmergency(PHONE)).resolves.toBe('failed');
       expect(warnings).toHaveLength(1);
       expect(JSON.stringify(warnings)).not.toContain(PHONE);
     });

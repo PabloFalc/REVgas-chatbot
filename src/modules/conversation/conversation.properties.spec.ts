@@ -62,7 +62,7 @@ function build(route: 'queued' | 'agent', stored: OrderState | null) {
   const flowTools = mockOf<FlowToolsService>()({ forPhone: vi.fn() });
   const handoff = mockOf<HandoffService>()({
     routeFor: vi.fn(async () => route),
-    flagEmergency: vi.fn(async () => undefined),
+    flagEmergency: vi.fn(async () => 'delivered' as const),
     registerQueueReply: vi.fn(async () => 1),
     canLeaveQueue: vi.fn(async () => false),
     leaveQueue: vi.fn(async () => 'kept' as const),
