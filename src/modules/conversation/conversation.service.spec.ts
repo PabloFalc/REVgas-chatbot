@@ -15,7 +15,6 @@ import { mockOf } from 'src/testing/mock-of';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BotEventsRepository } from '../metrics/bot-events.repository';
 import type { SaleNotice } from './contracts/conversation.types';
-import type { ConversationRepository, LockOutcome } from './conversation.repository';
 import { ConversationService } from './conversation.service';
 import { runFlow } from './flow/flow';
 import { CPF_STEPS, type OrderState, ToolError } from './flow/flow.types';
@@ -23,9 +22,10 @@ import { QUEUE_LEAVE_CHOICE, queueNotice } from './flow/handoff';
 import { msg } from './flow/messages/messages';
 import { text } from './flow/messages/replies';
 import { createFakeTools } from './flow/testing/fake-tools';
-import type { FlowToolsService } from './flow-tools';
+import type { FlowToolsService } from './flow-tools/flow-tools';
 import { MessagingGateway } from './messaging.gateway';
 import { replyText } from './reply-text';
+import type { ConversationRepository, LockOutcome } from './state/conversation.repository';
 
 vi.mock('./flow/flow', () => ({ runFlow: vi.fn() }));
 

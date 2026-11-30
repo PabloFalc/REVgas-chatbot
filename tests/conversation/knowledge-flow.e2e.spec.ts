@@ -10,6 +10,8 @@ import type { FakeWhatsappClient } from 'src/integrations/whatsapp/fake-whatsapp
 import { textWebhook } from 'src/integrations/whatsapp/testing/webhook.testing';
 import { signPayload } from 'src/integrations/whatsapp/webhook/signature';
 import { WHATSAPP_CLIENT } from 'src/integrations/whatsapp/whatsapp.client';
+import { ConversationService } from 'src/modules/conversation/conversation.service';
+import { msg } from 'src/modules/conversation/flow/messages/messages';
 import {
   CPF_ATTEMPTS_PREFIX,
   IDENTITY_PREFIX,
@@ -19,9 +21,7 @@ import {
   OFFENSE_PREFIX,
   ORDER_PREFIX,
   REMINDER_SET,
-} from 'src/modules/conversation/conversation.repository';
-import { ConversationService } from 'src/modules/conversation/conversation.service';
-import { msg } from 'src/modules/conversation/flow/messages/messages';
+} from 'src/modules/conversation/state/conversation.repository';
 import supertest from 'supertest';
 import { trackHandling } from '../handling';
 import { createApp } from '../setup-e2e';

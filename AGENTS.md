@@ -78,7 +78,7 @@ Pontos de partida para achar o padrão antes de escrever. Cada linha cita arquiv
 
 | Área | Onde olhar |
 |---|---|
-| Composição | `FlowToolsService` em `src/modules/conversation/flow-tools.ts` conecta serviços a FlowTools |
+| Composição | `FlowToolsService` em `src/modules/conversation/flow-tools/flow-tools.ts` conecta serviços a FlowTools |
 | Step | `src/modules/conversation/flow/steps/summary.step.ts`: `handlers` e `asks` recebem estado e tools |
 | Repositório | `OrderRepository` em `src/modules/order/order.repository.ts` adapta domínio ao cliente |
 | Integração | `HybridRevgasClient` em `src/integrations/revgas/hybrid-revgas.client.ts` implementa o contrato |
@@ -110,9 +110,9 @@ Critérios exigidos, inclusive onde o código ainda falha. A lista completa (INV
 - Preserve o checkpoint antes do envio (`tools.checkpoint` em `src/modules/conversation/flow/steps/summary.step.ts`).
 - Bot e lembrete não disputam a fila humana, mesmo antes de `active`.
 - Preserve o retorno após a resolução (`leaveQueue` em `src/modules/handoff/handoff.service.ts`).
-- Lembrete não renova o TTL (`saveOrderKeepingTtl` em `src/modules/conversation/conversation.repository.ts`).
+- Lembrete não renova o TTL (`saveOrderKeepingTtl` em `src/modules/conversation/state/conversation.repository.ts`).
 - Métrica simulada é distinguível de real: `bot_events` e `sale_attempts` têm a coluna `is_simulated`. Mantenha-a gravada em todo evento.
-- A validade da identidade verificada (sete dias) está em `IDENTITY_TTL_SECONDS`, em `src/modules/conversation/conversation.repository.ts`. Regras de CPF: `docs/invariantes.md`.
+- A validade da identidade verificada (sete dias) está em `IDENTITY_TTL_SECONDS`, em `src/modules/conversation/state/redis-keys.ts`. Regras de CPF: `docs/invariantes.md`.
 - Valide fronteiras; não remova guardas para fazer testes passarem.
 
 ## A IA nunca faz

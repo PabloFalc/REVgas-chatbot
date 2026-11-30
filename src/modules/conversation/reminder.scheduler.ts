@@ -6,12 +6,12 @@ import { maskPhone } from 'src/utils/mask';
 import { DeskMirrorService } from '../handoff/desk-mirror.service';
 import { HandoffService } from '../handoff/handoff.service';
 import { BotEventsRepository } from '../metrics/bot-events.repository';
-import { ConversationRepository } from './conversation.repository';
 import { errorInfo } from './error-info';
 import { REMINDER_AFTER_MS, reminderFor } from './flow/reminder';
-import { FlowToolsService } from './flow-tools';
+import { FlowToolsService } from './flow-tools/flow-tools';
 import { MessagingGateway } from './messaging.gateway';
 import { replyText } from './reply-text';
+import { ConversationRepository } from './state/conversation.repository';
 
 const TICK_INTERVAL_MS = 30_000;
 

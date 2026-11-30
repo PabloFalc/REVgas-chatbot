@@ -10,9 +10,9 @@ import { HandoffService } from 'src/modules/handoff/handoff.service';
 import { HandoffActiveStateService } from 'src/modules/handoff/handoff-active-state.service';
 import type { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
 import { describe, expect, it, vi } from 'vitest';
-import type { ConversationRepository, LockOutcome } from './conversation.repository';
+import { MessagingGateway } from '../messaging.gateway';
+import type { ConversationRepository, LockOutcome } from '../state/conversation.repository';
 import { DeskEventsService } from './desk-events.service';
-import { MessagingGateway } from './messaging.gateway';
 
 const PHONE = '5586999991234';
 
