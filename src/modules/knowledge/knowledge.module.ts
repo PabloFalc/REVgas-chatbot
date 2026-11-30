@@ -4,10 +4,10 @@ import { DatabaseModule } from '../../infra/database/database.module';
 import { LlmModule } from '../../integrations/llm/llm.module';
 import { AnswerGateway } from './answer/answer.gateway';
 import { EmbeddingGateway } from './ingestion/embedding.gateway';
-import { KNOWLEDGE_CONFIG, resolveKnowledgeConfig } from './knowledge.config';
-import { KnowledgeRepository } from './search/knowledge.repository';
-import { KnowledgeService } from './knowledge.service';
 import { KnowledgeIngestService } from './ingestion/knowledge-ingest.service';
+import { KNOWLEDGE_CONFIG, resolveKnowledgeConfig } from './knowledge.config';
+import { KnowledgeService } from './knowledge.service';
+import { KnowledgeRepository } from './search/knowledge.repository';
 
 @Module({
   imports: [DatabaseModule, LlmModule],

@@ -5,10 +5,10 @@ import { FakeLlmClient } from '../../integrations/llm/fake-llm.client';
 import { AnswerGateway } from './answer/answer.gateway';
 import type { Candidate } from './contracts/knowledge.types';
 import { EmbeddingGateway } from './ingestion/embedding.gateway';
-import { CANDIDATES_PER_LIST } from './search/fuse';
 import type { KnowledgeConfig } from './knowledge.config';
-import type { CandidateQuery, KnowledgeRepository } from './search/knowledge.repository';
 import { BROAD_TOP_K, FULL_BASE_CHUNKS, KnowledgeService } from './knowledge.service';
+import { CANDIDATES_PER_LIST } from './search/fuse';
+import type { CandidateQuery, KnowledgeRepository } from './search/knowledge.repository';
 
 const logger = vi.hoisted(() => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }));
 

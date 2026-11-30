@@ -15,8 +15,8 @@ import type {
   SearchOutcome,
 } from './contracts/knowledge.types';
 import { EmbeddingGateway } from './ingestion/embedding.gateway';
-import { CANDIDATES_PER_LIST, fuseCandidates } from './search/fuse';
 import { KNOWLEDGE_CONFIG, type KnowledgeConfig } from './knowledge.config';
+import { CANDIDATES_PER_LIST, fuseCandidates } from './search/fuse';
 import { KnowledgeRepository } from './search/knowledge.repository';
 import { MAX_QUESTION_CHARS } from './search/search-query';
 

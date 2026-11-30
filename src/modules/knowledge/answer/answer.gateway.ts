@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { LLM_CLIENT, type LlmClient } from '../../../integrations/llm/llm.client';
-import { ANSWER_MAX_LENGTH, BROAD_ANSWER_MAX_LENGTH } from './answer-checks';
 import type { AnswerSource, AnswerStyle, DraftAnswer } from '../contracts/knowledge.types';
+import { ANSWER_MAX_LENGTH, BROAD_ANSWER_MAX_LENGTH } from './answer-checks';
 
 const ANSWER_OPERATION = 'kb-answer';
 const MAX_OUTPUT_TOKENS: Record<AnswerStyle, number> = { focused: 400, broad: 800 };
