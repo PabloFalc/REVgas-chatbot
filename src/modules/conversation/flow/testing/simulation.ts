@@ -101,7 +101,12 @@ function failureError(tool: FailableTool, mode: FailureMode): Error {
   return new Error(`falha simulada em ${tool}`);
 }
 
-export async function simulate(sequence: Sequence): Promise<Trace> {
+export interface SimulateOptions {
+  tools?: Partial<FlowTools>;
+  beforeTurn?: (index: number) => void;
+}
+
+export async function simulate(sequence: Sequence, options: SimulateOptions = {}): Promise<Trace> {
   const phone = sequence.knownCustomer ? FAKE_PHONE : NEW_CUSTOMER_PHONE;
   const armed = new Map<FailableTool, FailureMode[]>();
   const attempts = new Map<string, Attempt>();
@@ -126,6 +131,7 @@ export async function simulate(sequence: Sequence): Promise<Trace> {
       state = null;
       continue;
     }
+    options.beforeTurn?.(index);
     const cycleId = state?.cycleId ?? cycleIdOf(cycles.length + 1);
     if (cycleId !== cycles[cycles.length - 1]) cycles.push(cycleId);
 
@@ -134,6 +140,7 @@ export async function simulate(sequence: Sequence): Promise<Trace> {
     const handoffReasons: string[] = [];
 
     const base = createFakeTools({
+      ...options.tools,
       phone,
       cycleId,
       createSale: async (order: SaleOrder) => {

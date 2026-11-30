@@ -14,7 +14,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { ApiDoc } from 'src/core/decorators/api-doc/api-doc.decorator';
 import { ForbiddenError, UnauthorizedError } from 'src/core/erros/http.errors';
-import { WEBHOOK_THROTTLE } from 'src/core/guards/rate-limit.guard';
+import { WEBHOOK_THROTTLE } from 'src/core/guards/rate-limit.constants';
 import {
   WHATSAPP_WEBHOOK,
   type WhatsappWebhook,

@@ -141,7 +141,10 @@ const baseOptions: LoggerOptions = {
   redact: { paths: REDACT_PATHS, censor: redactCensor },
   formatters: { log: object => redactPii(object) },
   serializers: {
-    err: stdSerializers.err,
+    err: (error: Error) => {
+      const { command: _command, ...safe } = stdSerializers.err(error) as Record<string, unknown>;
+      return safe;
+    },
     req: (req: PinoRequest) => ({ id: req.id, method: req.method, url: redactUrl(req.url) }),
     res: (res: ServerResponse) => ({ statusCode: res.statusCode }),
   },

@@ -16,7 +16,7 @@ const CLAIM_IF_SCORE_EQUALS =
 const INCREMENT_WITH_TTL =
   "local count = redis.call('incr', KEYS[1]); if count == 1 or redis.call('ttl', KEYS[1]) == -1 then redis.call('expire', KEYS[1], ARGV[1]) end; return count";
 
-function errorInfo(error: unknown) {
+export function errorInfo(error: unknown) {
   if (error instanceof Error) return { name: error.name, message: error.message };
   return { name: typeof error };
 }
