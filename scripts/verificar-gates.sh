@@ -23,7 +23,7 @@ src/modules/conversation/flow/testing/arbitraries.ts
 src/modules/conversation/flow/steps/product.step.ts
 src/integrations/llm/openai-compatible-llm.client.ts
 src/modules/conversation/flow/steps/customer.step.ts
-src/utils/option-match.ts
+src/modules/conversation/flow/option-match.ts
 src/config/env.ts
 src/integrations/chatwoot/http-chatwoot.client.ts
 src/modules/conversation/flow-tools.ts

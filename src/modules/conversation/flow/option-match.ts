@@ -1,4 +1,4 @@
-import { normalizeText } from './text';
+import { normalizeText } from 'src/utils/text';
 
 export interface OptionSpec {
   id: string;

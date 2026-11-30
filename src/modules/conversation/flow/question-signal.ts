@@ -1,5 +1,5 @@
-import { wordsOf } from 'src/utils/option-match';
 import { isCapabilitiesQuestion } from './capabilities';
+import { wordsOf } from './option-match';
 import { isQuestionInvite, keyWords } from './question-invite';
 
 export type QuestionSignal = 'strong' | 'weak' | 'none';

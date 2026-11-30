@@ -4,11 +4,11 @@ import type {
   HandoffReason,
 } from 'src/modules/handoff/contracts/handoff.types';
 import { isLeavableReason } from 'src/modules/handoff/contracts/queue-exit';
-import { wordsOf } from 'src/utils/option-match';
 import type { Reply, ReplyOption } from '../contracts/conversation.types';
 import type { FlowTools, OrderState, Step, StepResult } from './flow.types';
 import { paymentLine } from './message-format';
 import { msg } from './messages';
+import { wordsOf } from './option-match';
 import { buttons, text } from './replies';
 
 export const HANDOFF_CHOICE = 'handoff:request';

@@ -4,7 +4,6 @@ import type {
 } from 'src/modules/assistant/contracts/assistant.types';
 import type { Product } from 'src/modules/catalog/contracts/catalog.types';
 import { removeCpfMentions, removeLongDigitRuns } from 'src/utils/cpf';
-import { matchOption } from 'src/utils/option-match';
 import { normalizeText } from 'src/utils/text';
 import type { Reply } from '../contracts/conversation.types';
 import { applyInterpretation, type Catalog } from './apply-interpretation';
@@ -20,6 +19,7 @@ import { offer, STEP_LABELS } from './handoff';
 import { cleanItem, isAnswerRoute, matchProducts, routeIntent } from './intent';
 import { msg } from './messages';
 import { nextStep } from './next-step';
+import { matchOption } from './option-match';
 import { isQuestionInvite } from './question-invite';
 import { repeatQuestion } from './repeat-question';
 import { text } from './replies';

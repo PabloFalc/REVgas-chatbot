@@ -1,6 +1,5 @@
 import type { PaymentOption } from 'src/modules/catalog/contracts/catalog.types';
 import { parseMoney } from 'src/utils/money';
-import { matchOption } from 'src/utils/option-match';
 import { normalizeText } from 'src/utils/text';
 import type { AskFn, FlowTools, HandleFn, OrderState, Step } from '../flow.types';
 import { freeText, freeTextOr, reaskAmbiguous } from '../free-text';
@@ -8,6 +7,7 @@ import { offer } from '../handoff';
 import { choiceOf, textOf } from '../input';
 import { msg } from '../messages';
 import { nextStep } from '../next-step';
+import { matchOption } from '../option-match';
 import { buttons, list, text } from '../replies';
 import { isSkip, yesNo } from '../typed-answers';
 
