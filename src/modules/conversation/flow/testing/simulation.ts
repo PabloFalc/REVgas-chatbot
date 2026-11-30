@@ -103,6 +103,7 @@ function failureError(tool: FailableTool, mode: FailureMode): Error {
 
 export interface SimulateOptions {
   tools?: Partial<FlowTools>;
+  beforeTurn?: (index: number) => void;
 }
 
 export async function simulate(sequence: Sequence, options: SimulateOptions = {}): Promise<Trace> {
@@ -130,6 +131,7 @@ export async function simulate(sequence: Sequence, options: SimulateOptions = {}
       state = null;
       continue;
     }
+    options.beforeTurn?.(index);
     const cycleId = state?.cycleId ?? cycleIdOf(cycles.length + 1);
     if (cycleId !== cycles[cycles.length - 1]) cycles.push(cycleId);
 
