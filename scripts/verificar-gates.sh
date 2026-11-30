@@ -59,6 +59,7 @@ if [ -n "$achados" ]; then
   reprovar "flow importa Nest, Redis ou banco"
 fi
 
+node scripts/medir-aninhamento.mjs || reprovar "aninhamento acima de 3"
 if [ "$falhas" -eq 0 ]; then
   echo "Todos os gates passaram."
 fi
