@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable } from '@nestjs/common';
+import { Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { RedisService } from 'src/infra/cache/redis.service';
 import { DAY_SECONDS, HOUR_SECONDS, MINUTE_SECONDS } from 'src/utils/duration';
+import { errorName } from 'src/utils/error-name';
 import { maskPhone } from 'src/utils/mask';
 import type { SaleNotice } from './contracts/conversation.types';
 import { MAX_CPF_ATTEMPTS, type OrderState } from './flow/flow.types';
@@ -32,6 +33,7 @@ const SALE_NOTICE_TTL_SECONDS = DAY_SECONDS;
 const EMERGENCY_TTL_SECONDS = 10 * MINUTE_SECONDS;
 const RECENT_SALE_TTL_SECONDS = 10 * MINUTE_SECONDS;
 const LOCK_TTL_SECONDS = 2 * MINUTE_SECONDS;
+const LOCK_RENEW_MS = (LOCK_TTL_SECONDS / 3) * 1000;
 const LOCK_RETRY_MS = 250;
 const LOCK_MAX_WAIT_MS = 120_000;
 
@@ -40,12 +42,18 @@ export type LockOutcome<T> = { ran: true; value: T } | { ran: false };
 const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
 @Injectable()
-export class ConversationRepository {
+export class ConversationRepository implements OnModuleDestroy {
+  private readonly renewers = new Set<() => void>();
+
   constructor(
     private readonly cache: RedisService,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(ConversationRepository.name);
+  }
+
+  onModuleDestroy(): void {
+    for (const stop of [...this.renewers]) stop();
   }
 
   async claimMessage(messageId: string): Promise<boolean> {
@@ -248,11 +256,54 @@ export class ConversationRepository {
       ttl: LOCK_TTL_SECONDS,
     });
     if (!acquired) return { ran: false };
+    const stopRenewing = this.keepLockAlive(phone, token);
     try {
       return { ran: true, value: await work() };
     } finally {
+      stopRenewing();
       await this.cache.deleteIfEquals({ prefix: LOCK_PREFIX, key: phone, value: token });
     }
+  }
+
+  private keepLockAlive(phone: string, token: string): () => void {
+    let renewing = false;
+    let stopped = false;
+    const stop = () => {
+      stopped = true;
+      clearInterval(timer);
+      this.renewers.delete(stop);
+    };
+    const timer = setInterval(async () => {
+      if (renewing) return;
+      renewing = true;
+      try {
+        const renewed = await this.cache.expireIfEquals({
+          prefix: LOCK_PREFIX,
+          key: phone,
+          value: token,
+          ttl: LOCK_TTL_SECONDS,
+        });
+        if (stopped) return;
+        if (!renewed) {
+          stop();
+          this.logger.error(
+            { component: 'conversation', from: maskPhone(phone) },
+            'Lock do telefone perdido durante o turno; o turno segue sem exclusão mútua',
+          );
+        }
+      } catch (error) {
+        if (stopped) return;
+        this.logger.warn(
+          { component: 'conversation', from: maskPhone(phone), errorName: errorName(error) },
+          'Falha ao renovar o lock do telefone; nova tentativa no próximo ciclo',
+        );
+      } finally {
+        renewing = false;
+      }
+    }, LOCK_RENEW_MS);
+    timer.unref();
+    this.renewers.add(stop);
+    return stop;
   }
 
   async withPhoneLock<T>(phone: string, work: () => Promise<T>): Promise<LockOutcome<T>> {

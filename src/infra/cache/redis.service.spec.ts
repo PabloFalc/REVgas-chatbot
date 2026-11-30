@@ -110,6 +110,48 @@ describe('RedisService.deleteIfEquals', () => {
   });
 });
 
+describe('RedisService.expireIfEquals', () => {
+  function buildEval(evalFn: ReturnType<typeof vi.fn>) {
+    const logger = { setContext: vi.fn(), error: vi.fn() };
+    const service = new RedisService(
+      { eval: evalFn } as unknown as Redis,
+      logger as unknown as PinoLogger,
+    );
+    return { service, logger };
+  }
+
+  it('executa o script Lua com a chave com prefixo, o valor serializado e o prazo', async () => {
+    const evalFn = vi.fn().mockResolvedValue(1);
+    const { service } = buildEval(evalFn);
+
+    await expect(
+      service.expireIfEquals({ prefix: 'p', key: 'k', value: 'tok', ttl: 120 }),
+    ).resolves.toBe(true);
+
+    expect(evalFn).toHaveBeenCalledWith(
+      "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('expire', KEYS[1], ARGV[2]) else return 0 end",
+      1,
+      'p:k',
+      '"tok"',
+      120,
+    );
+  });
+
+  it('devolve false quando o valor não confere', async () => {
+    const { service } = buildEval(vi.fn().mockResolvedValue(0));
+    await expect(
+      service.expireIfEquals({ prefix: 'p', key: 'k', value: 'x', ttl: 120 }),
+    ).resolves.toBe(false);
+  });
+
+  it('propaga o erro do Redis para quem renova decidir', async () => {
+    const { service } = buildEval(vi.fn().mockRejectedValue(new Error('boom')));
+    await expect(
+      service.expireIfEquals({ prefix: 'p', key: 'k', value: 'x', ttl: 120 }),
+    ).rejects.toThrow('boom');
+  });
+});
+
 describe('RedisService primitivas novas', () => {
   function buildWith(redis: Record<string, unknown>) {
     const logger = { setContext: vi.fn(), error: vi.fn() };

@@ -2,10 +2,6 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { inArray } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type Redis from 'ioredis';
-import {
-  RevgasUnknownOutcomeError,
-  RevgasValidationError,
-} from 'src/core/erros/revgas/revgas.errors';
 import { REDIS } from 'src/infra/cache/redis.client';
 import { DRIZZLE } from 'src/infra/database/drizzle-client';
 import type * as schema from 'src/infra/database/schemas';
@@ -150,7 +146,8 @@ describe('Jornadas longas e fora de ordem (e2e)', { timeout: 60000 }, () => {
   });
 
   afterEach(() => {
-    vi.restoreAllMocks();
+    revgas.sales.clearFailures();
+    revgas.customers.clearFailures();
   });
 
   afterAll(async () => {
@@ -209,9 +206,7 @@ describe('Jornadas longas e fora de ordem (e2e)', { timeout: 60000 }, () => {
     await newCustomerUntilSummary(driver);
     const customerId = await customerIdOf(driver);
     const firstCycle = (await driver.state())?.cycleId as string;
-    vi.spyOn(revgas.sales, 'create').mockRejectedValueOnce(
-      new RevgasUnknownOutcomeError('timeout simulado', 'timeout'),
-    );
+    revgas.sales.failNext('timeout');
 
     await driver.tap(driver.choiceStartingWith('summary:confirm'));
 
@@ -297,9 +292,7 @@ describe('Jornadas longas e fora de ordem (e2e)', { timeout: 60000 }, () => {
     await driver.say(CPF);
     await driver.say(CEP);
     await driver.say('120');
-    vi.spyOn(revgas.customers, 'create').mockRejectedValue(
-      new RevgasValidationError('cadastro recusado', []),
-    );
+    revgas.customers.failNext('validation', 2);
 
     await driver.tap('address:ok');
     expect(driver.lastText()).toContain(msg.registerFailed);

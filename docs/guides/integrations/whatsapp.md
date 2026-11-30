@@ -172,9 +172,13 @@ Se a resposta ainda falhar, `sendAll` para (as respostas seguintes do turno não
 (`saleId`) e a falha pode passar (erro transitório ou `rejected` com `131047`), as respostas que
 não saíram ficam em `conversation:sale-notice:<telefone>` (TTL 24h). Outro erro definitivo não
 guarda o aviso, porque o mesmo envio falharia de novo. Na próxima mensagem do cliente, com a
-conversa no bot, o aviso sai antes do fluxo e é espelhado no Chatwoot. Com a conversa na fila ou
-com atendente (INV-09), o bot não envia: grava uma nota privada com o número da venda para o
-atendente informar. A chave só é apagada depois do envio ou da nota. Botões com título repetido depois do corte em 20 caracteres são recusados em `buttons()`
+conversa no bot ou na fila, o aviso sai antes do fluxo (ou do aviso de fila) e entra no início das
+mensagens do bot no espelho do turno (`recordTurn`), que abre a conversa no Chatwoot se a venda já
+tiver resolvido a anterior. Na fila ele sai para o cliente porque o handoff pode expirar sem dono e
+o número da venda se perderia; não avança pedido nenhum. Com atendente (INV-09), o bot não envia:
+grava uma nota privada com o número da venda para o atendente informar. A chave só é apagada
+depois do envio ou da nota; se o envio ou a nota falha, ela fica para a próxima mensagem. Numa mensagem de emergência,
+a instrução de segurança sai primeiro e o aviso da venda vem depois (INV-13). Botões com título repetido depois do corte em 20 caracteres são recusados em `buttons()`
 (`flow/replies.ts`) antes de chegar à Meta.
 
 Códigos comuns da Meta: `131030` (destinatário fora da lista do número de teste), `131047` (fora

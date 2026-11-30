@@ -354,6 +354,45 @@ describe('Concorrência de venda e scripts Redis (e2e)', () => {
     expect(claims.filter(Boolean)).toHaveLength(1);
   });
 
+  it('segunda mensagem não roda em paralelo com turno longo', async () => {
+    const phone = newPhone();
+    const lockKey = `${LOCK_PREFIX}:${phone}`;
+    let release: () => void = () => undefined;
+    const holding = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    const second = vi.fn(async () => 'paralelo');
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const first = repository.tryPhoneLock(phone, async () => {
+        await holding;
+        return 'primeiro';
+      });
+      await vi.waitFor(async () => expect(await redis.exists(lockKey)).toBe(1));
+      await expect(redis.ttl(lockKey)).resolves.toBeGreaterThan(100);
+
+      await redis.pexpire(lockKey, 1500);
+      await vi.advanceTimersByTimeAsync(40_000);
+      await vi.waitFor(async () => expect(await redis.ttl(lockKey)).toBeGreaterThan(100));
+      await new Promise(resolve => setTimeout(resolve, 1700));
+
+      await expect(repository.tryPhoneLock(phone, second)).resolves.toEqual({ ran: false });
+      expect(second).not.toHaveBeenCalled();
+
+      release();
+      await expect(first).resolves.toEqual({ ran: true, value: 'primeiro' });
+      await expect(redis.exists(lockKey)).resolves.toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
+      await expect(repository.tryPhoneLock(phone, second)).resolves.toEqual({
+        ran: true,
+        value: 'paralelo',
+      });
+    } finally {
+      release();
+      vi.useRealTimers();
+    }
+  });
+
   it('deleteIfEquals remove a chave somente quando o token corresponde', async () => {
     const prefix = 'e2e';
     const key = `delete-if-equals:${randomUUID()}`;

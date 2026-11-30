@@ -83,6 +83,13 @@ export class FakeCache implements ICacheClient {
     return true;
   }
 
+  async expireIfEquals(params: CacheGetParams & { value: unknown; ttl: number }): Promise<boolean> {
+    const entry = this.live(this.idOf(params.key, params.prefix));
+    if (!entry || entry.value !== JSON.stringify(params.value)) return false;
+    entry.expiresAt = this.expiryFor(params.ttl);
+    return true;
+  }
+
   async setKeepTtl(params: CacheGetParams & { value: unknown }): Promise<void> {
     const entry = this.live(this.idOf(params.key, params.prefix));
     if (entry) entry.value = JSON.stringify(params.value);
