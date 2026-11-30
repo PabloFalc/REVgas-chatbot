@@ -1,16 +1,8 @@
 import { Logger, PinoLogger } from 'nestjs-pino';
 import pino, { type LoggerOptions } from 'pino';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  configPino,
-  createLogger,
-  PII_MAX_DEPTH,
-  REDACT_PATHS,
-  redactCensor,
-  redactPii,
-  redactUrl,
-  pino as setupPino,
-} from './pino.config';
+import { PII_MAX_DEPTH, REDACT_PATHS, redactCensor, redactPii, redactUrl } from './log-redaction';
+import { configPino, createLogger, pino as setupPino } from './pino.config';
 
 describe('redactUrl', () => {
   it('esconde o verify token do webhook do WhatsApp', () => {

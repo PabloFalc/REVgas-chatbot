@@ -24,7 +24,6 @@ src/config/env.ts:227
 src/integrations/chatwoot/http-chatwoot.client.ts:211
 src/modules/conversation/flow/intent.ts:205
 src/modules/conversation/flow/testing/journeys.ts:218
-src/config/plugins/pino.config.ts:213
 src/infra/cache/redis.service.ts:205
 "
 

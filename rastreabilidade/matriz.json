@@ -1213,8 +1213,8 @@
     "description": "Dado CPF ou telefone cru, quando o sistema loga, anota no atendimento ou espelha no Chatwoot, então saem mascarados",
     "implementation": [
       {
-        "module": "src/config/plugins/pino.config.ts",
-        "line": 123,
+        "module": "src/config/plugins/log-redaction.ts",
+        "line": 110,
         "symbol": "export function redactPii<T>(value: T): T {"
       },
       {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { redactPii } from './log-redaction';
 import { maskLogLine } from './mask-log-line';
-import { redactPii } from './pino.config';
 
 describe('maskLogLine', () => {
   it('preserva inteiros acima de MAX_SAFE_INTEGER', () => {
