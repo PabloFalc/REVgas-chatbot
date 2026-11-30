@@ -3,7 +3,6 @@ import { APP_FILTER, BaseExceptionFilter } from '@nestjs/core';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
-import { AppError } from 'src/core/erros/base-app.error';
 import { InternalServerError } from 'src/core/erros/http.errors';
 
 @Catch()
@@ -14,7 +13,7 @@ class UnexpectedExceptionFilter extends BaseExceptionFilter {
   }
 
   catch(exception: unknown, host: ArgumentsHost) {
-    if (exception instanceof AppError || exception instanceof HttpException) {
+    if (exception instanceof HttpException) {
       return super.catch(exception, host);
     }
 
