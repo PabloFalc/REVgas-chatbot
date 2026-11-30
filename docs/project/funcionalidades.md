@@ -101,7 +101,7 @@ Decisão de 2026-10-22: nada desta seção é usado por enquanto. F12 e F14 fora
 | Tool Calling | O backend chama de forma determinística as funções seguras do ERP (buscar cliente, listar produtos, calcular preço, criar venda), na ordem do fluxo e depois da confirmação do cliente. A IA só devolve JSON validado e nunca decide qual função chamar nem com que valores. Era a meta de segurança do slide: o modelo não tem acesso direto ao ERP | Adotado nesta forma (sem function calling do modelo) |
 | RAG híbrido | Busca por vetor + texto com fusão RRF e corte de relevância (F13) | Entregue |
 | Reranking | Não usado: o corte de relevância e as checagens bastam por enquanto | Fora do escopo |
-| Query Rewriting | Exemplo do slide: "status do pedido", que pede reescrever a pergunta do cliente numa consulta à venda. Hoje a busca da base só higieniza a pergunta e tira palavras vazias no código (`search-query.ts`); a IA não reescreve nada. Faria sentido com F05: o bot reescreveria "meu gás chegou?" em uma leitura de `/sales` (somente leitura, viável com a chave atual) | Pendente, junto com F05 |
+| Query Rewriting | Exemplo do slide: "status do pedido", que pede reescrever a pergunta do cliente numa consulta à venda. Hoje a busca da base só higieniza a pergunta e tira palavras vazias no código (`search/search-query.ts`); a IA não reescreve nada. Faria sentido com F05: o bot reescreveria "meu gás chegou?" em uma leitura de `/sales` (somente leitura, viável com a chave atual) | Pendente, junto com F05 |
 | Multi-Query, HyDE, HyPE | Ganho pequeno para uma base pequena | Fora do escopo |
 | Text-to-SQL, GraphRAG, Agentic RAG | Não servem para criar venda | Fora do escopo |
 

@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { KnowledgeIngestError } from '../../core/erros/knowledge.errors';
-import { FakeEmbeddingClient } from '../../integrations/llm/fake-embedding.client';
-import type { IndexedChunk, KnowledgeDocument, StoredChunk } from './contracts/knowledge.types';
+import { KnowledgeIngestError } from '../../../core/erros/knowledge.errors';
+import { FakeEmbeddingClient } from '../../../integrations/llm/fake-embedding.client';
+import type { IndexedChunk, KnowledgeDocument, StoredChunk } from '../contracts/knowledge.types';
 import { EmbeddingGateway } from './embedding.gateway';
-import type { KnowledgeRepository } from './knowledge.repository';
+import type { KnowledgeRepository } from '../search/knowledge.repository';
 import { KnowledgeIngestService } from './knowledge-ingest.service';
 
-vi.mock('../../config/plugins/pino.config', () => ({
+vi.mock('../../../config/plugins/pino.config', () => ({
   createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
 }));
 

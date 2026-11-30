@@ -1,5 +1,5 @@
-import { normalizeText } from '../../utils/text';
-import type { AnswerRejection, AnswerSource } from './contracts/knowledge.types';
+import { normalizeText } from '../../../utils/text';
+import type { AnswerRejection, AnswerSource } from '../contracts/knowledge.types';
 
 export const ANSWER_MAX_LENGTH = 600;
 export const BROAD_ANSWER_MAX_LENGTH = 1200;

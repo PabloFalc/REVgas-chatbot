@@ -2,12 +2,12 @@ import { Module } from '@nestjs/common';
 import { env } from '../../config/env';
 import { DatabaseModule } from '../../infra/database/database.module';
 import { LlmModule } from '../../integrations/llm/llm.module';
-import { AnswerGateway } from './answer.gateway';
-import { EmbeddingGateway } from './embedding.gateway';
+import { AnswerGateway } from './answer/answer.gateway';
+import { EmbeddingGateway } from './ingestion/embedding.gateway';
 import { KNOWLEDGE_CONFIG, resolveKnowledgeConfig } from './knowledge.config';
-import { KnowledgeRepository } from './knowledge.repository';
+import { KnowledgeRepository } from './search/knowledge.repository';
 import { KnowledgeService } from './knowledge.service';
-import { KnowledgeIngestService } from './knowledge-ingest.service';
+import { KnowledgeIngestService } from './ingestion/knowledge-ingest.service';
 
 @Module({
   imports: [DatabaseModule, LlmModule],

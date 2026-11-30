@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { normalizeText } from 'src/utils/text';
-import type { KnowledgeChunkDraft, KnowledgeDocument } from './contracts/knowledge.types';
+import type { KnowledgeChunkDraft, KnowledgeDocument } from '../contracts/knowledge.types';
 
 export const MAX_CHUNK_CHARS = 1200;
 

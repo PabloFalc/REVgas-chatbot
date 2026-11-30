@@ -5,8 +5,8 @@ import { closeDatabasePool } from '../infra/database/drizzle-client';
 import { EMBEDDING_CLIENT, type EmbeddingClient } from '../integrations/llm/embedding.client';
 import { KNOWLEDGE_CONFIG, type KnowledgeConfig } from '../modules/knowledge/knowledge.config';
 import { KnowledgeModule } from '../modules/knowledge/knowledge.module';
-import { loadKnowledgeDocuments } from '../modules/knowledge/knowledge-files';
-import { KnowledgeIngestService } from '../modules/knowledge/knowledge-ingest.service';
+import { loadKnowledgeDocuments } from '../modules/knowledge/ingestion/knowledge-files';
+import { KnowledgeIngestService } from '../modules/knowledge/ingestion/knowledge-ingest.service';
 import { formatCliError, parseIngestArgs } from './kb-ingest.args';
 
 async function main(): Promise<void> {

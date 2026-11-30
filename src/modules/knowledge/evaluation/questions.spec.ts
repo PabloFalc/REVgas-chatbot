@@ -1,8 +1,8 @@
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { normalizeText } from '../../../utils/text';
-import { chunkDocuments } from '../chunker';
-import { loadKnowledgeDocuments } from '../knowledge-files';
+import { chunkDocuments } from '../ingestion/chunker';
+import { loadKnowledgeDocuments } from '../ingestion/knowledge-files';
 import {
   EVAL_GROUPS,
   evalFileSchema,

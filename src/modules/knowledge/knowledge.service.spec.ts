@@ -2,12 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LlmRateLimitedError, LlmUnavailableError } from '../../core/erros/llm/llm.errors';
 import { FakeEmbeddingClient } from '../../integrations/llm/fake-embedding.client';
 import { FakeLlmClient } from '../../integrations/llm/fake-llm.client';
-import { AnswerGateway } from './answer.gateway';
+import { AnswerGateway } from './answer/answer.gateway';
 import type { Candidate } from './contracts/knowledge.types';
-import { EmbeddingGateway } from './embedding.gateway';
-import { CANDIDATES_PER_LIST } from './fuse';
+import { EmbeddingGateway } from './ingestion/embedding.gateway';
+import { CANDIDATES_PER_LIST } from './search/fuse';
 import type { KnowledgeConfig } from './knowledge.config';
-import type { CandidateQuery, KnowledgeRepository } from './knowledge.repository';
+import type { CandidateQuery, KnowledgeRepository } from './search/knowledge.repository';
 import { BROAD_TOP_K, FULL_BASE_CHUNKS, KnowledgeService } from './knowledge.service';
 
 const logger = vi.hoisted(() => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }));
