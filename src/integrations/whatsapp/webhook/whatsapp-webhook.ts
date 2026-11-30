@@ -1,5 +1,5 @@
+import { safeEqual } from 'src/integrations/shared/safe-equal';
 import { maskPhone } from '../../../utils/mask';
-import { safeEqual } from '../../../utils/safe-equal';
 import type { WhatsappLogger } from '../cloud-api-whatsapp.client';
 import type { WhatsappConfig } from '../shared/whatsapp.config';
 import { isValidSignature } from './signature';
