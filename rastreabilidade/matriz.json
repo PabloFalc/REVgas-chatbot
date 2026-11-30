@@ -1815,7 +1815,7 @@
     "implementation": [
       {
         "module": "src/modules/conversation/delivery/sale-notice.ts",
-        "line": 74,
+        "line": 84,
         "symbol": "export async function settleSaleNotice("
       },
       {
@@ -1936,7 +1936,7 @@
       },
       {
         "module": "src/modules/conversation/conversation.service.ts",
-        "line": 85,
+        "line": 81,
         "symbol": "private async onMessage(event: InboundMessageEvent): Promise<void> {"
       },
       {
@@ -2436,7 +2436,7 @@
       },
       {
         "module": "src/modules/conversation/flow/steps/product/product.step.ts",
-        "line": 111,
+        "line": 117,
         "symbol": "const handlePickProduct: HandleFn = async (state, input, tools) => {"
       },
       {

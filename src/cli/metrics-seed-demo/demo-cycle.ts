@@ -13,7 +13,7 @@ export function buildCycle(b: Builder, kind: CycleKind): void {
     cycleEvents.push({ event: { ...event, cycleId }, occurredAt: new Date(at) });
 
   const path = pathFor(kind, fullPath, b.rng);
-  const at = emitTurns(b, emit, path, kind, segment);
+  const at = emitTurns({ b, emit, path, kind, segment });
   const cycle: CycleContext = {
     b,
     cycleId,
@@ -27,13 +27,15 @@ export function buildCycle(b: Builder, kind: CycleKind): void {
   commitCycle(b, cycleId, cycleEvents);
 }
 
-function emitTurns(
-  b: Builder,
-  emit: Emit,
-  path: Step[],
-  kind: CycleKind,
-  segment: CustomerSegment,
-): number {
+type EmitTurnsInput = {
+  b: Builder;
+  emit: Emit;
+  path: Step[];
+  kind: CycleKind;
+  segment: CustomerSegment;
+};
+
+function emitTurns({ b, emit, path, kind, segment }: EmitTurnsInput): number {
   const { rng, day } = b;
   let at = day.windowStart + Math.floor(rng.next() * (day.windowEnd - day.windowStart));
   let ragDone = false;

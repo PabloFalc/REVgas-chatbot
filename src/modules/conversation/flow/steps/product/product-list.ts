@@ -29,13 +29,21 @@ export async function loadOptions(state: OrderState, tools: FlowTools): Promise<
   return ordered(products, state.boughtProductIds);
 }
 
-export async function showProducts(
-  state: OrderState,
-  step: Step,
-  products: Product[],
-  withSearch: boolean,
-  tools: FlowTools,
-): Promise<StepResult> {
+type ShowProductsInput = {
+  state: OrderState;
+  step: Step;
+  products: Product[];
+  withSearch: boolean;
+  tools: FlowTools;
+};
+
+export async function showProducts({
+  state,
+  step,
+  products,
+  withSearch,
+  tools,
+}: ShowProductsInput): Promise<StepResult> {
   const prices: BasePrice[] = await tools.basePrices(priceCustomer(state)).catch(() => []);
   const priceByProduct = new Map(prices.map(price => [price.product.id, price]));
   const rows = products.map(product => {

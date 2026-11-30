@@ -1,13 +1,21 @@
 import type { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
 import type { HandoffState } from '../contracts/handoff.types';
 
-export function emitHandoffEvent(
-  events: BotEventsRepository | undefined,
-  name: 'handoff_assumed' | 'handoff_resolved' | 'handoff_expired' | 'handoff_left',
-  state: HandoffState,
-  handoffId: string,
-  durationMs: number,
-): void {
+type EmitHandoffEventInput = {
+  events: BotEventsRepository | undefined;
+  name: 'handoff_assumed' | 'handoff_resolved' | 'handoff_expired' | 'handoff_left';
+  state: HandoffState;
+  handoffId: string;
+  durationMs: number;
+};
+
+export function emitHandoffEvent({
+  events,
+  name,
+  state,
+  handoffId,
+  durationMs,
+}: EmitHandoffEventInput): void {
   events?.record({
     name,
     cycleId: state.cycleId,
