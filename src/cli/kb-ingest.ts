@@ -2,7 +2,10 @@ import 'reflect-metadata';
 import { resolve } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { closeDatabasePool } from '../infra/database/drizzle-client';
-import { EMBEDDING_CLIENT, type EmbeddingClient } from '../integrations/llm/embedding.client';
+import {
+  EMBEDDING_CLIENT,
+  type EmbeddingClient,
+} from '../integrations/llm/embedding/embedding.client';
 import { loadKnowledgeDocuments } from '../modules/knowledge/ingestion/knowledge-files';
 import { KnowledgeIngestService } from '../modules/knowledge/ingestion/knowledge-ingest.service';
 import { KNOWLEDGE_CONFIG, type KnowledgeConfig } from '../modules/knowledge/knowledge.config';

@@ -3,7 +3,7 @@ import {
   LlmRateLimitedError,
   LlmResponseError,
   LlmUnavailableError,
-} from '../../core/erros/llm/llm.errors';
+} from '../../../core/erros/llm/llm.errors';
 import { OpenAiCompatibleEmbeddingClient } from './openai-compatible-embedding.client';
 
 const API_KEY = 'AIza-chave-secreta';

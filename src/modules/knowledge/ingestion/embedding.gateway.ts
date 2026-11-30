@@ -1,5 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { EMBEDDING_CLIENT, type EmbeddingClient } from '../../../integrations/llm/embedding.client';
+import {
+  EMBEDDING_CLIENT,
+  type EmbeddingClient,
+} from '../../../integrations/llm/embedding/embedding.client';
 
 @Injectable()
 export class EmbeddingGateway {

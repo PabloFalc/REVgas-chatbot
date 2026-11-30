@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { KnowledgeIngestError } from '../../../core/erros/knowledge.errors';
-import { FakeEmbeddingClient } from '../../../integrations/llm/fake-embedding.client';
+import { FakeEmbeddingClient } from '../../../integrations/llm/embedding/fake-embedding.client';
 import type { IndexedChunk, KnowledgeDocument, StoredChunk } from '../contracts/knowledge.types';
 import type { KnowledgeRepository } from '../search/knowledge.repository';
 import { EmbeddingGateway } from './embedding.gateway';

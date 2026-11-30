@@ -3,15 +3,15 @@ import {
   LlmResponseError,
   LlmUnavailableError,
   mapLlmError,
-} from '../../core/erros/llm/llm.errors';
+} from '../../../core/erros/llm/llm.errors';
+import type { LlmLogger } from '../llm.client';
+import { postJson } from '../shared/llm-http';
 import type { EmbeddingClient } from './embedding.client';
 import {
   type EmbeddingRequest,
   type EmbeddingResult,
   embeddingResponseSchema,
 } from './embedding.schemas';
-import type { LlmLogger } from './llm.client';
-import { postJson } from './shared/llm-http';
 
 export type OpenAiCompatibleEmbeddingOptions = {
   baseUrl: string;

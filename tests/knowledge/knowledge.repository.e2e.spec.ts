@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { DatabaseModule } from 'src/infra/database/database.module';
 import { db } from 'src/infra/database/drizzle-client';
 import { knowledgeChunks } from 'src/infra/database/schemas/knowledge/knowledge-chunks.table';
-import { FakeEmbeddingClient } from 'src/integrations/llm/fake-embedding.client';
+import { FakeEmbeddingClient } from 'src/integrations/llm/embedding/fake-embedding.client';
 import type { StoredChunk } from 'src/modules/knowledge/contracts/knowledge.types';
 import { chunkDocuments } from 'src/modules/knowledge/ingestion/chunker';
 import { loadKnowledgeDocuments } from 'src/modules/knowledge/ingestion/knowledge-files';
