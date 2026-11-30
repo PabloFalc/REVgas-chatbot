@@ -8,9 +8,7 @@ import { AiUsageRepository } from '../assistant/ai-usage.repository';
 import { AssistantGateway } from '../assistant/assistant.gateway';
 import { CatalogRepository } from '../catalog/catalog.repository';
 import type { BasePrice, PriceCustomer } from '../catalog/contracts/catalog.types';
-import { CpfTakenError, CustomerRejectedError } from '../customer/contracts/customer.types';
 import { CustomerRepository } from '../customer/customer.repository';
-import { registrationFailureReason } from '../customer/registration-failure';
 import { HandoffService } from '../handoff/handoff.service';
 import { KnowledgeService } from '../knowledge/knowledge.service';
 import { BotEventsRepository } from '../metrics/bot-events.repository';
@@ -21,17 +19,12 @@ import type { FlowTools, OrderState } from './flow/flow.types';
 import { MAX_CPF_ATTEMPTS } from './flow/flow.types';
 import { STUCK_AFTER } from './flow/free-text';
 import { OFFENSE_AFTER } from './flow/intent';
+import { resolvedOutcome, trackCustomerFailure } from './flow-tools-metrics';
 
 const INTERPRET_COST = 1;
 const QUESTION_COST = 2;
 const ADDRESS_COST = 1;
 const NAME_COST = 1;
-
-function resolvedOutcome(event: MetricEvent): 'registered' | 'cancelled' | null {
-  if (event.name === 'order_cancelled') return 'cancelled';
-  if (event.name === 'sale' && event.outcome === 'created') return 'registered';
-  return null;
-}
 
 @Injectable()
 export class FlowToolsService {
@@ -68,7 +61,7 @@ export class FlowToolsService {
           track({ name: 'customer_registration', outcome: 'created' });
           return created;
         } catch (error) {
-          this.trackCustomerFailure(error, track);
+          trackCustomerFailure(this.logger, error, track);
           throw error;
         }
       },
@@ -163,23 +156,6 @@ export class FlowToolsService {
       );
       throw error;
     }
-  }
-
-  private trackCustomerFailure(error: unknown, track: (event: MetricEvent) => void): void {
-    if (error instanceof CpfTakenError) {
-      track({ name: 'customer_registration', outcome: 'duplicate' });
-      return;
-    }
-    if (error instanceof CustomerRejectedError) {
-      track({ name: 'customer_registration', outcome: 'rejected' });
-      return;
-    }
-    const reason = registrationFailureReason(error);
-    track({ name: 'customer_registration', outcome: 'failed', reason });
-    this.logger.warn(
-      { component: 'customer', event: 'customer_registration_failed', reason },
-      'Falha ao cadastrar o cliente na RevGás',
-    );
   }
 
   private track(event: MetricEvent): void {
