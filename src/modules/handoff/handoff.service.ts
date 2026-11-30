@@ -3,6 +3,7 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
 import { hideCpfs } from 'src/utils/cpf';
+import { maskPhone } from 'src/utils/mask';
 import { isOpenAt, nextOpening, type ServiceWindow } from 'src/utils/service-hours';
 import type {
   HandoffOutcome,
@@ -12,7 +13,7 @@ import type {
 } from './contracts/handoff.types';
 import { handoffNote, LEFT_NOTE } from './contracts/handoff-note';
 import { DeskGateway } from './desk.gateway';
-import { isGone, warnDesk } from './desk-errors';
+import { errorKind, isGone, isUnknownOutcome, warnDesk } from './desk-errors';
 import { DeskMirrorService } from './desk-mirror.service';
 import { DeskNoticesService, type EmergencyResult } from './desk-notices.service';
 import { HandoffRepository } from './handoff.repository';
@@ -98,13 +99,15 @@ export class HandoffService {
         cycleId: request.cycleId,
       }),
     );
-    try {
-      await this.desk.setStatus(conversationId, 'open');
-    } catch (error) {
-      if (isGone(error)) throw error;
-      this.warn(phone, error, 'Falha ao abrir o ticket; o ticket não foi aberto para o atendente');
+    const opened = await this.openTicket(phone, conversationId);
+    if (opened === 'refused') {
       this.events?.record({ name: 'desk_forward_failed', reason: 'handoff' });
-      await this.repo.clearState(phone);
+      await this.dropState(phone);
+      return outcome('unavailable');
+    }
+    if (opened === 'uncertain') {
+      this.events?.record({ name: 'desk_forward_failed', reason: 'handoff_uncertain' });
+      await this.dropState(phone);
       return outcome('unavailable');
     }
     try {
@@ -120,6 +123,49 @@ export class HandoffService {
     await this.tag(phone, () => this.desk.setLabel(conversationId, label), 'a etiqueta');
     await this.tag(phone, () => this.desk.setPriority(conversationId, priority), 'a prioridade');
     return outcome('queued');
+  }
+
+  private async openTicket(
+    phone: string,
+    conversationId: number,
+  ): Promise<'opened' | 'refused' | 'uncertain'> {
+    try {
+      await this.desk.setStatus(conversationId, 'open');
+      return 'opened';
+    } catch (error) {
+      if (isGone(error)) throw error;
+      if (!isUnknownOutcome(error)) {
+        this.warn(
+          phone,
+          error,
+          'Falha ao abrir o ticket; o ticket não foi aberto para o atendente',
+        );
+        return 'refused';
+      }
+    }
+    try {
+      await this.desk.setStatus(conversationId, 'open');
+      return 'opened';
+    } catch (error) {
+      if (isGone(error)) throw error;
+      this.logger.error(
+        { component: 'handoff', from: maskPhone(phone), error: errorKind(error) },
+        'Resultado incerto ao abrir o ticket; fila não afirmada ao cliente',
+      );
+      return 'uncertain';
+    }
+  }
+
+  private async dropState(phone: string): Promise<void> {
+    try {
+      await this.repo.clearState(phone);
+    } catch (error) {
+      this.logger.error(
+        { component: 'handoff', from: maskPhone(phone), error: errorKind(error) },
+        'Falha ao limpar o estado da fila; estado pode ter ficado queued sem ticket aberto',
+      );
+      this.events?.record({ name: 'desk_forward_failed', reason: 'handoff_cleanup' });
+    }
   }
 
   private async tag(phone: string, apply: () => Promise<void>, what: string): Promise<void> {
