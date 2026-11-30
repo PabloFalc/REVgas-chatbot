@@ -56,7 +56,7 @@ export function redactCensor(value: unknown, path: string[]): string {
 
 export const PII_MAX_DEPTH = 12;
 
-const NESTED_PII_FIELDS = new Set(['cpf', 'email']);
+const NESTED_PII_FIELDS = new Set(['cpf', ...PII_FIELDS]);
 
 const NESTED_PHONE_FIELDS = new Set([
   ...PHONE_FIELDS,
@@ -130,7 +130,9 @@ function sanitizeErr(value: unknown, depth = 0): unknown {
   if (value === null || typeof value !== 'object') return value;
   const copy: Record<string, unknown> = {};
   for (const [key, child] of Object.entries(value)) {
-    if (key !== 'command') copy[key] = sanitizeErr(censorText(key, child), depth + 1);
+    if (key === 'command') continue;
+    const censored = censorField(key, child);
+    copy[key] = censored.hit ? censored.value : sanitizeErr(censorText(key, child), depth + 1);
   }
   return copy;
 }

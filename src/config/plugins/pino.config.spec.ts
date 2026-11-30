@@ -394,6 +394,25 @@ describe('linha de log completa', () => {
     expect(linha).toContain('falha *******0002');
   });
 
+  it('censura por nome de campo as propriedades aninhadas do erro e mantém a stack legível', () => {
+    const erro = Object.assign(new Error('falha'), {
+      nested: { cpf: '00000000000', address: 'Rua Sintética, 0', fundo: { street: 'Rua B' } },
+      contatos: [{ email: 'ana@exemplo.test', wa_id: '5500000000009' }],
+    });
+
+    const linha = capturar(logger => logger.error({ err: erro }, 'falha'));
+    const registro = JSON.parse(linha);
+
+    expect(linha).not.toContain('00000000000');
+    expect(linha).not.toContain('Rua Sintética');
+    expect(linha).not.toContain('Rua B');
+    expect(linha).not.toContain('ana@exemplo.test');
+    expect(registro.err.nested.cpf).toBe('[REDACTED]');
+    expect(registro.err.nested.address).toBe('[REDACTED]');
+    expect(registro.err.contatos[0].wa_id).toBe('*******0009');
+    expect(registro.err.stack).toMatch(/pino\.config\.spec\.ts:\d+:\d+/);
+  });
+
   it('não solta telefone quando o primeiro argumento é um Error', () => {
     const linha = capturar(logger => logger.error(new Error('falha 5500000000000')));
 
