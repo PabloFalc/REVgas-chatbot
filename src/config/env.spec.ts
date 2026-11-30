@@ -29,6 +29,25 @@ describe('envConfigSchema', () => {
     expect(envConfigSchema.safeParse({ ...base, MVP_NOTICE: 'talvez' }).success).toBe(false);
   });
 
+  it('SCHEDULERS_ENABLED, RATE_LIMIT_ENABLED e PRESSURE_ENABLED ficam true sem variável', () => {
+    const parsed = envConfigSchema.parse(base);
+    expect(parsed.SCHEDULERS_ENABLED).toBe(true);
+    expect(parsed.RATE_LIMIT_ENABLED).toBe(true);
+    expect(parsed.PRESSURE_ENABLED).toBe(true);
+  });
+
+  it('SCHEDULERS_ENABLED, RATE_LIMIT_ENABLED e PRESSURE_ENABLED aceitam desligar', () => {
+    const parsed = envConfigSchema.parse({
+      ...base,
+      SCHEDULERS_ENABLED: 'false',
+      RATE_LIMIT_ENABLED: 'false',
+      PRESSURE_ENABLED: 'false',
+    });
+    expect(parsed.SCHEDULERS_ENABLED).toBe(false);
+    expect(parsed.RATE_LIMIT_ENABLED).toBe(false);
+    expect(parsed.PRESSURE_ENABLED).toBe(false);
+  });
+
   it('LOG_FILE é opcional e vazio fica não definido', () => {
     expect(envConfigSchema.parse({ ...base, LOG_FILE: '' }).LOG_FILE).toBeUndefined();
     expect(envConfigSchema.parse({ ...base, LOG_FILE: 'logs/chat.log' }).LOG_FILE).toBe(

@@ -20,7 +20,9 @@ afterEach(() => {
 });
 
 describe('MetricsRetention', () => {
-  it('não inicia no ambiente de teste', () => {
+  it('não inicia com SCHEDULERS_ENABLED desligado', () => {
+    vi.spyOn(env, 'SCHEDULERS_ENABLED', 'get').mockReturnValue(false);
+    vi.spyOn(env, 'METRICS_ENABLED', 'get').mockReturnValue(true);
     const { retention, events } = setup();
     retention.onModuleInit();
     expect(events.prune).not.toHaveBeenCalled();
@@ -28,7 +30,8 @@ describe('MetricsRetention', () => {
 
   it('remove ao iniciar, repete em 24h e encerra o timer', async () => {
     vi.useFakeTimers();
-    vi.spyOn(env, 'NODE_ENV', 'get').mockReturnValue('development');
+    vi.spyOn(env, 'SCHEDULERS_ENABLED', 'get').mockReturnValue(true);
+    vi.spyOn(env, 'METRICS_ENABLED', 'get').mockReturnValue(true);
     const { retention, events } = setup();
     retention.onModuleInit();
     expect(events.prune).toHaveBeenCalledTimes(1);
@@ -40,7 +43,8 @@ describe('MetricsRetention', () => {
   });
 
   it('falha de retenção gera somente aviso', async () => {
-    vi.spyOn(env, 'NODE_ENV', 'get').mockReturnValue('development');
+    vi.spyOn(env, 'SCHEDULERS_ENABLED', 'get').mockReturnValue(true);
+    vi.spyOn(env, 'METRICS_ENABLED', 'get').mockReturnValue(true);
     const { retention, events, logger } = setup();
     events.prune.mockRejectedValueOnce(new Error('segredo'));
     retention.onModuleInit();

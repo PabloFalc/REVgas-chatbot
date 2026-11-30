@@ -1,4 +1,5 @@
 import type { PinoLogger } from 'nestjs-pino';
+import { env } from 'src/config/env';
 import type { RedisService } from 'src/infra/cache/redis.service';
 import { createFakeCache } from 'src/infra/cache/testing/fake-cache';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -63,6 +64,7 @@ function setup(phones = [PHONE], conversations?: ConversationRepository) {
 }
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
@@ -318,7 +320,8 @@ describe('ReminderScheduler modo dúvida', () => {
 });
 
 describe('ReminderScheduler intervalo', () => {
-  it('não inicia o intervalo em NODE_ENV=test', () => {
+  it('não inicia o intervalo com SCHEDULERS_ENABLED desligado', () => {
+    vi.spyOn(env, 'SCHEDULERS_ENABLED', 'get').mockReturnValue(false);
     vi.useFakeTimers();
     const { scheduler, repository } = setup();
 
@@ -328,6 +331,20 @@ describe('ReminderScheduler intervalo', () => {
     expect(vi.getTimerCount()).toBe(0);
     expect(repository.dueReminders).not.toHaveBeenCalled();
     scheduler.onModuleDestroy();
+  });
+
+  it('agenda o intervalo com SCHEDULERS_ENABLED ligado e para ao destruir', async () => {
+    vi.spyOn(env, 'SCHEDULERS_ENABLED', 'get').mockReturnValue(true);
+    vi.useFakeTimers();
+    const { scheduler, repository } = setup();
+
+    scheduler.onModuleInit();
+    expect(vi.getTimerCount()).toBe(1);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(repository.dueReminders).toHaveBeenCalledTimes(1);
+
+    scheduler.onModuleDestroy();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 

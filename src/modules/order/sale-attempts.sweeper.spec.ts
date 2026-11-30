@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SaleAttemptsRepository } from './sale-attempts.repository';
 import { SaleAttemptsSweeper, SWEEP_DELAY_MS, SWEEP_INTERVAL_MS } from './sale-attempts.sweeper';
 
-const envMock = vi.hoisted(() => ({ NODE_ENV: 'development' }));
+const envMock = vi.hoisted(() => ({ SCHEDULERS_ENABLED: true }));
 vi.mock('src/config/env', () => ({ env: envMock }));
 
 const build = () => {
@@ -30,7 +30,7 @@ const build = () => {
 
 describe('SaleAttemptsSweeper', () => {
   beforeEach(() => {
-    envMock.NODE_ENV = 'development';
+    envMock.SCHEDULERS_ENABLED = true;
     vi.useFakeTimers();
   });
 
@@ -77,8 +77,8 @@ describe('SaleAttemptsSweeper', () => {
     expect(sweepStale).not.toHaveBeenCalled();
   });
 
-  it('não agenda a varredura em testes', async () => {
-    envMock.NODE_ENV = 'test';
+  it('não agenda a varredura com SCHEDULERS_ENABLED desligado', async () => {
+    envMock.SCHEDULERS_ENABLED = false;
     const { sweeper, sweepStale } = build();
 
     sweeper.onApplicationBootstrap();

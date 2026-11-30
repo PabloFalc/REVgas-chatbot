@@ -31,7 +31,7 @@ const throttler = ThrottlerModule.forRootAsync({
       {
         name: 'default',
         ttl: 60_000,
-        limit: env.NODE_ENV === 'test' ? 9999 : 50,
+        limit: env.RATE_LIMIT_ENABLED ? 50 : 9999,
         blockDuration: 60_000,
       },
     ],
@@ -42,14 +42,14 @@ const throttler = ThrottlerModule.forRootAsync({
 const HEALTH_THROTTLE = {
   default: {
     ttl: 60_000,
-    limit: env.NODE_ENV === 'test' ? 9999 : 120,
+    limit: env.RATE_LIMIT_ENABLED ? 120 : 9999,
   },
 };
 
 const WEBHOOK_THROTTLE = {
   default: {
     ttl: 60_000,
-    limit: env.NODE_ENV === 'test' ? 9999 : 1_000,
+    limit: env.RATE_LIMIT_ENABLED ? 1_000 : 9999,
   },
 };
 

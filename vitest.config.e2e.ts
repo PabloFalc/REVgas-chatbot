@@ -10,6 +10,10 @@ export default defineConfig({
     fileParallelism: false,
     env: {
       REDIS_DB: '1',
+      LOG_LEVEL: 'silent',
+      SCHEDULERS_ENABLED: 'false',
+      RATE_LIMIT_ENABLED: 'false',
+      PRESSURE_ENABLED: 'false',
       REVGAS_MODE: 'fake',
       LLM_MODE: 'fake',
       VIACEP_MODE: 'fake',

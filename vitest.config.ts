@@ -7,6 +7,11 @@ export default defineConfig({
     globals: true,
     env: {
       NODE_ENV: 'test',
+      LOG_LEVEL: 'silent',
+      VIACEP_MODE: 'fake',
+      SCHEDULERS_ENABLED: 'false',
+      RATE_LIMIT_ENABLED: 'false',
+      PRESSURE_ENABLED: 'false',
       DATABASE_URL: 'postgresql://docker:docker@localhost:5432/test_db',
       DOTENV_CONFIG_PATH: '/dev/null',
     },

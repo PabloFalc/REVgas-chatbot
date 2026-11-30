@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CatalogRefresher, REFRESH_INTERVAL_MS } from './catalog.refresher';
 import { CACHE_TTL_SECONDS, type CatalogRepository } from './catalog.repository';
 
-const envMock = vi.hoisted(() => ({ NODE_ENV: 'development' }));
+const envMock = vi.hoisted(() => ({ SCHEDULERS_ENABLED: true }));
 vi.mock('src/config/env', () => ({ env: envMock }));
 
 const build = () => {
@@ -20,7 +20,7 @@ const build = () => {
 
 describe('CatalogRefresher', () => {
   beforeEach(() => {
-    envMock.NODE_ENV = 'development';
+    envMock.SCHEDULERS_ENABLED = true;
     vi.useFakeTimers();
   });
 
@@ -44,8 +44,8 @@ describe('CatalogRefresher', () => {
     expect(refresh).toHaveBeenCalledTimes(2);
   });
 
-  it('does nothing in tests', async () => {
-    envMock.NODE_ENV = 'test';
+  it('does nothing when schedulers are disabled', async () => {
+    envMock.SCHEDULERS_ENABLED = false;
     const { refresher, refresh } = build();
 
     refresher.onApplicationBootstrap();

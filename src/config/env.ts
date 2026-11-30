@@ -36,6 +36,9 @@ export const envConfigSchema = z
     REDIS_TLS: z.stringbool().default(false),
     REDIS_DB: z.coerce.number().int().min(0).max(15).default(0),
 
+    SCHEDULERS_ENABLED: z.stringbool().default(true),
+    RATE_LIMIT_ENABLED: z.stringbool().default(true),
+    PRESSURE_ENABLED: z.stringbool().default(true),
     PRESSURE_MAX_HEAP_BYTES: z.coerce.number().default(500_000_000),
     PRESSURE_MAX_RSS_BYTES: z.coerce.number().default(800_000_000),
 

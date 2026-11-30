@@ -23,7 +23,7 @@ export class QueueSnapshotScheduler implements OnModuleInit, OnModuleDestroy {
   }
 
   onModuleInit(): void {
-    if (env.NODE_ENV === 'test' || !env.METRICS_ENABLED) return;
+    if (!env.SCHEDULERS_ENABLED || !env.METRICS_ENABLED) return;
     void this.tick();
     this.timer = setInterval(() => void this.tick(), env.METRICS_QUEUE_SNAPSHOT_SECONDS * 1000);
     this.timer.unref();

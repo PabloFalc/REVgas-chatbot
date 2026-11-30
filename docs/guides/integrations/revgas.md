@@ -147,7 +147,7 @@ o preço do cache. Falha parcial gera log `warn` (`Catálogo atualizado em parte
 mantém o valor anterior até o TTL. Lista vazia de produtos ou de negociações não vai para o cache:
 a próxima leitura consulta a RevGás de novo. A paginação de produtos segue `has_next` e, quando ele
 falta, `page * 100 < total_count`, como em `deals.listAll()`. Se o cache sumir (Redis reiniciado ou `allkeys-lru`), a próxima
-leitura carrega na hora, como antes. Não roda com `NODE_ENV=test`.
+leitura carrega na hora, como antes. Não roda com `SCHEDULERS_ENABLED=false`.
 
 ## Check manual contra a API real
 

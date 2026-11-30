@@ -6,7 +6,7 @@ import type { AppSetup } from '../setup';
 const RETRY_AFTER_SECONDS = 10;
 
 export const pressure: AppSetup = async app => {
-  if (env.NODE_ENV === 'test') return;
+  if (!env.PRESSURE_ENABLED) return;
 
   const fastify = app.getHttpAdapter().getInstance();
 

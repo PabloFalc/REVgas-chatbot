@@ -40,9 +40,9 @@ A tabela não recebe telefone, nome, CPF, endereço, mensagens, identificadores 
 
 ## Retenção
 
-`METRICS_ENABLED` vale `true` por padrão; `false` desliga gravação e limpeza. `METRICS_RETENTION_DAYS` é um inteiro positivo, padrão 180. A limpeza remove eventos anteriores ao limite ao iniciar e a cada 24 horas. O timer não mantém o processo aberto e fica desligado em testes. Falha na limpeza gera aviso e será tentada na próxima execução.
+`METRICS_ENABLED` vale `true` por padrão; `false` desliga gravação e limpeza. `METRICS_RETENTION_DAYS` é um inteiro positivo, padrão 180. A limpeza remove eventos anteriores ao limite ao iniciar e a cada 24 horas. O timer não mantém o processo aberto e fica desligado com `SCHEDULERS_ENABLED=false` (ou `METRICS_ENABLED=false`). Falha na limpeza gera aviso e será tentada na próxima execução.
 
-`METRICS_QUEUE_SNAPSHOT_SECONDS` (mínimo 30, padrão 300) define o intervalo da fotografia da fila de handoff. O agendador roda ao iniciar e depois a cada intervalo, com `setInterval` que não mantém o processo aberto, e fica desligado em testes e com `METRICS_ENABLED=false`. Com mais de uma instância, cada tick tenta um lock no Redis (`metrics:queue-snapshot:tick`, TTL de 90% do intervalo) e só quem o obtém grava. Falha gera aviso fixo e não afeta o atendimento.
+`METRICS_QUEUE_SNAPSHOT_SECONDS` (mínimo 30, padrão 300) define o intervalo da fotografia da fila de handoff. O agendador roda ao iniciar e depois a cada intervalo, com `setInterval` que não mantém o processo aberto, e fica desligado com `SCHEDULERS_ENABLED=false` ou `METRICS_ENABLED=false`. Com mais de uma instância, cada tick tenta um lock no Redis (`metrics:queue-snapshot:tick`, TTL de 90% do intervalo) e só quem o obtém grava. Falha gera aviso fixo e não afeta o atendimento.
 
 ## Metabase local
 

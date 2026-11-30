@@ -1,6 +1,7 @@
 import { Injectable, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
+import { errorName } from 'src/utils/error-name';
 import { CatalogRepository } from './catalog.repository';
 
 export const REFRESH_INTERVAL_MS = 30 * 60 * 1000;
@@ -18,7 +19,7 @@ export class CatalogRefresher implements OnApplicationBootstrap, OnModuleDestroy
   }
 
   onApplicationBootstrap(): void {
-    if (env.NODE_ENV === 'test') return;
+    if (!env.SCHEDULERS_ENABLED) return;
     void this.tick();
     this.timer = setInterval(() => void this.tick(), REFRESH_INTERVAL_MS);
     this.timer.unref();
@@ -43,7 +44,7 @@ export class CatalogRefresher implements OnApplicationBootstrap, OnModuleDestroy
       }
     } catch (error) {
       this.logger.error(
-        { component: 'catalog', error: error instanceof Error ? error.name : typeof error },
+        { component: 'catalog', error: errorName(error) },
         'Falha ao atualizar o catálogo',
       );
     } finally {

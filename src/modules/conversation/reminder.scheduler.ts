@@ -3,6 +3,7 @@ import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/com
 import { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
 import { WhatsappError } from 'src/core/erros/whatsapp/whatsapp.errors';
+import { errorName } from 'src/utils/error-name';
 import { maskPhone } from 'src/utils/mask';
 import { DeskMirrorService } from '../handoff/desk-mirror.service';
 import { HandoffService } from '../handoff/handoff.service';
@@ -21,7 +22,7 @@ function errorInfo(error: unknown) {
   if (error instanceof WhatsappError) {
     return { kind: error.kind, status: error.status, code: error.code };
   }
-  return { kind: 'unexpected', name: error instanceof Error ? error.name : typeof error };
+  return { kind: 'unexpected', name: errorName(error) };
 }
 
 @Injectable()
@@ -42,7 +43,7 @@ export class ReminderScheduler implements OnModuleInit, OnModuleDestroy {
   }
 
   onModuleInit(): void {
-    if (env.NODE_ENV === 'test') return;
+    if (!env.SCHEDULERS_ENABLED) return;
     this.timer = setInterval(() => void this.tick(), TICK_INTERVAL_MS);
     this.timer.unref();
   }

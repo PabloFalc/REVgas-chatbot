@@ -2,6 +2,7 @@ import { Injectable, type OnApplicationBootstrap, type OnModuleDestroy } from '@
 import { PinoLogger } from 'nestjs-pino';
 import { env } from 'src/config/env';
 import { BotEventsRepository } from 'src/modules/metrics/bot-events.repository';
+import { errorName } from 'src/utils/error-name';
 import { STALE_ATTEMPT_SECONDS } from './contracts/order.types';
 import { SaleAttemptsRepository } from './sale-attempts.repository';
 
@@ -22,7 +23,7 @@ export class SaleAttemptsSweeper implements OnApplicationBootstrap, OnModuleDest
   }
 
   onApplicationBootstrap(): void {
-    if (env.NODE_ENV === 'test') return;
+    if (!env.SCHEDULERS_ENABLED) return;
     this.timer = setTimeout(() => void this.sweep('restart'), SWEEP_DELAY_MS);
     this.timer.unref();
     this.interval = setInterval(() => void this.sweep('stale'), SWEEP_INTERVAL_MS);
@@ -53,7 +54,7 @@ export class SaleAttemptsSweeper implements OnApplicationBootstrap, OnModuleDest
         {
           component: 'sale_attempt',
           event: 'sale_attempt_sweep_failed',
-          error: error instanceof Error ? error.name : typeof error,
+          error: errorName(error),
         },
         'Falha ao varrer tentativas pendentes',
       );

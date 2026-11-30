@@ -10,7 +10,7 @@ export interface ViacepConfig {
 
 export function resolveViacepConfig(env: Env): ViacepConfig {
   return {
-    mode: env.VIACEP_MODE ?? (env.NODE_ENV === 'test' ? 'fake' : 'live'),
+    mode: env.VIACEP_MODE ?? 'live',
     baseUrl: env.VIACEP_API_URL.replace(/\/+$/, ''),
     timeoutMs: env.VIACEP_TIMEOUT_MS,
   };

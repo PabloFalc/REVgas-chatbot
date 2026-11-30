@@ -8,7 +8,7 @@ const parse = (extra: Record<string, unknown> = {}): Env =>
   envConfigSchema.parse({ ...base, ...extra });
 
 describe('resolveViacepConfig', () => {
-  it('usa live fora de test, com os padrões', () => {
+  it('usa live sem VIACEP_MODE, com os padrões', () => {
     expect(resolveViacepConfig(parse({ NODE_ENV: 'development' }))).toEqual({
       mode: 'live',
       baseUrl: 'https://viacep.com.br/ws',
@@ -16,13 +16,13 @@ describe('resolveViacepConfig', () => {
     });
   });
 
-  it('usa fake em test', () => {
-    expect(resolveViacepConfig(parse({ NODE_ENV: 'test' })).mode).toBe('fake');
+  it('usa o VIACEP_MODE explícito, inclusive fake', () => {
+    expect(resolveViacepConfig(parse({ VIACEP_MODE: 'fake' })).mode).toBe('fake');
   });
 
   it('respeita VIACEP_MODE e remove a barra final da URL', () => {
     const config = resolveViacepConfig(
-      parse({ NODE_ENV: 'test', VIACEP_MODE: 'live', VIACEP_API_URL: 'https://x.test/ws/' }),
+      parse({ VIACEP_MODE: 'live', VIACEP_API_URL: 'https://x.test/ws/' }),
     );
     expect(config.mode).toBe('live');
     expect(config.baseUrl).toBe('https://x.test/ws');
