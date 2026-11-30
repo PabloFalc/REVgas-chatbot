@@ -100,7 +100,7 @@ tem acordo para o produto.
 ### Palavrões
 
 Antes de qualquer etapa, e também na primeira mensagem, o texto passa por um filtro no código, sem
-IA (`src/utils/profanity.ts`): lista de palavrões e ofensas em português, comparada por **palavra
+IA (`src/modules/conversation/flow/profanity.ts`): lista de palavrões e ofensas em português, comparada por **palavra
 inteira**, sem acento e em minúsculas, com letras repetidas juntadas ("porraaa"), troca de
 números e símbolos por letras ("p0rra", "c@ralho") e plural simples. Se casar, o bot responde como
 na ofensa da IA ("Vamos manter a conversa respeitosa...", com o botão "Falar com atendente" da 2ª
