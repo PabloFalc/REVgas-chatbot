@@ -58,7 +58,7 @@ Ao concluir, o estado é apagado e o bot envia o número da venda. O status pode
 
 ### Cadastro de cliente novo
 
-O CPF é pedido em `askCpf`, mas o cliente só é criado na RevGás quando confirma o endereço (`confirmAddress`, em `flow/steps/address.step.ts`). O CPF fica no estado só até esse ponto e é apagado logo depois do cadastro; o estado não guarda CPF de cliente conhecido. Se a RevGás diz que o CPF já tem cadastro com outro telefone, o bot abre handoff com motivo `identity_failure` e responde só a mensagem neutra de identidade (`identityHandoff`), sem dizer que o CPF já existe; a nota vai sem pedido nem dados do cliente. Sem canal humano, envia o telefone da revenda (`identityContactStore`). Nos dois casos o estado é apagado e o bot não pede outro CPF. Se a RevGás rejeita o cadastro por outro motivo, volta a `askName`.
+O CPF é pedido em `askCpf`, mas o cliente só é criado na RevGás quando confirma o endereço (`confirmAddress`, em `flow/steps/address/address.step.ts`). O CPF fica no estado só até esse ponto e é apagado logo depois do cadastro; o estado não guarda CPF de cliente conhecido. Se a RevGás diz que o CPF já tem cadastro com outro telefone, o bot abre handoff com motivo `identity_failure` e responde só a mensagem neutra de identidade (`identityHandoff`), sem dizer que o CPF já existe; a nota vai sem pedido nem dados do cliente. Sem canal humano, envia o telefone da revenda (`identityContactStore`). Nos dois casos o estado é apagado e o bot não pede outro CPF. Se a RevGás rejeita o cadastro por outro motivo, volta a `askName`.
 
 ### Limite de quantidade
 
@@ -100,7 +100,7 @@ tem acordo para o produto.
 ### Palavrões
 
 Antes de qualquer etapa, e também na primeira mensagem, o texto passa por um filtro no código, sem
-IA (`src/modules/conversation/flow/profanity.ts`): lista de palavrões e ofensas em português, comparada por **palavra
+IA (`src/modules/conversation/flow/understanding/profanity.ts`): lista de palavrões e ofensas em português, comparada por **palavra
 inteira**, sem acento e em minúsculas, com letras repetidas juntadas ("porraaa"), troca de
 números e símbolos por letras ("p0rra", "c@ralho") e plural simples. Se casar, o bot responde como
 na ofensa da IA ("Vamos manter a conversa respeitosa...", com o botão "Falar com atendente" da 2ª
@@ -126,7 +126,7 @@ Mensagem que fala de vazamento ou cheiro de gás (`flow/emergency.ts`, `detectEm
 ## Verificação de identidade
 
 Cliente que o telefone já identifica na RevGás precisa digitar o CPF completo antes de ver
-endereços ou pedidos (`confirmCpf`, em `flow/steps/customer.step.ts`; regras em `flow/identity.ts`).
+endereços ou pedidos (`confirmCpf`, em `flow/steps/customer/customer.step.ts`; regras em `flow/identity.ts`).
 O início do pedido e a consulta de status usam a mesma verificação. O telefone pode ter mudado de
 dono e pode ter mais de um cadastro: o CPF digitado é comparado com todos os cadastros do telefone,
 e o bot nunca escolhe um deles pela última venda.
@@ -198,7 +198,7 @@ telefone, separado do pedido (que expira em 15 min).
 
 A IA (`interpret`) só é chamada quando a etapa não entendeu a mensagem. Botões, listas e
 palavras-chave funcionam sem IA, e os comandos globais (inclusive a emergência) vêm antes de tudo.
-Código em `flow/free-text.ts` e `flow/intent.ts`; o serviço de IA fica em `src/modules/assistant/`.
+Código em `flow/understanding/free-text.ts` e `flow/understanding/intent.ts`; o serviço de IA fica em `src/modules/assistant/`.
 
 | Situação | Comportamento |
 | --- | --- |
@@ -231,7 +231,7 @@ O que a IA devolve e como vira pedido:
 
 ### Dúvidas, preço e guard rails
 
-`routeIntent` (`flow/intent.ts`) responde pela intenção. Com pedido em andamento, a resposta a uma
+`routeIntent` (`flow/understanding/intent.ts`) responde pela intenção. Com pedido em andamento, a resposta a uma
 **dúvida** (`invite`, `capabilities`, `hours`, `payments`, `general`, `price`, `delivery_fee`) sai
 sozinha com o botão "Continuar pedido" (id `order:start`), sem a pergunta da etapa, e o pedido entra no
 [modo dúvida](#modo-dúvida); se a resposta oferece atendente, os botões são "Falar com atendente" e
@@ -248,8 +248,8 @@ preços longa), ela vai em texto e os botões seguem numa mensagem curta ("Quer 
 | --- | --- | --- |
 | `question`, assunto `hours` | "Nosso horário de atendimento: ..." + "Estamos abertos agora." ou "Estamos fechados agora." Sem `SERVICE_HOURS`: "Não tenho o horário..." + oferta de atendente | Código (`SERVICE_HOURS`), nunca a IA nem a base |
 | `question`, assunto `payments` | "Aceitamos: Dinheiro, Pix, Cartão de débito e Cartão de crédito." (formas ativas na RevGás) | Código |
-| `question`, assunto `invite` (o cliente só avisa que tem uma dúvida: "tenho dúvidas", "posso perguntar uma coisa?", "quero que você tire dúvidas comigo") | "Claro! Pode perguntar. Consigo te ajudar com horário, entrega, formas de pagamento, vale-gás, troca de botijão e segurança." Não busca na base nem oferece atendente | Texto fixo. Detectado pelo código (`flow/question-invite.ts`, frase inteira, sem IA; aceita interjeição antes, como "mano," ou "meu deus,", as formas "tira/tire/tirar" e até 1 erro de digitação nas palavras-chave) ou pela IA (`topic: 'invite'`) |
-| `question`, assunto `capabilities` (o cliente pergunta o que o bot sabe responder: "quais dúvidas posso tirar?", "me resume o que você sabe") | "Posso tirar dúvidas sobre:" + uma linha por assunto + "É só perguntar." Os assuntos são os que o código responde (Horário de atendimento, Formas de pagamento, Preços dos produtos) e os títulos das seções da base (`KnowledgeService.topics()`), que mudam junto com a base depois do `pnpm kb:ingest`. Não passa pela busca nem pelo corte de relevância | Código + títulos da base. Detectado pelo código (`flow/capabilities.ts`, sem IA, com até 1 erro de digitação nas palavras-chave: "Quias dúbidas...") ou pela IA (`topic: 'capabilities'`) |
+| `question`, assunto `invite` (o cliente só avisa que tem uma dúvida: "tenho dúvidas", "posso perguntar uma coisa?", "quero que você tire dúvidas comigo") | "Claro! Pode perguntar. Consigo te ajudar com horário, entrega, formas de pagamento, vale-gás, troca de botijão e segurança." Não busca na base nem oferece atendente | Texto fixo. Detectado pelo código (`flow/understanding/question-invite.ts`, frase inteira, sem IA; aceita interjeição antes, como "mano," ou "meu deus,", as formas "tira/tire/tirar" e até 1 erro de digitação nas palavras-chave) ou pela IA (`topic: 'invite'`) |
+| `question`, assunto `capabilities` (o cliente pergunta o que o bot sabe responder: "quais dúvidas posso tirar?", "me resume o que você sabe") | "Posso tirar dúvidas sobre:" + uma linha por assunto + "É só perguntar." Os assuntos são os que o código responde (Horário de atendimento, Formas de pagamento, Preços dos produtos) e os títulos das seções da base (`KnowledgeService.topics()`), que mudam junto com a base depois do `pnpm kb:ingest`. Não passa pela busca nem pelo corte de relevância | Código + títulos da base. Detectado pelo código (`flow/understanding/capabilities.ts`, sem IA, com até 1 erro de digitação nas palavras-chave: "Quias dúbidas...") ou pela IA (`topic: 'capabilities'`) |
 | `question`, assunto `general` | Resposta a partir da base de conhecimento ([knowledge.md](../guides/modules/knowledge.md)), no formato que o cliente pedir: lista, resumo, tópicos, passo a passo, comparação ("diferença entre P13 e P45"), juntando várias seções ("o que preciso saber antes de pedir?"); pedido de lista ou resumo pode ter até 1200 caracteres, o resto até 600. Sem resposta: "Não tenho essa informação. Quer falar com um atendente?" + botão "Falar com atendente" | Base + IA, com checagens de saída |
 | `price` | "Preços de hoje:" + uma linha por produto (`- P13: R$ 110,00` ou `- P13: a partir de R$ 105,00`) + "O total aparece no resumo do pedido." Se o cliente citou produtos do catálogo, só eles. Sem preço: "Não consegui consultar os preços agora..." + oferta | Código, só acordo base da RevGás (nunca o acordo do cliente); a IA só classifica |
 | `price`, assunto `delivery_fee` (taxa de entrega, frete, valor da entrega) | "Não tenho o valor da entrega por aqui. O resumo do pedido mostra o total antes de você confirmar. Quer falar com um atendente?" + botão "Falar com atendente". A cotação da RevGás (`Quote`: preço unitário e total) não tem taxa de entrega, então o bot não informa valor | Texto fixo; a IA só classifica |
@@ -269,7 +269,7 @@ preços longa), ela vai em texto e os botões seguem numa mensagem curta ("Quer 
 
 O pedido fica guardado (`questionModeSince` no estado do Redis) enquanto o cliente tira dúvidas; o bot
 não pede dados da etapa até o cliente retomar ou ficar 2 min 30 s em silêncio. Detecção em
-`flow/question-signal.ts`, sem IA (INV-10, ADR 0022).
+`flow/understanding/question-signal.ts`, sem IA (INV-10, ADR 0022).
 
 - **Entra** quando o bot responde uma dúvida com pedido aberto, quando o cliente toca "É uma dúvida" ou
   com uma frase de pausa como mensagem inteira: "vamos voltar", "voltar", "volta", "pera", "peraí",

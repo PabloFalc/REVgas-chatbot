@@ -16,7 +16,7 @@ import { FakeWhatsappClient } from 'src/integrations/whatsapp/fake-whatsapp.clie
 import { textWebhook } from 'src/integrations/whatsapp/testing/webhook.testing';
 import { signPayload } from 'src/integrations/whatsapp/webhook/signature';
 import { WHATSAPP_CLIENT } from 'src/integrations/whatsapp/whatsapp.client';
-import { msg } from 'src/modules/conversation/flow/messages';
+import { msg } from 'src/modules/conversation/flow/messages/messages';
 import {
   ConversationRepository,
   IDENTITY_PREFIX,

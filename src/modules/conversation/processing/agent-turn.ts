@@ -1,6 +1,6 @@
 import type { DeskInbound } from 'src/modules/handoff/contracts/handoff.types';
-import { msg } from '../flow/messages';
-import { text } from '../flow/replies';
+import { msg } from '../flow/messages/messages';
+import { text } from '../flow/messages/replies';
 import type { TurnDeps } from './turn';
 
 export async function agentTurn(

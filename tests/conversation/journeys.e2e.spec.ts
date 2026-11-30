@@ -19,7 +19,7 @@ import type { FakeViacepClient } from 'src/integrations/viacep/fake-viacep.clien
 import { VIACEP_CLIENT } from 'src/integrations/viacep/viacep.client';
 import type { FakeWhatsappClient } from 'src/integrations/whatsapp/fake-whatsapp.client';
 import { WHATSAPP_CLIENT } from 'src/integrations/whatsapp/whatsapp.client';
-import { msg } from 'src/modules/conversation/flow/messages';
+import { msg } from 'src/modules/conversation/flow/messages/messages';
 import {
   IDENTITY_PREFIX,
   LOCK_PREFIX,

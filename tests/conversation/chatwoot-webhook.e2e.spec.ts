@@ -15,7 +15,7 @@ import { signPayload } from 'src/integrations/whatsapp/webhook/signature';
 import { WHATSAPP_CLIENT } from 'src/integrations/whatsapp/whatsapp.client';
 import { ConversationService } from 'src/modules/conversation/conversation.service';
 import { DeskEventsService } from 'src/modules/conversation/desk/desk-events.service';
-import { msg } from 'src/modules/conversation/flow/messages';
+import { msg } from 'src/modules/conversation/flow/messages/messages';
 import {
   INBOUND_PREFIX,
   LOCK_PREFIX,

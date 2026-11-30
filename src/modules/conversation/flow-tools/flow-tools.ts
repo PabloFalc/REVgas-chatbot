@@ -16,8 +16,8 @@ import type { MetricEvent } from '../../metrics/contracts/metrics.types';
 import { OrderService } from '../../order/order.service';
 import type { FlowTools, OrderState } from '../flow/flow.types';
 import { MAX_CPF_ATTEMPTS } from '../flow/flow.types';
-import { STUCK_AFTER } from '../flow/free-text';
-import { OFFENSE_AFTER } from '../flow/intent';
+import { STUCK_AFTER } from '../flow/understanding/free-text';
+import { OFFENSE_AFTER } from '../flow/understanding/intent';
 import { ConversationRepository } from '../state/conversation.repository';
 import { resolvedOutcome, trackCustomerFailure } from './flow-tools-metrics';
 

@@ -12,8 +12,8 @@ import {
   QUEUE_LEAVE_CHOICE,
   queueNotice,
 } from '../flow/handoff';
-import { msg } from '../flow/messages';
-import { text } from '../flow/replies';
+import { msg } from '../flow/messages/messages';
+import { text } from '../flow/messages/replies';
 import type { TurnDeps, TurnInput } from './turn';
 
 type Deps = { handoff: HandoffService; logger: PinoLogger };

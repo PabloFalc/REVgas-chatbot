@@ -1,7 +1,7 @@
 import type { IncomingMessage, Reply } from '../contracts/conversation.types';
 import type { OrderState } from '../flow/flow.types';
-import { msg } from '../flow/messages';
-import { text } from '../flow/replies';
+import { msg } from '../flow/messages/messages';
+import { text } from '../flow/messages/replies';
 import { advanceOrder } from './advance-order';
 import { isAckAfterSale, isExpiredChoice } from './recent-sale';
 import type { TurnDeps, TurnInput } from './turn';

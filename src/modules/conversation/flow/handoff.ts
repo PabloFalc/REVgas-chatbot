@@ -6,10 +6,10 @@ import type {
 import { isLeavableReason } from 'src/modules/handoff/contracts/queue-exit';
 import type { Reply, ReplyOption } from '../contracts/conversation.types';
 import type { FlowTools, OrderState, Step, StepResult } from './flow.types';
-import { paymentLine } from './message-format';
-import { msg } from './messages';
-import { wordsOf } from './option-match';
-import { buttons, text } from './replies';
+import { paymentLine } from './messages/message-format';
+import { msg } from './messages/messages';
+import { buttons, text } from './messages/replies';
+import { wordsOf } from './understanding/option-match';
 
 export const HANDOFF_CHOICE = 'handoff:request';
 export const CANCELLATION_CHOICE = 'handoff:cancellation';

@@ -1,44 +1,13 @@
-import {
-  RevgasUnauthorizedError,
-  RevgasUnknownOutcomeError,
-} from 'src/core/erros/revgas/revgas.errors';
-import {
-  SaleAlreadyRegisteredError,
-  type SaleAttemptStatus,
-  SaleAttemptStoreError,
-  type SaleOrder,
-  SaleRejectedError,
-  SaleUncertainError,
-} from 'src/modules/order/contracts/order.types';
 import type { Reply } from '../../contracts/conversation.types';
 import { runFlow } from '../flow';
 import type { FlowInput, FlowTools, OrderState } from '../flow.types';
-import {
-  type CycleReference,
-  type Entry,
-  FAILABLE_TOOLS,
-  type FailableTool,
-  type FailureMode,
-  type Sequence,
-} from './arbitraries';
-import { createFakeTools, FAKE_PHONE } from './fake-tools';
+import type { CycleReference, Entry, Sequence } from './arbitraries';
+import { FAKE_PHONE } from './fake-tools';
+import { createFailures, type Failures } from './simulated-failures';
+import { createSaleLedger, type SaleCall } from './simulated-sales';
+import { type AiCall, buildTurnTools, type TurnRecord } from './simulation-tools';
 
 export const NEW_CUSTOMER_PHONE = '5586988880000';
-export const AI_TOOLS = ['interpret', 'readName', 'answerQuestion', 'addressFromText'] as const;
-
-export type SaleOutcome = 'registered' | SaleAttemptStatus | 'store' | 'generic' | 'blocked';
-
-export interface SaleCall {
-  cycleId: string;
-  customerId: number;
-  quantity: number;
-  outcome: SaleOutcome;
-}
-
-export interface AiCall {
-  tool: (typeof AI_TOOLS)[number];
-  args: unknown[];
-}
 
 export interface Turn {
   index: number;
@@ -59,13 +28,24 @@ export interface Trace {
   turns: Turn[];
 }
 
-interface Attempt {
-  status: SaleAttemptStatus;
-  customerId: number;
-  saleId?: number;
+export interface SimulateOptions {
+  tools?: Partial<FlowTools>;
+  beforeTurn?: (index: number) => void;
 }
 
-const SALE_ID_START = 4500;
+interface Session {
+  phone: string;
+  cycles: string[];
+  failures: Failures;
+  saleTools: ReturnType<typeof createSaleLedger>;
+  options: SimulateOptions;
+}
+
+interface TurnOutcome {
+  turn: Turn;
+  state: OrderState | null;
+  replies: Reply[] | null;
+}
 
 function cycleIdOf(counter: number): string {
   return `${counter.toString(16).padStart(8, '0')}-0000-4000-8000-000000000000`;
@@ -87,185 +67,96 @@ function confirmIdFor(revision: number, reference: CycleReference, cycles: strin
   return `summary:confirm:${revision}:${(cycle ?? 'deadbeef').slice(0, 8)}`;
 }
 
-function failureError(tool: FailableTool, mode: FailureMode): Error {
-  if (tool === 'createSale' && mode === 'uncertain') {
-    return new RevgasUnknownOutcomeError('timeout simulado', 'timeout');
+function inputFor(entry: Entry, phone: string, cycles: string[], lastReplies: Reply[]): FlowInput {
+  if (entry.kind === 'text') return { phone, content: { type: 'text', text: entry.text } };
+  if (entry.kind === 'choice') {
+    return { phone, content: { type: 'choice', id: entry.id, title: entry.id } };
   }
-  if (tool === 'createSale' && mode === 'rejected') return new SaleRejectedError('recusada');
-  if (tool === 'createSale' && mode === 'failed') {
-    return new RevgasUnauthorizedError('não autorizado');
+  if (entry.kind === 'confirm') {
+    const id = confirmIdFor(entry.revision, entry.cycle, cycles);
+    return { phone, content: { type: 'choice', id, title: 'Confirmar' } };
   }
-  if (tool === 'createSale' && mode === 'store') {
-    return new SaleAttemptStoreError('banco indisponível');
+  if (entry.kind === 'pick') {
+    const options = choicesOf(lastReplies);
+    const id = options[entry.index % Math.max(options.length, 1)];
+    if (id === undefined) return { phone, content: { type: 'text', text: 'oi' } };
+    return { phone, content: { type: 'choice', id, title: id } };
   }
-  return new Error(`falha simulada em ${tool}`);
+  return { phone, content: { type: 'unsupported', originalType: 'image' } };
 }
 
-export interface SimulateOptions {
-  tools?: Partial<FlowTools>;
-  beforeTurn?: (index: number) => void;
+async function playTurn(
+  session: Session,
+  index: number,
+  entry: Entry,
+  state: OrderState | null,
+  lastReplies: Reply[],
+): Promise<TurnOutcome> {
+  const { phone, cycles, failures, options } = session;
+  const cycleId: string = state?.cycleId ?? cycleIdOf(cycles.length + 1);
+  if (cycleId !== cycles[cycles.length - 1]) cycles.push(cycleId);
+
+  const record: TurnRecord = { saleCalls: [], aiCalls: [], handoffReasons: [] };
+  const tools = buildTurnTools(
+    {
+      ...options.tools,
+      phone,
+      cycleId,
+      ...session.saleTools(cycleId, record.saleCalls),
+    },
+    failures,
+    record,
+  );
+  const input = inputFor(entry, phone, cycles, lastReplies);
+  const turn: Turn = {
+    index,
+    entry,
+    input,
+    before: state,
+    after: state,
+    cycleId,
+    replies: [],
+    ...record,
+  };
+  try {
+    const result = await runFlow(state, input, tools);
+    const next = result.state ? { ...result.state, cycleId } : null;
+    turn.replies = result.replies;
+    turn.after = next;
+    return { turn, state: next, replies: result.replies };
+  } catch (error) {
+    turn.thrown = error;
+    return { turn, state, replies: null };
+  }
 }
 
 export async function simulate(sequence: Sequence, options: SimulateOptions = {}): Promise<Trace> {
-  const phone = sequence.knownCustomer ? FAKE_PHONE : NEW_CUSTOMER_PHONE;
-  const armed = new Map<FailableTool, FailureMode[]>();
-  const attempts = new Map<string, Attempt>();
-  const cycles: string[] = [];
-  let nextSale = SALE_ID_START;
+  const failures = createFailures();
+  const session: Session = {
+    phone: sequence.knownCustomer ? FAKE_PHONE : NEW_CUSTOMER_PHONE,
+    cycles: [],
+    failures,
+    saleTools: createSaleLedger(failures),
+    options,
+  };
   let state: OrderState | null = null;
   let lastReplies: Reply[] = [];
   const turns: Turn[] = [];
 
-  const takeFailure = (tool: FailableTool): FailureMode | null => {
-    const queue = armed.get(tool);
-    return queue?.shift() ?? null;
-  };
-
   for (const [index, entry] of sequence.entries.entries()) {
     if (entry.kind === 'fail') {
-      armed.set(entry.tool, [...(armed.get(entry.tool) ?? []), entry.mode]);
+      failures.arm(entry.tool, entry.mode);
       continue;
     }
-    const before = state;
     if (entry.kind === 'expire') {
       state = null;
       continue;
     }
     options.beforeTurn?.(index);
-    const cycleId: string = state?.cycleId ?? cycleIdOf(cycles.length + 1);
-    if (cycleId !== cycles[cycles.length - 1]) cycles.push(cycleId);
-
-    const saleCalls: SaleCall[] = [];
-    const aiCalls: AiCall[] = [];
-    const handoffReasons: string[] = [];
-
-    const base = createFakeTools({
-      ...options.tools,
-      phone,
-      cycleId,
-      createSale: async (order: SaleOrder) => {
-        const call: SaleCall = {
-          cycleId,
-          customerId: order.customerId,
-          quantity: order.quantity,
-          outcome: 'generic',
-        };
-        saleCalls.push(call);
-        const failure = takeFailure('createSale');
-        if (failure === 'store') {
-          call.outcome = 'store';
-          throw failureError('createSale', failure);
-        }
-        const blocked = [...attempts.entries()].some(
-          ([other, attempt]) =>
-            other !== cycleId &&
-            attempt.customerId === order.customerId &&
-            attempt.status === 'uncertain',
-        );
-        if (blocked) {
-          call.outcome = 'blocked';
-          throw new SaleUncertainError('Tentativa incerta recente do mesmo cliente');
-        }
-        const existing = attempts.get(cycleId);
-        if (existing?.status === 'registered' && existing.saleId !== undefined) {
-          call.outcome = 'registered';
-          throw new SaleAlreadyRegisteredError(existing.saleId);
-        }
-        if (existing && existing.status !== 'failed') {
-          call.outcome = existing.status;
-          throw new SaleUncertainError(`Tentativa ${existing.status} neste ciclo`);
-        }
-        const attempt: Attempt = { status: 'pending', customerId: order.customerId };
-        attempts.set(cycleId, attempt);
-        if (failure === null) {
-          attempt.status = 'registered';
-          attempt.saleId = nextSale++;
-          call.outcome = 'registered';
-          return attempt.saleId;
-        }
-        attempt.status =
-          failure === 'rejected' ? 'rejected' : failure === 'failed' ? 'failed' : 'uncertain';
-        call.outcome = attempt.status;
-        throw failureError('createSale', failure);
-      },
-      saleAttemptStatus: async () => {
-        const failure = takeFailure('saleAttemptStatus');
-        if (failure) throw failureError('saleAttemptStatus', failure);
-        return attempts.get(cycleId)?.status ?? null;
-      },
-      markAttemptStale: async () => {
-        const attempt = attempts.get(cycleId);
-        if (attempt?.status === 'pending') attempt.status = 'uncertain';
-      },
-      findRecentSale: async () => {
-        const failure = takeFailure('findRecentSale');
-        if (failure) throw failureError('findRecentSale', failure);
-        return null;
-      },
-      requestHandoff: async request => {
-        const failure = takeFailure('requestHandoff');
-        if (failure) throw failureError('requestHandoff', failure);
-        handoffReasons.push(request.reason);
-        return { status: 'queued', open: true, nextOpening: null };
-      },
-    });
-
-    const tools: FlowTools = base;
-    for (const name of FAILABLE_TOOLS) {
-      if (name === 'createSale') continue;
-      if (['saleAttemptStatus', 'findRecentSale', 'requestHandoff'].includes(name)) continue;
-      const original = tools[name] as (...args: unknown[]) => Promise<unknown>;
-      (tools as unknown as Record<string, unknown>)[name] = async (...args: unknown[]) => {
-        const failure = takeFailure(name);
-        if (failure) throw failureError(name, failure);
-        if ((AI_TOOLS as readonly string[]).includes(name)) {
-          aiCalls.push({ tool: name as AiCall['tool'], args });
-        }
-        return original.apply(tools, args);
-      };
-    }
-
-    let input: FlowInput | null;
-    if (entry.kind === 'text') {
-      input = { phone, content: { type: 'text', text: entry.text } };
-    } else if (entry.kind === 'choice') {
-      input = { phone, content: { type: 'choice', id: entry.id, title: entry.id } };
-    } else if (entry.kind === 'confirm') {
-      const id = confirmIdFor(entry.revision, entry.cycle, cycles);
-      input = { phone, content: { type: 'choice', id, title: 'Confirmar' } };
-    } else if (entry.kind === 'pick') {
-      const options = choicesOf(lastReplies);
-      const id = options[entry.index % Math.max(options.length, 1)];
-      input =
-        id === undefined
-          ? { phone, content: { type: 'text', text: 'oi' } }
-          : { phone, content: { type: 'choice', id, title: id } };
-    } else {
-      input = { phone, content: { type: 'unsupported', originalType: 'image' } };
-    }
-
-    const turn: Turn = {
-      index,
-      entry,
-      input,
-      before,
-      after: state,
-      cycleId,
-      replies: [],
-      saleCalls,
-      aiCalls,
-      handoffReasons,
-    };
-    try {
-      const result = await runFlow(state, input, tools);
-      state = result.state ? { ...result.state, cycleId } : null;
-      lastReplies = result.replies;
-      turn.replies = result.replies;
-      turn.after = state;
-    } catch (error) {
-      turn.thrown = error;
-    }
-    turns.push(turn);
+    const outcome = await playTurn(session, index, entry, state, lastReplies);
+    state = outcome.state;
+    lastReplies = outcome.replies ?? lastReplies;
+    turns.push(outcome.turn);
   }
   return { sequence, turns };
 }

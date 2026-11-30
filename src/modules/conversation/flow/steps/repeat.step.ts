@@ -8,13 +8,13 @@ import {
   type StepResult,
   ToolError,
 } from '../flow.types';
-import { freeText } from '../free-text';
-import { choiceOf, textOf } from '../input';
-import { msg } from '../messages';
+import { msg } from '../messages/messages';
+import { buttons } from '../messages/replies';
 import { nextStep } from '../next-step';
-import { matchOption } from '../option-match';
-import { buttons } from '../replies';
-import { yesNo } from '../typed-answers';
+import { freeText } from '../understanding/free-text';
+import { choiceOf, textOf } from '../understanding/input';
+import { matchOption } from '../understanding/option-match';
+import { yesNo } from '../understanding/typed-answers';
 
 const ORDER_FIELDS = [
   'product',

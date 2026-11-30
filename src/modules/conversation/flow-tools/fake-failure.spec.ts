@@ -18,7 +18,7 @@ import { OrderService } from '../../order/order.service';
 import type { SaleAttemptsRepository } from '../../order/sale-attempts/sale-attempts.repository';
 import { runFlow } from '../flow/flow';
 import type { FlowInput, OrderState, StepResult } from '../flow/flow.types';
-import { msg } from '../flow/messages';
+import { msg } from '../flow/messages/messages';
 import type { ConversationRepository } from '../state/conversation.repository';
 import { FlowToolsService } from './flow-tools';
 
