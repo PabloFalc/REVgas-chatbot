@@ -41,10 +41,81 @@ const PII_REDACT_PATHS = [...PHONE_FIELDS, ...PII_FIELDS].flatMap(field => [fiel
 
 export const REDACT_PATHS = [...SECRET_REDACT_PATHS, ...PII_REDACT_PATHS];
 
+const REDACTED = '[REDACTED]';
+const TRUNCATED = '[Truncated]';
+
+function isPhoneValue(value: unknown): value is string | number {
+  return typeof value === 'string' || typeof value === 'number';
+}
+
 export function redactCensor(value: unknown, path: string[]): string {
   const field = path[path.length - 1] ?? '';
-  const isPhoneValue = typeof value === 'string' || typeof value === 'number';
-  return PHONE_FIELDS.includes(field) && isPhoneValue ? maskPhone(value) : '[REDACTED]';
+  if (value === REDACTED) return REDACTED;
+  return PHONE_FIELDS.includes(field) && isPhoneValue(value) ? maskPhone(value) : REDACTED;
+}
+
+export const PII_MAX_DEPTH = 12;
+
+const NESTED_PII_FIELDS = new Set(['cpf', 'email']);
+
+const NESTED_PHONE_FIELDS = new Set([
+  ...PHONE_FIELDS,
+  'phones',
+  'phonenumber',
+  'phone_number',
+  'wa_id',
+  'recipient',
+  'recipient_id',
+]);
+
+function isPlainContainer(value: unknown): value is Record<string, unknown> | unknown[] {
+  if (Array.isArray(value)) return true;
+  if (value === null || typeof value !== 'object') return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+function censorPhone(value: unknown): unknown {
+  if (value === undefined) return value;
+  if (isPhoneValue(value)) return maskPhone(value);
+  if (Array.isArray(value))
+    return value.map(item => (isPhoneValue(item) ? maskPhone(item) : REDACTED));
+  return REDACTED;
+}
+
+function censorField(key: string, value: unknown): { hit: boolean; value: unknown } {
+  const field = key.toLowerCase();
+  if (NESTED_PHONE_FIELDS.has(field)) return { hit: true, value: censorPhone(value) };
+  if (NESTED_PII_FIELDS.has(field)) {
+    return { hit: true, value: value === undefined ? value : REDACTED };
+  }
+  return { hit: false, value };
+}
+
+function redactNode(value: unknown, depth: number, seen: WeakMap<object, unknown>): unknown {
+  if (!isPlainContainer(value)) return value;
+  const known = seen.get(value);
+  if (known !== undefined) return known;
+  if (depth > PII_MAX_DEPTH) return TRUNCATED;
+
+  if (Array.isArray(value)) {
+    const copy: unknown[] = [];
+    seen.set(value, copy);
+    for (const item of value) copy.push(redactNode(item, depth + 1, seen));
+    return copy;
+  }
+
+  const copy: Record<string, unknown> = {};
+  seen.set(value, copy);
+  for (const [key, child] of Object.entries(value)) {
+    const censored = censorField(key, child);
+    copy[key] = censored.hit ? censored.value : redactNode(child, depth + 1, seen);
+  }
+  return copy;
+}
+
+export function redactPii<T>(value: T): T {
+  return redactNode(value, 0, new WeakMap()) as T;
 }
 
 const SILENCED_ROUTES = new Set(['/health']);
@@ -68,6 +139,7 @@ const baseOptions: LoggerOptions = {
         env: env.NODE_ENV,
       },
   redact: { paths: REDACT_PATHS, censor: redactCensor },
+  formatters: { log: object => redactPii(object) },
   serializers: {
     err: stdSerializers.err,
     req: (req: PinoRequest) => ({ id: req.id, method: req.method, url: redactUrl(req.url) }),

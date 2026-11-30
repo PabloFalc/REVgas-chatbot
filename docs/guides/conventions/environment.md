@@ -35,10 +35,15 @@ aplicação **não sobe** (fail-closed). Todo o código importa `env` desse mód
 > (`pino-pretty`, prefixo `[Contexto]`); em **produção** é JSON estruturado; em **test** é silenciada
 > por padrão. Use o estilo *object-first* do Pino (`logger.info({ component, ... }, 'mensagem')`) —
 > em código injete `PinoLogger` do `nestjs-pino`; fora do DI use `createLogger(contexto)`.
-> **Redaction:** segredos (`authorization`, `cookie`, `password`, `token`, `secret`) viram
-> `[REDACTED]` em **todos** os ambientes; PII (`email`, `to`) é redigida **só em produção** (visível
-> em dev/test para facilitar o debug). **Planejado (LGPD):** mascarar também CPF, telefone e endereço
-> dos clientes do chatbot nos logs. Os exception filters logam apenas campos seguros
+> **Redaction:** em **todos** os ambientes, segredos (`authorization`, `cookie`, `password`, `token`,
+> `secret`), `address` e `street` viram `[REDACTED]` no objeto e nos campos filhos (`REDACT_PATHS`).
+> CPF, e-mail e telefone são tratados em **qualquer nível**, inclusive dentro de listas, por
+> `redactPii` (`formatters.log`): `cpf` e `email` viram `[REDACTED]`; `phone`, `phones`, `from`, `to`,
+> `phoneNumber`, `phone_number`, `wa_id`, `recipient` e `recipient_id` são mascarados com
+> `maskPhone` (o nome da chave é comparado sem diferenciar maiúsculas). A varredura só entra em
+> objetos simples e arrays (instâncias como `Error`, `Date` e `Buffer` passam intactas), copia em vez
+> de alterar o objeto logado, suporta referência circular e troca por `[Truncated]` o que passar de
+> `PII_MAX_DEPTH` (12) níveis. Os exception filters logam apenas campos seguros
 > (`name`/`code`/`message`/`stack`), nunca o erro ou o `body` da request cru.
 
 ## CORS & proxy
