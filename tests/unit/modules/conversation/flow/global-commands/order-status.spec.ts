@@ -282,26 +282,31 @@ describe('status do pedido', () => {
     expect(latestOrderStatus).not.toHaveBeenCalled();
   });
 
-  it.each([
-    [{ cpf: undefined }, null],
-    [{ blocked: true }, null],
-    [{ cpf: undefined }, state],
-    [{ blocked: true }, state],
-  ] as [{ cpf?: undefined; blocked?: true }, OrderState | null][])(
-    'não revela venda sem CPF ou com bloqueio: %o com estado %o',
-    async (condition, before) => {
+  it.each([null, state])(
+    'cadastro sem CPF responde como número sem pedido e não revela vendas (estado %o)',
+    async before => {
       const latestOrderStatus = vi.fn();
       const tools = createFakeTools({
-        findCustomers: async () => [
-          {
-            id: 1,
-            name: 'Maria',
-            cpf: 'blocked' in condition ? '12345678909' : null,
-            tagId: null,
-          },
-        ],
+        findCustomers: async () => [{ id: 1, name: 'Maria', cpf: null, tagId: null }],
         verifiedCustomer: async () => null,
-        isBlocked: async () => 'blocked' in condition,
+        latestOrderStatus,
+      });
+      const result = await runFlow(before, input('status do pedido'), tools);
+      expect(bodies(result)).toContain(msg.noOrderForPhone);
+      expect(bodies(result)).not.toContain('Maria');
+      expect(latestOrderStatus).not.toHaveBeenCalled();
+      expect(tools.calls.some(call => call.name === 'requestHandoff')).toBe(false);
+    },
+  );
+
+  it.each([null, state])(
+    'telefone bloqueado vai para handoff sem consultar vendas (estado %o)',
+    async before => {
+      const latestOrderStatus = vi.fn();
+      const tools = createFakeTools({
+        findCustomers: async () => [{ id: 1, name: 'Maria', cpf: '12345678909', tagId: null }],
+        verifiedCustomer: async () => null,
+        isBlocked: async () => true,
         latestOrderStatus,
       });
       const result = await runFlow(before, input('status do pedido'), tools);
@@ -316,10 +321,11 @@ describe('status do pedido', () => {
     },
   );
 
-  it('sem CPF e sem atendimento disponível indica o contato da revenda', async () => {
+  it('telefone bloqueado sem atendimento disponível indica o contato da revenda', async () => {
     const tools = createFakeTools({
-      findCustomers: async () => [{ id: 1, name: 'Maria', cpf: null, tagId: null }],
+      findCustomers: async () => [{ id: 1, name: 'Maria', cpf: '12345678909', tagId: null }],
       verifiedCustomer: async () => null,
+      isBlocked: async () => true,
       requestHandoff: async () => ({ status: 'unavailable', open: false, nextOpening: null }),
     });
     const result = await runFlow(state, input('status do pedido'), tools);

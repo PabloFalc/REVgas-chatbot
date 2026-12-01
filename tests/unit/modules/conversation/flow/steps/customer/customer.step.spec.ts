@@ -80,17 +80,45 @@ describe('start', () => {
     });
   });
 
-  it('cadastro sem CPF abre handoff em vez do contato da revenda', async () => {
+  it('cadastro sem CPF segue para cadastro novo sem mostrar o cadastro antigo', async () => {
     const tools = createFakeTools({
       ...unverified,
       findCustomers: async () => [{ id: 7, name: 'Joana Lima', cpf: null, tagId: 3 }],
     });
     const result = await start(say('oi'), tools);
-    expect(result).toEqual({ state: null, replies: identityHandoffReplies() });
-    expect(handoffRequests(tools)).toEqual([
-      { phone: FAKE_PHONE, reason: 'identity_failure', summary: null },
-    ]);
+    expect(result).toEqual({
+      state: { step: 'askName', customer: {} },
+      replies: [text(msg.welcomeNew)],
+    });
     expect(JSON.stringify(result.replies)).not.toContain('Joana');
+    expect(handoffRequests(tools)).toEqual([]);
+    expect(tools.calls.map(call => call.name)).not.toContain('customerHistory');
+  });
+
+  it('telefone bloqueado com cadastro sem CPF continua indo para handoff', async () => {
+    const tools = createFakeTools({
+      isBlocked: async () => true,
+      findCustomers: async () => [{ id: 7, name: 'Joana Lima', cpf: null, tagId: 3 }],
+    });
+    const result = await start(say('oi'), tools);
+    expect(result).toEqual({ state: null, replies: identityHandoffReplies() });
+    expect(handoffRequests(tools)).toHaveLength(1);
+  });
+
+  it('depois do cadastro novo, a conversa seguinte pede o CPF e confere com o cadastro novo', async () => {
+    const candidates = [
+      { id: 7, name: 'Joana Lima', cpf: null, tagId: 3 },
+      { id: 8, name: 'Maria Nova', cpf: '12345678909', tagId: null },
+    ];
+    const tools = createFakeTools({ ...unverified, findCustomers: async () => candidates });
+    const asked = await start(say('oi'), tools);
+    expect(asked.state?.step).toBe('confirmCpf');
+    expect(asked.replies).toEqual([text(msg.askFullCpf)]);
+    const checked = await handlers.confirmCpf?.(asked.state as OrderState, say(VALID_CPF), tools);
+    expect(tools.calls.filter(call => call.name === 'markVerified').map(call => call.args)).toEqual(
+      [[FAKE_PHONE, 8]],
+    );
+    expect(JSON.stringify(checked?.replies)).not.toContain('Joana');
   });
 
   it('telefone bloqueado vai para handoff sem pedir CPF', async () => {

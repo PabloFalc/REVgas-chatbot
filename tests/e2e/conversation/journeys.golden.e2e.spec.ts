@@ -45,6 +45,8 @@ const DESK_SECRET = 'e2e-chatwoot-webhook-secret';
 const DESK_PATH = '/webhooks/chatwoot';
 const CEP = '64000000';
 const NAME = 'Joao Pereira Lima';
+const NAME_RECURRING = 'Joao Pereira Souza';
+const NAME_HANDOFF = 'Joao Pereira Alves';
 const NEW_CUSTOMER_PHONE = '5586900000101';
 const RECURRING_PHONE = '5586900000102';
 const HANDOFF_PHONE = '5586900000103';
@@ -137,9 +139,9 @@ describe('Golden de jornadas no serviço de conversa (G4)', { timeout: 60000 }, 
     },
   });
 
-  const register = async (driver: ConversationDriver, cpf: string) => {
+  const register = async (driver: ConversationDriver, name: string, cpf: string) => {
     await driver.say('oi');
-    await driver.say(NAME);
+    await driver.say(name);
     await driver.say(cpf);
     await driver.say(CEP);
     await driver.say('120');
@@ -214,7 +216,7 @@ describe('Golden de jornadas no serviço de conversa (G4)', { timeout: 60000 }, 
 
   it('cliente recorrente repete o pedido e a venda fica incerta', async () => {
     const driver = driverFor(RECURRING_PHONE);
-    await register(driver, CPF_RECURRING);
+    await register(driver, NAME_RECURRING, CPF_RECURRING);
     await driver.tap('product:900000101');
     await driver.tap('qty:1');
     await driver.tap('pay:PIX');
@@ -241,7 +243,7 @@ describe('Golden de jornadas no serviço de conversa (G4)', { timeout: 60000 }, 
 
   it('handoff com atendente silencia o bot e devolve a conversa depois', async () => {
     const driver = driverFor(HANDOFF_PHONE);
-    await register(driver, CPF_HANDOFF);
+    await register(driver, NAME_HANDOFF, CPF_HANDOFF);
     whatsapp.clear();
 
     const steps: Step[] = [];

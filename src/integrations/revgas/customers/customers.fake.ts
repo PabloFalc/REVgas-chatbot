@@ -1,5 +1,4 @@
 import {
-  RevgasDuplicateError,
   RevgasNotFoundError,
   RevgasValidationError,
 } from '../../../core/errors/revgas/revgas.errors';
@@ -15,6 +14,20 @@ const nationalNumber = (value: string): string => {
   const only = digits(value);
   return (only.length === 12 || only.length === 13) && only.startsWith('55') ? only.slice(2) : only;
 };
+
+const NAME_ADDRESS_MESSAGE = 'Já existe uma pessoa cadastrada com este nome e endereço.';
+
+const nameAddressKey = (customer: RevgasCustomerInput): string =>
+  [
+    customer.name,
+    customer.location,
+    customer.number,
+    customer.neighborhood,
+    customer.city,
+    customer.state_federation,
+  ]
+    .map(part => (part ?? '').trim().toLowerCase())
+    .join('|');
 
 const samePhone = (a: string, b: string): boolean => {
   const left = nationalNumber(a);
@@ -80,12 +93,14 @@ export class CustomersFake extends FailingFake implements CustomersApi {
         { field: 'phones', message: 'phones must have 12 or 13 digits' },
       ]);
     }
-    for (const phone of phones) {
-      const existing = [...this.customers.values()].find(customer =>
-        (customer.phones ?? []).some(candidate => samePhone(candidate, phone)),
-      );
-      if (existing) {
-        throw new RevgasDuplicateError('duplicate object', existing.id);
+    if (input.name?.trim()) {
+      const key = nameAddressKey(input);
+      if ([...this.customers.values()].some(customer => nameAddressKey(customer) === key)) {
+        throw new RevgasValidationError(
+          NAME_ADDRESS_MESSAGE,
+          [{ field: 'personNameAddressNull', message: NAME_ADDRESS_MESSAGE }],
+          422,
+        );
       }
     }
     const customer: RevgasCustomer = { ...clone(input), id: this.nextId++ };

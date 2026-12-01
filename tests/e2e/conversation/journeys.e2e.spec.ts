@@ -95,12 +95,15 @@ describe('Jornadas longas e fora de ordem (e2e)', { timeout: 60000 }, () => {
       .from(saleAttempts)
       .where(inArray(saleAttempts.cycleId, cycleIds));
 
+  let lastAddressNumber = 119;
+  const newAddressNumber = () => String(++lastAddressNumber);
+
   const registerAsNewCustomer = async (driver: ConversationDriver) => {
     await driver.say('oi');
     await driver.say(NAME);
     await driver.say(CPF);
     await driver.say(CEP);
-    await driver.say('120');
+    await driver.say(newAddressNumber());
     await driver.tap('address:ok');
   };
 
@@ -291,7 +294,7 @@ describe('Jornadas longas e fora de ordem (e2e)', { timeout: 60000 }, () => {
     await driver.say(NAME);
     await driver.say(CPF);
     await driver.say(CEP);
-    await driver.say('120');
+    await driver.say(newAddressNumber());
     revgas.customers.failNext('validation', 2);
 
     await driver.tap('address:ok');
