@@ -24,7 +24,7 @@
       text: "it('cliente novo faz o pedido com dinheiro e troco', async () => {"
     - type: "e2e"
       file: "tests/e2e/conversation/journeys.e2e.spec.ts"
-      line: 183
+      line: 186
       text: "it('cliente novo compra do primeiro oi até o número do pedido', async () => {"
     - type: "mock_integration"
       file: "tests/unit/modules/conversation/flow-tools/live-path.integration.spec.ts"
@@ -37,7 +37,7 @@
       journey: "01-cliente-novo-compra-com-troco"
     - type: "golden"
       file: "tests/e2e/conversation/journeys.golden.e2e.spec.ts"
-      line: 193
+      line: 195
       text: "it('cliente novo compra do primeiro oi até o número do pedido', async () => {"
   evidence:
     status: "verified_mock_integration"
@@ -74,7 +74,7 @@
       text: "it('reconhece pelo telefone, saúda pelo primeiro nome e usa o endereço do cadastro', async () => {"
     - type: "unit"
       file: "tests/unit/modules/conversation/flow/steps/customer/customer.step.spec.ts"
-      line: 129
+      line: 157
       text: "it('cliente com vínculo carrega histórico e segue para o fluxo', async () => {"
     - type: "golden"
       file: "tests/unit/modules/conversation/flow/flow.golden.spec.ts"
@@ -141,7 +141,7 @@
       journey: "03-repeticao-de-pedido"
     - type: "golden"
       file: "tests/e2e/conversation/journeys.golden.e2e.spec.ts"
-      line: 215
+      line: 217
       text: "it('cliente recorrente repete o pedido e a venda fica incerta', async () => {"
   evidence:
     status: "pending_verification"
@@ -437,7 +437,7 @@
       text: "it('botão da revisão anterior não vende depois da mudança por texto', async () => {"
     - type: "e2e"
       file: "tests/e2e/conversation/journeys.e2e.spec.ts"
-      line: 256
+      line: 259
       text: "it('botão de confirmar de ciclo anterior não cria venda', async () => {"
     - type: "property"
       file: "tests/unit/modules/conversation/flow/flow.properties.spec.ts"
@@ -638,7 +638,7 @@
   verification:
     - type: "unit"
       file: "tests/unit/modules/conversation/flow/steps/customer/customer.step.spec.ts"
-      line: 120
+      line: 148
       text: "it('não verificado pede o CPF completo sem mostrar o nome', async () => {"
     - type: "unit"
       file: "tests/unit/modules/conversation/flow/flow.spec.ts"
@@ -691,11 +691,11 @@
   verification:
     - type: "unit"
       file: "tests/unit/modules/conversation/flow/steps/customer/customer.step.spec.ts"
-      line: 418
+      line: 446
       text: "it('CPF que não confere oferece os botões e não revela o motivo', async () => {"
     - type: "unit"
       file: "tests/unit/modules/conversation/flow/steps/customer/customer.step.spec.ts"
-      line: 441
+      line: 469
       text: "it('terceiro erro bloqueia e abre handoff de identidade', async () => {"
     - type: "unit"
       file: "tests/unit/modules/conversation/state/conversation.repository.spec.ts"
@@ -733,7 +733,7 @@
   verification:
     - type: "unit"
       file: "tests/unit/modules/conversation/flow/steps/customer/customer.step.spec.ts"
-      line: 497
+      line: 525
       text: "it('número mudou de dono segue para cadastro novo sem dado anterior', async () => {"
     - type: "golden"
       file: "tests/unit/modules/conversation/flow/flow.golden.spec.ts"
@@ -866,7 +866,7 @@
       text: "it('logs de identidade não contêm o telefone cru', async () => {"
     - type: "unit"
       file: "tests/unit/modules/conversation/flow/steps/customer/customer.step.spec.ts"
-      line: 532
+      line: 560
       text: "it('respostas nunca repetem os dígitos digitados', async () => {"
     - type: "defect_repro"
       file: "tests/unit/modules/conversation/state/conversation.repository.log-leak.spec.ts"
@@ -994,7 +994,7 @@
       journey: "09-timeout-na-venda"
     - type: "golden"
       file: "tests/e2e/conversation/journeys.golden.e2e.spec.ts"
-      line: 215
+      line: 217
       text: "it('cliente recorrente repete o pedido e a venda fica incerta', async () => {"
   evidence:
     status: "pending_verification"
@@ -1310,7 +1310,7 @@
       text: "it('segunda chamada devolve alreadyQueued sem nota nova', async () => {"
     - type: "golden"
       file: "tests/e2e/conversation/journeys.golden.e2e.spec.ts"
-      line: 242
+      line: 244
       text: "it('handoff com atendente silencia o bot e devolve a conversa depois', async () => {"
   evidence:
     status: "pending_verification"
@@ -1363,11 +1363,11 @@
       note: "G6: propriedade; o describe do arquivo cita \"INV-08, CRG-14\" por engano"
     - type: "golden"
       file: "tests/e2e/conversation/journeys.golden.e2e.spec.ts"
-      line: 215
+      line: 217
       text: "it('cliente recorrente repete o pedido e a venda fica incerta', async () => {"
     - type: "golden"
       file: "tests/e2e/conversation/journeys.golden.e2e.spec.ts"
-      line: 242
+      line: 244
       text: "it('handoff com atendente silencia o bot e devolve a conversa depois', async () => {"
   evidence:
     status: "pending_verification"
@@ -1415,7 +1415,7 @@
       text: "it('conversa resolvida encerra o handoff dentro do lock', async () => {"
     - type: "golden"
       file: "tests/e2e/conversation/journeys.golden.e2e.spec.ts"
-      line: 242
+      line: 244
       text: "it('handoff com atendente silencia o bot e devolve a conversa depois', async () => {"
   evidence:
     status: "pending_verification"
@@ -1905,7 +1905,7 @@
       text: "it('descarta produto e pagamento fora do catálogo', () => {"
     - type: "unit"
       file: "tests/unit/modules/conversation/flow/steps/customer/customer.step.spec.ts"
-      line: 295
+      line: 323
       text: "it('nome que não está no texto (inventado pela IA) não é aceito', async () => {"
   evidence:
     status: "pending_verification"
@@ -2205,7 +2205,7 @@
       text: "it('pedido some depois de 900 s e o próximo turno começa ciclo novo', async () => {"
     - type: "e2e"
       file: "tests/e2e/conversation/journeys.e2e.spec.ts"
-      line: 274
+      line: 277
       text: "it('confirmar depois de o pedido expirar não cria venda', async () => {"
   evidence:
     status: "pending_verification"

@@ -74,7 +74,7 @@ describe('Eventos do bot (e2e)', () => {
     conversations = app.get(ConversationRepository);
     const revgas = app.get<FakeRevgasClient>(REVGAS_CLIENT);
     const { id: _id, ...customer } = FAKE_CUSTOMERS[0];
-    await revgas.customers.create({ ...customer, phones: [phone] });
+    await revgas.customers.create({ ...customer, name: 'Cliente Bot Events', phones: [phone] });
   });
 
   afterAll(async () => {

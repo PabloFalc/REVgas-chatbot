@@ -110,7 +110,8 @@ impacto de segurança. Detalhe de implementação fica no código e nos guias de
 - **Bloqueio contra chute:** 3 erros em 1 h bloqueiam o telefone por 1 h (contador e bloqueio no
   Redis). Só entrada só numérica (dígitos, espaços, pontos ou traços) com exatamente 3 dígitos
   conta como tentativa; texto de pedido com letras ("2 P13") nunca conta.
-- Cliente sem CPF no cadastro, ou bloqueado, recebe só o telefone da revenda; nada do cadastro é mostrado.
+- Telefone bloqueado recebe só o telefone da revenda; nada do cadastro é mostrado.
+- Cliente sem CPF no cadastro segue o cadastro de cliente novo. O cadastro antigo não é alterado nem exibido (nome, endereço e pedidos ficam fora das respostas, inclusive em "cadê meu pedido"). Motivo: sem acesso administrativo à RevGás não dá para corrigir o dado. Limitação: o telefone fica com dois cadastros na RevGás até a revenda juntá-los.
 - **CPF já cadastrado em outro telefone** (cliente novo): o bot não diz que o CPF existe. Responde a mesma mensagem neutra da falha de identidade e abre handoff `identity_failure` sem pedido nem dados na nota, para não servir de consulta de CPF.
   Risco residual: a mensagem é neutra, mas a diferença de comportamento ainda é observável (CPF em uso leva à fila, CPF livre segue o cadastro). Sem canal humano a tentativa pode ser repetida. Mitigação pendente: limite de tentativas por telefone no cadastro.
 - **Estado do pedido só com o prefixo de 3 dígitos do CPF** para cliente conhecido; no cliente novo, o
